@@ -46,6 +46,7 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Fixed
 
+- Fixed Quick Setup blocking recovery after an unconfirmed device addition.
 - Fixed Quick Setup skipping a missing driver file when another device of the
   same type is installed.
 - Fixed new devices missing from the selected room in Navigator.

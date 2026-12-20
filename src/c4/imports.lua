@@ -313,7 +313,14 @@ local function add(p, done)
   if p.recover and p.recover > 0 then
     return finish({ id = p.recover })
   end
-  Project:addSelected(need, finish):next(finish, function(reason)
+  local function late(receipt)
+    -- A confirmed retry or recovery owns the slot once the first request times out.
+    if not adding[key] and persist:get(slot) then
+      finish(receipt)
+    end
+  end
+  Project:addSelected(need, late):next(finish, function(reason)
+    adding[key] = nil
     metrics:finish(span, tostring(reason):match("^no answer") and "timeout" or "failed")
     done({ error = "Add not confirmed. Refresh and check the destination before retrying." })
   end)
