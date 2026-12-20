@@ -1,6 +1,7 @@
 -- One authenticated project session. The existing first light can continue
 -- hosting its saved link. New projects host the link on Extend Connector.
 local Catalog = require("c4.catalog")
+local Link = require("c4.light_link")
 local Source = require("extend.source")
 local Pages = require("extend.catalog")
 local Project = require("extend.project")
@@ -40,6 +41,10 @@ end
 local function notify(id, command, args)
   args.HOST = tostring(C4:GetDeviceID())
   C4:SendToDevice(id, command, args)
+end
+
+local function forward(route, frame)
+  notify(route.id, "ExtendFrame", { TAG = route.tag, DATA = C4:Base64Encode(frame) })
 end
 
 local function attach(key, id)
@@ -140,13 +145,22 @@ local function browse(done, all)
   timing = metrics:start("catalog.transfer")
   reading = Pages.collect(snapshot, Catalog.key, function(fresh)
     metrics:finish(timing, "ok")
-    snapshot, reading = fresh, nil
     for key, route in pairs(routes) do
-      if not fresh.byId[key] then
+      local old, row = snapshot.byId[key], fresh.byId[key]
+      if not row then
         notify(route.id, "ExtendOffline", { TAG = route.tag })
         routes[key] = nil
+      elseif old[2] ~= row[2] or old[3] ~= row[3] then
+        if route.kind then
+          -- Port devices receive labels on attachment.
+          routes[key] = nil
+        else
+          -- Preserve the active light subscription and its gesture sequence.
+          forward(route, Link.sourceFrame(route.tag, { room = row[2], device = row[3] }))
+        end
       end
     end
+    snapshot, reading = fresh, nil
     for key, id in pairs(assigned) do
       -- An extender's port bindings can change without changing its catalog row.
       if not routes[key] or routes[key].kind == "extender" then
@@ -194,7 +208,7 @@ function Imports.receive(frame)
   end
   for _, route in pairs(routes) do
     if route.tag == tag then
-      notify(route.id, "ExtendFrame", { TAG = tag, DATA = C4:Base64Encode(frame) })
+      forward(route, frame)
       return true
     end
   end

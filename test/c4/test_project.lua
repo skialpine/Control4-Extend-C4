@@ -205,6 +205,16 @@ local function restart(side, level)
 end
 restart("source", 100)
 restart("destination", 0)
+-- A catalog refresh updates Properties without restarting the tap sequence.
+channels.b = channel("b", "Kitchen", false)
+channels.b.name, channels.b.labels.device = "Pendant", "Pendant"
+local moved = request({ refresh = true, showAll = true }).lights[2]
+assert(moved.room == "Kitchen" and moved.name == "Pendant")
+local tag = "tag" .. serial
+local labels = JSON:decode(assert(frames[#frames]:match("^source " .. tag .. " (.+)\n$")))
+assert(labels.room == moved.room and labels.device == moved.name)
+emit.b("event", "Top/press_2")
+assert(frames[#frames] == "event " .. tag .. " 2 Top/press_2\n")
 add.id, other = "c", true
 assert(request(add).error and #callbacks == 2)
 channels.b = nil

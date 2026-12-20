@@ -117,6 +117,10 @@ function Link.discover(profiles)
   return channels
 end
 
+function Link.sourceFrame(stream, labels)
+  return "source " .. stream .. " " .. json:encode(labels) .. "\n"
+end
+
 function Link.subscribe(session, channel, stream, write)
   local sequence = 0
   return session.subscribe(channel, function(kind, value)

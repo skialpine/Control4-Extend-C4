@@ -1,7 +1,6 @@
 -- The transport supplies a fresh stream and local grants only after the
 -- peer authenticates. One selected light per ordered stream.
 local Link = require("c4.light_link")
-local json = require("JSON")
 local Server = {}
 
 function Server.open(catalog, approved, stream, write, controls)
@@ -25,7 +24,7 @@ function Server.open(catalog, approved, stream, write, controls)
     selected = key
     local labels = access.describe(key)
     if labels then
-      write("source " .. stream .. " " .. json:encode(labels) .. "\n")
+      write(Link.sourceFrame(stream, labels))
     end
     return true
   end
