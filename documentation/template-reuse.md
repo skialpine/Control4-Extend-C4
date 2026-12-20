@@ -21,3 +21,24 @@ preparation, late receipts and interrupted adds.
 The base package checks now run startup with the driver definition and default
 properties. The keypad package test uses the same fixtures for all three layouts
 and runs with `make verify`.
+
+## Integration review from v0.10.17 through v0.10.25
+
+- PRs 348 and 355 supply package installation. At startup the lowest-numbered
+  Connector updates the active children. Confirmed additions await preparation
+  even if an active child has lost its store file. The setup test verifies
+  missing, stale and active copies for all five packages. An interrupted add
+  with an existing receipt reuses that device.
+- PRs 339, 341, 342, 344, 346, 347, 349, 353, 358 and 366 cover companion setup.
+  A fresh receipt uses ShowInRoom and RefreshNavs. The project test checks late
+  completion and recovery. Children have no update settings. Project identity
+  and selected sources govern ownership. Automatic creation, spare matching,
+  room guesses from names and automatic renaming would bypass installer choices.
+- PRs 340, 352, 354, 356, 357, 359 and 360 cover documentation, shim APIs,
+  packaging and vendor updates. The build uses the upstream document titles,
+  module discovery and startup checks. The changelog follows the new headings.
+  The commercial listing and optional crypto modules do not apply.
+- PRs 343, 362 and 363 apply through the native light library. Color retention
+  applies to color lights only. The light example has no changes to port. The
+  thermostat changes in PRs 350, 351, 362, 364 and 365 have no matching proxy
+  here.

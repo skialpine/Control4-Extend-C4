@@ -303,7 +303,12 @@ local function add(p, done)
     if destinations == assigned then
       attach(key, receipt.id)
     end
-    done({ added = true, recovered = p.recover and p.recover > 0, name = name })
+    local recovered = p.recover and p.recover > 0
+    if not recovered then
+      ShowInRoom(tointeger((C4:GetProxyDevicesById(receipt.id))) or receipt.id, room)
+      RefreshNavs()
+    end
+    done({ added = true, recovered = recovered, name = name })
   end
   if p.recover and p.recover > 0 then
     return finish({ id = p.recover })

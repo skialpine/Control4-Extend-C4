@@ -103,11 +103,6 @@ function Setup.install(connector)
     end
     if p.action == "prepare" and view.host and not view.share then
       local file = Catalog.packageFor(p.family)
-      -- A running child already has a usable package. Adding another device
-      -- must never initiate a project-wide upgrade.
-      if next(C4:GetDevicesByC4iName(file) or {}) then
-        return done({ ready = true })
-      end
       local span = metrics:start("commissioning.package_install")
       local function failed()
         metrics:finish(span, "failed")

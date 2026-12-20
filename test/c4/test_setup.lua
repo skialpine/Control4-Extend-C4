@@ -8,7 +8,11 @@ local packages = {
   extender = "Extend.Extender.c4z",
   keypad = "Extend.Keypad.c4z",
 }
-if not package.preload["c4.setup"] then
+if package.preload["c4.setup"] then
+  function C4:GetDriverFileName()
+    return "Extend.ProjectConnector.c4z"
+  end
+else
   -- Source runs have no rendered manifest. Packaged runs use the real one.
   local files = {}
   for _, name in pairs(packages) do
@@ -107,6 +111,7 @@ local function prepare(family)
   assert(ShimPendingAdds() == 0)
   return assert(response)
 end
+local updates = require("c4_fixtures").captureTcpClient()
 for family, file in pairs(packages) do
   assert(prepare(family).error:find(file, 1, true))
   bundle[file] = "current"
@@ -134,12 +139,17 @@ for family, file in pairs(packages) do
   assert(not id and ShimPendingAdds() == 1)
   ShimAnswerAdds()
   assert(C4:GetDevicesByC4iName(file)[id] == "Desk")
-  -- Preparing another selection never upgrades a running child.
+  -- A running item can outlive a missing store file.
+  store[file] = nil
+  assert(prepare(family).ready and store[file] == "current")
+  -- A running child with no readable version keeps its store copy.
   bundle[file] = "newer"
   assert(prepare(family).ready and store[file] == "current")
 end
+assert(#updates.writes == 5)
+updates.restore()
 local install = metrics:report().operations["commissioning.package_install"]
-assert(install.count == 20 and install.outcomes.ok == 15 and install.outcomes.failed == 5)
+assert(install.count == 30 and install.outcomes.ok == 25 and install.outcomes.failed == 5)
 
 -- The connector's local start ends before any scheduled reconnect.
 local connector = require("c4.connector")

@@ -34,6 +34,14 @@ end
 function GetDeviceProperties()
   return { ["Driver Status"] = "Waiting for connector" }
 end
+local shown, refreshed = 0, 0
+function ShowInRoom(proxy, room)
+  assert(proxy == 2 and room == 8)
+  shown = shown + 1
+end
+function RefreshNavs()
+  refreshed = refreshed + 1
+end
 local currentKey
 function SendUIRequest(id, command, p)
   if command == "EXTEND_UNUSED" then
@@ -154,6 +162,7 @@ assert(reply.error:match("not confirmed"))
 assert(request(add).error and #callbacks == 2)
 install(2)
 callbacks[2](2)
+assert(shown == 1 and refreshed == 1)
 local additions = metrics:report().operations["commissioning.add"]
 assert(additions.count == 2 and additions.outcomes.rejected == 1 and additions.outcomes.timeout == 1)
 assert(#request().lights == 1 and request(add).error and #callbacks == 2)
@@ -265,6 +274,7 @@ add.name = "Edited"
 assert(request(add).error)
 add.name = "Desk"
 assert(request(add).recovered and #callbacks == 3)
+assert(shown == 1 and refreshed == 1)
 assert(emit.b and emit.d and not unfinished() and request(add).error)
 Imports.close()
 server.close()
