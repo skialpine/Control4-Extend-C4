@@ -2,9 +2,18 @@
 
 The example light is unchanged from v0.10.23. The base light library handles
 holds during fades, repeated ramps and synchronized group toggles. The upstream
-light behavior and group tests cover these fixes. The updated companion binding
-checks apply to dedicated bindings. Quick Setup keeps its existing shared
-binding and device selection path.
+light behavior and group tests cover these fixes.
+
+Quick Setup uses the template's installer-selected path. The Connector awaits
+`embedded:prepare(files)` before adding a device. It records the returned device
+ID against the origin and source key. The child verifies that assignment with
+the host before saving it. This link uses direct messages.
+
+`companions:setupNew` identifies a companion by its provider binding. In a
+simulation with two distinct source keys on one binding, it added one device and
+kept that same device for the second key. Dedicated bindings created two
+devices. Extend has no such binding per source, so it uses the add receipt to
+identify each child.
 
 # Finite Labs v0.10.23
 
