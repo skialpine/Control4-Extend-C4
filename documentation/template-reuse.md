@@ -51,3 +51,9 @@ and runs with `make verify`.
   applies to color lights only. The light example has no changes to port. The
   thermostat changes in PRs 350, 351, 362, 364 and 365 have no matching proxy
   here.
+
+## Extend Template v0.0.4
+
+The extension now tests against Finite Labs v0.10.25. Copier changed only the
+extension version in the answers file. The generated modules, tests and Finite
+Labs base are unchanged. The example light has no changes to import.
