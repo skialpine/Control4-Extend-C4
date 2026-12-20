@@ -1,0 +1,59 @@
+# Spec Delta
+
+## Purpose
+
+Preserve native lighting and physical button behavior across independent projects.
+
+## ADDED Requirements
+
+### Requirement: Physical paddle multi-tap
+Both paddles on LDZ-101, LDZ-102 and LDZ-5S1 SHALL support single, double and triple taps, hold and release while retaining local operation.
+
+#### Scenario: Unchanged load
+- **WHEN** the user double taps the top paddle at full output or the bottom paddle while off
+- **THEN** exactly one matching double tap fires and no single tap fires
+
+### Requirement: Gesture origin
+Physical keypad and paddle events SHALL remain distinct from commands, scene changes and load reports.
+
+#### Scenario: Remote control
+- **WHEN** a scene changes a paired dimmer
+- **THEN** feedback updates without a physical tap
+
+### Requirement: Keypad behavior
+The bridge SHALL support standard first- and second-generation two-, three- and six-button keypads. Each physical button SHALL expose independent tap counts through three, hold, release, button links and available LED feedback.
+
+#### Scenario: Match the physical keypad
+- **WHEN** an installer extends a keypad
+- **THEN** the client offers exactly the original button count and preserves the identity of each button even when event or link IDs skip positions
+
+#### Scenario: Hold a linked button
+- **WHEN** the user holds then releases a dimming button
+- **THEN** dimming stops on release and no tap fires
+
+### Requirement: Native controls
+Dimmers SHALL support level, ramp, stop and scenes. Binary loads SHALL offer switching without brightness.
+
+#### Scenario: Recall a mixed scene
+- **WHEN** a scene applies a dim level and switches a binary light off
+- **THEN** both native controls reflect confirmed results
+
+### Requirement: Independent paddle LED settings
+Supported lights SHALL expose top and bottom on and off colors independently in setup and Programming. LED attachment SHALL change only by explicit choice.
+
+#### Scenario: Change a color
+- **WHEN** the installer changes the top on color
+- **THEN** the other three colors, LED attachment, button attachment, load and Programming stay unchanged
+- **AND** confirmation requires a matching source observation
+
+#### Scenario: Attachment is unknown
+- **WHEN** the source reports colors without an attachment state
+- **THEN** the destination preserves the unknown state and sends no attachment command during a color edit
+
+### Requirement: Distinct targets with matching names
+Migration preview SHALL resolve each saved action by identity and wiring. It SHALL flag unresolved outlet targets for explicit repair and preserve valid actions.
+
+#### Scenario: One of two matching lights has no outlet
+- **WHEN** two actions name the same light and only one target has an outlet binding
+- **THEN** the preview identifies the unbound action and shows the connected candidate
+- **AND** browsing does not combine actions, change Programming or choose a replacement

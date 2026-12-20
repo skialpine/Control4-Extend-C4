@@ -1,0 +1,1712 @@
+# Physical input qualification
+
+## Evidence so far
+
+Sampled LDZ-101 and LDZ-102 dimmers and an LDZ-5S1 switch each expose top,
+bottom and toggle links. Saved driver definitions mark those links as providers
+and the KPZ-11 keypad buttons as consumers. A matching link class alone cannot
+establish that the paddle sends physical presses. Preserve every existing
+binding.
+
+Saved light proxy definitions for all three models identify five events. The
+first four correspond to upper press, upper release, lower press and lower
+release, respectively. The fifth reports a level change. The KPZ-11 declares the
+first button on events 1 and 2 and the second on 5 and 6. Verify each source
+independently.
+
+Some saved definitions also advertise double and triple taps on both paddles.
+The installer’s native Programming view shows separate single, double and triple
+choices per paddle. Several entries appear disabled. Record availability and
+saved action execution independently of visibility. Do not assign additional
+event numbers from screen order or Light V2 action codes.
+
+## Programming parity
+
+Match the native order for each imported light. Retain the following functions
+independently of hold detection.
+
+| Position | Function                             | Source evidence            |
+| -------- | ------------------------------------ | -------------------------- |
+| 1–2      | Top button pushed and released       | Declared proxy events      |
+| 3–4      | Bottom button pushed and released    | Declared proxy events      |
+| 5        | Level changes                        | Declared proxy event       |
+| 6–8      | Top single, double and triple tap    | Native Programming choices |
+| 9–11     | Bottom single, double and triple tap | Native Programming choices |
+
+For every row, create an isolated action, reopen it and verify its execution
+count. Check the native selection rules before combining actions. A double tap
+may also produce two press/release pairs. It must produce only one classified
+double tap. Prefer confirmed native classifications. If only raw edges are
+available, verify lossless delivery before using shared classification. Never
+publish both versions of the same gesture.
+
+The WCS10-R inventory includes two relay channels, an internal contact and
+temperature variables. Output feedback, temperature units and independent
+operation await isolated verification.
+
+## Documentation and implementation boundary
+
+- [DriverWorks API](https://snap-one.github.io/docs-driverworks-api/) documents
+  device event registration by known device and event, with a callback
+  identifying both. Check the installed event definitions before interpreting
+  observations. Use the supplied common handlers for registration and teardown
+  if needed.
+- [Keypad](https://snap-one.github.io/docs-driverworks-proxyprotocol-keypad/)
+  describes linked button traffic.
+  [Light V2](https://snap-one.github.io/docs-driverworks-proxyprotocol-lightv2/)
+  describes handling incoming button actions. Neither establishes a physical
+  paddle event contract for a legacy light. Verify the original light interface
+  separately.
+- [Relay](https://snap-one.github.io/docs-driverworks-proxyprotocol-relay/) and
+  [contact](https://snap-one.github.io/docs-driverworks-proxyprotocol-contact/)
+  are separate qualification paths. Distinguish current state from transitions.
+- [Finite Labs example](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25/example-driver/drivers/example_light)
+  supplies destination light wiring and startup. Keep native link handling with
+  the library. Feed verified physical input into shared gesture handling
+  separately.
+
+## First supervised observation
+
+Hypothesis: an individual paddle press produces a distinct occurrence even when
+the load stays unchanged. Evidence must distinguish upper from lower and local
+from remote actions.
+
+1. Rehearse observation and teardown on a synthetic source. Verify event
+   capture, timeout, disconnect cleanup and zero output commands. A
+   variable-only trace cannot establish event absence.
+1. Agree on one ordinary, accessible dimmer and a quiet time with the installer.
+   Review its existing Programming and scene participation for side effects.
+   Exclude critical loads. Confirm the device, proxy and current state
+   privately. Use an already fully lit dimmer.
+1. Prefer an existing passive event stream. If observation requires a package,
+   subscription change or project edit, stop and present the exact change,
+   duration, rollback and verification for approval. Never rebind a paddle to
+   investigate it.
+1. Limit the first capture to 30 seconds. Collect a quiet baseline, one upper
+   tap, then a distinct upper double tap on cue. Record relative times, source
+   role, occurrence order and whether output changed. Stop on unexpected action,
+   delay, loss of monitoring or installer request. Do not retry automatically.
+1. End observation, verify zero remaining listeners and compare output, bindings
+   and Programming with the baseline. Confirm ordinary control with the
+   installer. Report ambiguous evidence as inconclusive.
+1. Only after review, schedule separate lower-at-off and remote-only controls.
+   Then test both paddles at changing output, single through triple taps, hold
+   and release on each model. Repeat independently for keypad buttons and LED
+   feedback. Keep relay testing separate with isolated loads. No automatic
+   command replay or relay cycling.
+
+## Task inventory
+
+Synthetic names below identify fixtures. Every task awaits native verification.
+Record demonstrated or failed outcomes per row against a candidate. Preserve
+previous results for comparison.
+
+| Surface and starting state            | User action                                           | Observable result                                                      |
+| ------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| Native editor, Hall dimmer at half    | Ramp and stop                                         | Confirmed level settles and local control still works                  |
+| Native editor, Entry switch off       | Switch on                                             | Confirmed power with no brightness control                             |
+| Device Setup, empty project           | Find Hall, change destination room, filter and return | Preview retains edits and creates nothing until confirmation           |
+| Properties, installed Hall            | Edit an applicable setting and reopen                 | Saved value and downstream behavior agree                              |
+| Actions, missing Entry source         | Inspect status and start repair                       | Missing target is clear and no replacement occurs without confirmation |
+| Navigator, mixed room                 | Operate dimmer and switch                             | Correct device responds and shows confirmed state                      |
+| Programming, existing paddle action   | Trigger each supported gesture independently          | One matching action per gesture, none on recovery                      |
+| Physical keypad, linked load          | Hold and release then check LED                       | Ramp stops and supported indicator follows configured behavior         |
+| Scenes, mixed members                 | Recall scene and inspect membership after migration   | Levels and switch states match and references survive                  |
+| Existing installation, missing keypad | Review and cancel migration                           | Original settings, links, scenes and Programming remain intact         |
+| Wireless I/O, isolated fixture        | Operate one port and observe contact and temperature  | Other port stays unchanged and unavailable readings remain explicit    |
+
+## 2026-12-16 synthetic rehearsal
+
+Two unbound test devices exercised the event callback path on OS 3.4.3. The
+source scheduled upper press, upper release, upper press, upper release, lower
+press, lower release and level change at 100 ms spacing. The observer used
+relative controller ticks with diagnostic logging off and a 30-second automatic
+stop.
+
+| Observation                         | Trials | Delivered per trial | Timing                                                                    |
+| ----------------------------------- | -----: | ------------------- | ------------------------------------------------------------------------- |
+| Read results after capture          |      5 | 7 of 7 in order     | Four retained 100 ms intervals. One delivered several callbacks together. |
+| Read driver status during the burst |      3 | 5 of 7              | Each distinct event arrived once with the same recorded tick.             |
+
+Manual stop and timeout both completed. A separate three-event test verified
+that further input after either stop left the recorded sequence unchanged. All
+temporary instances were removed.
+
+The experiment cannot separate source timer delays from callback delivery
+delays. These results establish neither physical tap reliability nor a safe tap
+threshold. Avoid concurrent reads during the supervised window. Compare with
+independent native Programming evidence before relying on callback counts. No
+physical gesture or device latency was measured.
+
+## 2026-12-16 physical observation, run 1
+
+A 30-second observation of the LDZ-102 light proxy ended by timeout with zero
+callbacks for events 1 through 5. The load was off before and after. The planned
+sequence was a lower single tap and a lower double tap with no level transition.
+The installer missed this window. Exclude the run from gesture results. It does
+not establish absence of paddle support.
+
+The temporary instance was removed. Binding and Programming counts on the device
+and proxy matched the baseline. A follow-up needs a positive control to
+distinguish a silent subscription from an unchanged load.
+
+## 2026-12-16 physical observation, run 2
+
+The installer confirmed completion during the repeat window. The proxy observer
+timed out normally with no callbacks from events 1 through 5. The level read
+zero before and after. Individual tap times were not measured independently.
+Only the light proxy was observed. This does not rule out physical driver events
+or native Programming. Remove the ambiguity with a supervised on/off control
+comparing both event sources and independent level feedback.
+
+The temporary instance was removed and the device and proxy binding and
+Programming counts matched baseline.
+
+## 2026-12-16 dual-source rehearsal
+
+Two independent observers each subscribed to a different isolated synthetic
+source. Each recorded its own seven events in order, including repeated upper
+presses, with no crossover. Manual stop and removal of all four instances were
+verified. This setup allows a physical driver and its proxy to be compared
+without guessing which owns the event. Elapsed times start independently for
+each observer.
+
+## 2026-12-16 physical observation, run 3
+
+The installer confirmed a physical on/off cycle. Independent feedback rose from
+zero to full and returned to zero. The physical driver delivered no callbacks.
+The light proxy reported a level change, lower press, lower release and another
+level change in that order. The press and release carried the same tick. The
+first recorded callback was only 331 ticks after arming. An upper press before
+registration cannot be excluded. Do not interpret callback spacing as physical
+hold duration.
+
+Both timed observations ended, both instances were removed and the original
+bindings, Programming counts and off state were verified. Next, arm the proxy
+before the first press and repeat an unchanged-load gesture with a level
+transition as a control.
+
+## 2026-12-16 physical observation, run 4
+
+The LDZ-102 light proxy delivered six press/release pairs and four level
+notifications. An upper single brought the load to full. Two further upper
+presses arrived 306 ms apart at full output. A lower single turned the load off.
+Two further lower presses arrived 361 ms apart at zero. The installer confirmed
+the additional lower double tap. Level history showed one on/off cycle. No level
+change was needed for either repeated pair. These are callback intervals from
+one sample per paddle, not a classification threshold. The observer was removed
+and baseline checks passed.
+
+## 2026-12-16 physical observation, run 5
+
+The installer attempted triple taps on both paddles and repeated the lower
+sequence. The capture could not be retrieved. After reconnect, the event history
+cursor had reset and the observer reported its initial status. This does not
+establish the cause of the interruption or the number of taps received. Exclude
+this run from gesture results.
+
+The light reported off. The temporary instance was removed, the device and proxy
+bindings and Programming counts matched baseline and the bridge server reported
+a connected client. Pause production trials pending lab investigation. Rehearse
+the capture limit with synthetic input before further use. The planned eight
+presses with releases plus four level notifications could reach the 20-event
+limit even without a repeat.
+
+## 2026-12-16 capture limit rehearsal
+
+The original observer stopped and removed its subscriptions inside the callback
+that filled its 20-record buffer. A 14-event control with manual stop succeeded.
+A 21-event synthetic sequence interrupted the controller connection. The service
+refused connections briefly, then returned with a reset history cursor and fresh
+driver status. This reproduced the interruption pattern independently of any
+physical tap. It does not establish which cleanup call caused the interruption
+or prove the cause of run 5.
+
+The corrected observer stops appending at capacity. Only manual stop, timer
+expiry or unload performs cleanup outside event delivery. A full trace is marked
+incomplete. Local tests covered 14, 20, 21 and 28 events and rejected cleanup
+during dispatch.
+
+| Synthetic input        | End condition     | Result                             |
+| ---------------------- | ----------------- | ---------------------------------- |
+| 21 events              | Manual stop       | First 20 in order, limit indicated |
+| 28 events              | 30-second timeout | First 20 in order, limit indicated |
+| 7 events after timeout | Manual stop       | Seven in order, no duplicates      |
+
+The session remained available throughout the corrected tests. Use only the
+corrected observer for further qualification. Test each paddle separately with
+one controlled transition and one triple tap. Do not repeat within the same
+window. A full buffer or a missing control makes the result inconclusive.
+
+## 2026-12-16 physical observation, run 6
+
+The corrected observer timed out normally. One upper tap switched the LDZ-102 to
+full brightness. The installer then triple-tapped the upper paddle. The proxy
+delivered three further press/release pairs with inter-press intervals of 219
+and 282 ms and no intervening level event. Independent feedback showed full
+brightness. This demonstrates raw occurrences for one physical upper triple tap.
+It does not establish native classified-event delivery or a universal timing
+threshold.
+
+The observer instance was removed and original bindings and Programming counts
+verified. The load was left on for the separate lower-paddle test.
+
+## 2026-12-16 physical observation, run 7
+
+One lower tap turned the LDZ-102 off. A lower triple tap then produced three
+further press/release pairs at zero with 327 and 390 ms between press callbacks.
+Independent level feedback confirmed the transition to zero. No additional level
+notification accompanied the triple tap. The observer timed out normally and was
+removed. The original bindings and Programming counts matched baseline.
+
+Both paddles have now delivered distinct raw events for single, double and
+triple taps on this dimmer. A fixed window measured from the first tap would
+need to accommodate the observed 717 ms span of this lower triple. Test the
+interval between successive presses during classification. Hold behavior,
+remote-only controls and destination Programming remain unverified.
+
+## 2026-12-16 physical observation, run 8
+
+One sustained upper press on the LDZ-102 produced separate press and release
+callbacks 4,648 ms apart on the controller clock. This is the callback interval,
+not an independently timed physical hold. The first level event preceded the
+press callback. Independent level reports progressed through 6, 15, 30, 46, 70,
+85 and 100 percent. The installer observed gradual brightening and a stop on
+release. Because the final level was full, this sample cannot isolate a mid-ramp
+stop from reaching the endpoint.
+
+The observer timed out and was removed. Bindings and Programming counts matched
+baseline. Test a shorter lower hold from full brightness to check for a distinct
+release and a stable intermediate level.
+
+## 2026-12-16 physical observation, run 9
+
+Starting at full brightness, one sustained lower press on the LDZ-102 produced
+distinct press and release callbacks 3,671 ms apart on the controller clock.
+Reported levels fell through 97, 88, 67, 47, 28 and 17 percent. The last level
+event arrived 59 ms after the release callback. The reported level stayed at 17
+percent for the rest of the window and on readback after cleanup. This
+demonstrates a mid-ramp stop in controller feedback. Callback spacing does not
+measure physical hold duration or latency.
+
+The observer timed out and was removed. Bindings and Programming counts matched
+baseline. This model has now produced raw signals for single, double and triple
+taps and sustained presses with releases on both paddles. Destination
+Programming, remote-only control discrimination and other models remain
+unverified.
+
+## 2026-12-16 remote control, run 10
+
+Two remote SET_LEVEL commands changed the LDZ-102 between distinct nonzero
+levels and restored the starting level. Independent feedback confirmed both
+targets. The same light proxy used for the physical trials delivered two level
+callbacks and zero upper or lower press or release callbacks. Both level
+callbacks provide a positive control for the observation window. This result
+covers direct level commands only. Scene recall and remote power commands remain
+untested.
+
+The observer was stopped and removed. Final level, bindings and Programming
+counts matched baseline.
+
+## 2026-12-16 physical LED identification
+
+On an LDZ-5S1 with LED attachment enabled, a temporary change to the upper
+indicator's on color was visible at the wall and confirmed in device readback.
+Readback after restoration matched all four starting colors. The switch reported
+on before, during and after. This establishes a physical source capability. The
+Extend path through both projects still needs qualification.
+
+## LED control acceptance tasks
+
+- [ ] Give installers independent top and bottom On and Off colors in Extend
+  setup and Programming. Reuse the shared indicator behavior and vocabulary from
+  Control4-HA. Offer current color, all indicators, brightness and behavior only
+  where the source supports them.
+- [ ] Keep LED attachment independent of button attachment, color edits and load
+  control. Preserve the existing settings unless explicitly changed. Show how to
+  enable visible feedback when attachment is known to be off.
+- [ ] Verify each color through the destination driver, source readback,
+  reopening setup and a physical check in the corresponding load state. Confirm
+  the other colors, attachment, load and Programming remain unchanged by the
+  color command. Check recovery after reconnect and restore the original
+  settings.
+
+## 2026-12-16 switch observation
+
+With an LDZ-5S1 already on, an upper single followed by an upper double produced
+three ordered event 1 and 2 pairs on the light proxy. Each release arrived at
+the same tick as its press. Successive presses were separated by 3,074 and 368
+ms. There was no event 5 and the switch reported on at both checks.
+
+The installer confirmed that the saved on and off action groups belong to Top
+Double Tap (5002) and Bottom Double Tap (5102) respectively. The native editor
+also showed both double-tap selections and their matching actions. Two
+identically named targets had distinct identities. Resolve each by identity and
+flag missing bindings for review. Only events 1 through 5 were observed. Saved
+Programming does not establish callback delivery. Test native double taps
+alongside raw edges before choosing one publication path. Do not infer single or
+triple IDs by arithmetic.
+
+The observer timed out and was removed. All pre-existing event definitions
+compared byte for byte equal before addition and before removal. Five empty
+entries for the subscribed events appeared and remained visible after removal.
+They contain no actions. Existing lamp actions and binding counts matched after
+cleanup.
+
+## 2026-12-16 native tap Programming
+
+On an unbound LDZ-5S1, separate upper and lower triple-tap scripts saved through
+the native editor appeared on the light proxy as 5003 and 5103. Upper and lower
+double-tap scripts used 5002 and 5102. The light proxy reports each capability
+independently. Retain declared events and restrict these supplementary mappings
+to supported paddles. These are saved script identities. Physical delivery to a
+subscriber remains unverified.
+
+A separate review of two paired double-tap scripts found a stale outlet target.
+One pair also referenced a wired target of the same name. The other lacked that
+wired target. Verify active bindings before proposing repair, then compare
+actions and order after transfer. A deleted target may still appear in saved
+room metadata even when absent from every live menu.
+
+## 2026-12-16 single-tap Programming and combined check
+
+The native editor saved Top Single Tap as 5001 and Bottom Single Tap as 5101.
+The saved actions targeted the new unbound switch but the event owner still
+referenced the previous test device. Verify both identities after replacing a
+device. Remove stale test actions before repeating the check.
+
+A fresh test on the current LDZ-5S1 proxy saved and read back all six events
+together. Each contained one enabled action targeting that same proxy.
+
+| Paddle | Single | Double | Triple | Action |
+| ------ | ------ | ------ | ------ | ------ |
+| Top    | 5001   | 5002   | 5003   | On     |
+| Bottom | 5101   | 5102   | 5103   | Off    |
+
+The proxy reported double and triple capabilities per paddle without a separate
+single-tap flag. The catalog treats either multi-tap capability as evidence of
+single-tap support on that paddle. The temporary switch and test actions were
+removed. This check establishes Programming identity and editing only. Verify
+physical classified event delivery separately.
+
+## 2026-12-16 combined callback rehearsal
+
+An isolated source fired eleven distinct events in the order 1, 2, 5001, 5002,
+5003, 3, 4, 5101, 5102, 5103, 5. A separate observer received all eleven in
+order with manual stop and again with a 30-second timeout. After expiry another
+sequence left the recorded result unchanged. Both test instances were removed.
+This verifies a subscription path with explicitly declared synthetic events. It
+does not establish delivery of capability-based classifications on physical
+devices.
+
+For a physical trial compare raw press and release pairs with classified
+occurrences in the same window. Test one upper tap, then a separated upper
+double tap. Count an upper single followed by one upper double as a match only
+with corresponding raw input. A missing classified event in a valid trace is
+evidence for this sample only. Do not publish a raw-derived tap and a native tap
+for the same physical gesture.
+
+## 2026-12-16 combined physical observation, run 1
+
+An LDZ-5S1 light proxy reported three upper press/release pairs. Each pair
+shared a callback tick. Relative to the first pair, the others arrived at 1,714
+ms and 2,217 ms. The only classification was Top Triple Tap (5003) at 3,884 ms,
+1,667 ms after the final pair. The requested sequence was a single followed by a
+double. The callback trace does not establish elapsed finger contact time, the
+cause of grouping or a universal interval. The switch reported on before and
+after with no level callback.
+
+This confirms native classified delivery for one upper triple on this model. A
+short raw classifier can disagree with the native result. Do not enable both
+publication paths. Test isolated singles and doubles in separate quiet windows
+before choosing the default. Preserve the configurable timing option for raw
+input.
+
+After timeout and removal, all prior Programming definitions, devices, bindings
+and variables matched the baseline. Four additional empty event entries remained
+for the subscribed single and triple taps. The existing double-tap actions were
+unchanged.
+
+## 2026-12-16 combined physical observation, run 2
+
+With a longer pause, the LDZ-5S1 light proxy delivered exactly one Top Single
+Tap (5001) and one Top Double Tap (5002). The first pair preceded the single by
+1,667 ms. The next pair arrived 6,310 ms after the first pair. Two pairs 470 ms
+apart preceded the double, which arrived 1,680 ms after the last pair. There was
+no extra single, triple or level event. The switch reported on before and after.
+These are controller callback intervals, not physical response or transport
+latency.
+
+The observer timed out and was removed. Device IDs, bindings, variables and
+Programming matched the pre-test backup. The upper paddle has now delivered all
+three classified event IDs. An intentional upper triple and lower
+classifications still need separate qualification. The sample double exceeds the
+450 ms synthetic raw classifier example. Keep that interval configurable and
+avoid applying it to native classifications.
+
+## 2026-12-16 combined physical observation, run 3
+
+The LDZ-5S1 lower paddle produced one pair, two pairs and three pairs. Each
+group ended in exactly one matching classification, respectively Bottom Single
+Tap (5101), Bottom Double Tap (5102) and Bottom Triple Tap (5103). No extra
+single or double occurred. The double's presses were 372 ms apart. Triple gaps
+were 332 and 452 ms. Classified callbacks followed the final pair by 1,668,
+1,668 and 1,670 ms respectively. These are callback intervals on the same
+controller clock.
+
+There was no local level event and the switch remained on. Both programmed
+targets reported off after starting on, consistent with the existing lower
+double action and the installer's observation. Neither the local load state nor
+the target state alone identifies a physical gesture. All six native tap IDs
+have now been observed on this model. Intentional upper triple testing remains
+separate from the first mixed sequence.
+
+After removal, device identities, bindings, variables and Programming matched
+the pre-test backup.
+
+## 2026-12-16 combined physical observation, runs 4–6
+
+The LDZ-102 light proxy delivered all eleven event types across two successful
+windows. Each paddle produced six press/release pairs grouped as one, two and
+three taps. Each group produced exactly one matching native classification. The
+single changed the output on each paddle and generated one level callback.
+Repeated taps at the endpoint needed no further level changes. An intervening
+empty window had no input or control signal and is excluded.
+
+| Paddle | Native IDs in order | Double gap (ms) | Triple gaps (ms) | Final release to classification for single, double, triple (ms) |
+| ------ | ------------------- | --------------- | ---------------- | --------------------------------------------------------------- |
+| Bottom | 5101, 5102, 5103    | 323             | 293, 390         | 1654, 1666, 1669                                                |
+| Top    | 5001, 5002, 5003    | 366             | 303, 475         | 1718, 1725, 1671                                                |
+
+These are same-clock callback intervals, one sample per gesture. They do not
+measure wall response or transport latency. The final upper triple gap exceeds
+the synthetic 450 ms example. Use native classifications for parity on this
+tested model. Keep press, release and level feedback independent, and test
+faster configurable raw counting separately without publishing both.
+
+The original level was restored and confirmed. The observer was removed. Device
+IDs, bindings, variables and all existing Programming matched baseline. Six
+empty event entries remained for the newly subscribed tap IDs. Replay the
+recorded sequences in the destination test before requesting additional physical
+input.
+
+## 2026-12-16 destination replay
+
+The shared template's paddle example replayed the dimmer intervals from runs 4–6
+against the Finite Labs v0.10.17 event library with a Lua shim. Both renders
+with buttons enabled passed with and without indicators. Each produced 32
+ordered occurrences across 11 event names, comprising 12 pushes, 12 releases,
+six native taps and two level changes. The 475 ms gap in the upper triple
+produced no intermediate single or double.
+
+The example supplies the native counts explicitly. Group spacing, same-tick
+edges and the placement of level changes are synthetic. This checks destination
+event publication only. Live subscription, transport, reconnect behavior and
+Programming execution across projects remain unverified.
+
+## 2026-12-16 duplicate delivery and reconnect simulation
+
+Delivering a classified tap twice to the original example produced an extra
+Programming event. The updated example checks the shared endpoint subscription
+and sequence before dispatch. It delivers each of the 32 original occurrences
+twice, including level changes, then tests one new triple per paddle after
+reconnect. Each button-enabled render fired exactly 34 events. The old callback,
+input before a fresh snapshot and the snapshot's previous triple fired nothing.
+All four render combinations passed the endpoint tests.
+
+This exercise assumes ordered delivery and a snapshot carrying the latest
+occurrence number. It uses a local shim. Verify those assumptions with a paired
+source and destination before qualifying live recovery.
+
+## 2026-12-16 encrypted transport rehearsal
+
+Two temporary drivers exchanged a fixed request and reply across projects. An OS
+3.3.0 client initiated the connection to an OS 3.4.3 listener. The listener
+reported TLS 1.3 with TLS_AES_256_GCM_SHA384 and the expected client certificate
+name. Its accepted message count increased by one. The client reported the
+expected reply. The trial sent no device commands or inventory.
+
+The listener used CreateTLSServer with peer verification and a required client
+certificate. The client used a dynamic SSL connection with peer verification.
+Both used disposable credentials under a test authority. Do not ship shared
+keys. The trial supplied identities in advance and did not test provisioning.
+
+On OS 3.4.3 an anonymous client failed the handshake. Director continued
+retrying when the original client cleared its active flag on disconnection
+without calling NetDisconnect. The revised client explicitly disconnected on
+failure, success or an eight-second deadline. With the listener closed,
+connection attempts stopped at the deadline in the observed log. A subsequent
+request with the listener available received a reply.
+
+This qualifies one direction and one synthetic exchange. Verify rejection of an
+untrusted server and an unrelated client certificate, persistent per-peer
+identity, revocation, resource use, reversed roles and OS 4.3.0 before selecting
+a transport. Live button delivery and recovery remain separate tests.
+
+## 2026-12-16 local certificate issuance and replacement
+
+One controller running OS 3.4.3 exercised both roles in memory. The requester
+used GenerateCSR_RSA with SHA-256 and a 2048-bit key, an API available on OS
+3.3.0. The issuer verified the request signature, created a temporary authority
+and signed two server certificates with distinct serial numbers for the same
+public key. The driver checked each certificate against the requesting key and
+rejected the issuer key as a match. Only public certificates left the driver.
+
+The first signed chain failed independent validation. ASN.1 inspection showed
+that the request's textual extension values had been copied literally into
+certificate fields requiring encoded values. The passing trial omitted request
+extensions. The issuer used the X.509 extension builder for CA constraints, key
+usage, server authentication and the synthetic DNS name. A production issuer
+must derive names and permissions from authorized pairing data.
+
+Independent verification accepted the root signature, both chains, the server
+purpose and expected hostname. A wrong hostname and client purpose failed. At a
+simulated time ten minutes after issuance, the five-minute certificate failed as
+expired and its thirty-minute replacement passed. Controller clocks were
+unchanged.
+
+This demonstrates local signing and reissuance only. It leaves authenticated
+initial pairing, an actual remote request from OS 3.3.0, protected storage,
+scheduled renewal, revocation and live TLS replacement to qualify. No default
+connection mode changed as a result of this trial.
+
+## 2026-12-16 automatic trust exchange
+
+The requester on OS 3.3.0 returned an RSA signing request with no public or
+private key return values. OS 3.4.3 returned all three. The DriverWorks API
+release notes document this change in 3.3.1. The earlier local issuance test
+therefore does not establish usable client key generation on OS 3.3.0.
+
+A second trial placed the TLS listener on OS 3.4.3. The older controller
+initiated pairing. The drivers transferred a temporary public trust anchor and a
+digest of a one-time client token over a bounded setup connection. The test
+compared full SHA-256 fingerprints through independent trusted sessions and
+approved only a match. The client then used the received CA with peer
+verification and sent the token over TLS. The listener accepted TLS 1.3 with
+TLS_AES_256_GCM_SHA384, matched the token and replied. The client confirmed the
+reply and removal of its temporary trust file. No certificate copying, client
+certificate or project device commands were needed.
+
+A separate local mismatch trial produced no TLS listener or successful reply.
+Both temporary instances and packages were removed from each test project as
+applicable. This demonstrates a single exchange. Installer confirmation,
+negative trust checks, credential storage, renewal, reconnect and persistent
+authorization still require qualification.
+
+## 2026-12-16 managed identity persistence and renewal
+
+Two temporary drivers on one OS 3.4.3 controller paired once using independent
+fingerprint confirmation. Both requested encrypted storage through the pinned
+persistence library. The listener saved its authority, server identity, expiry
+and client token digest. The outbound driver saved its trust anchor and token
+after the first confirmed reply. The drivers exchanged no project inventory or
+device commands.
+
+The listener and client were updated separately. The listener restored the
+original identity and the client automatically authenticated without another
+pairing confirmation. The reloaded listener scheduled one renewal for a minute
+before the original two-minute certificate expired. It stopped listening,
+generated a new server key and certificate and resumed listening under the same
+authority. The recorded offline and online callbacks were two seconds apart in
+this single sample. This trial interrupted the listener and did not test an
+established session during renewal.
+
+Independent verification checked both certificates against the same root, server
+purpose and address during overlapping validity. Their public keys differed. A
+second listener update restored the replacement identity.
+
+After the original expired on the normal clock, independent verification
+rejected it as expired and accepted the replacement. The second client update
+then restored the same pairing and authenticated against the replacement. The
+client confirmed removal of its temporary CA file after each exchange.
+
+Forgetting the listener identity and updating the driver again left no saved
+pairing. The client still had its original token and trust anchor. Its attempt
+ended at the eight-second deadline with the temporary file removed. This checks
+removal of the only identity on a listener. Selective revocation on a running
+listener with other authorized peers remains untested.
+
+This is one accelerated renewal after a driver reload. It does not qualify
+recurring renewal, controller reboot, trust anchor rotation, failed renewal
+rollback, cross-version persistence or event delivery during an interruption.
+
+## 2026-12-16 pairing across OS versions and late listener recovery
+
+An OS 3.3.0 client and OS 3.4.3 listener paired once. Each temporary driver
+received an update with unchanged Lua code. The listener restored the saved
+identity, renewed its server certificate on a timer and stopped at the end of
+its bounded test window. The client restored its token and trust anchor after
+its update. Its initial connection timed out in eight seconds because the
+listener was already offline. The trial required an explicit retry.
+
+After reopening the listener and requesting a retry, the client authenticated
+without pairing again. At the successful exchange time, independent verification
+rejected the original certificate as expired and accepted the replacement under
+the same authority for the expected address and server purpose. Both drivers
+reported removal of the test credentials. The client confirmed removal of its
+temporary trust file. Both packages and instances were removed. The comparison
+showed no device, binding or Programming changes. Two unrelated property fields
+differed, including a masked value that could not be compared directly.
+
+This establishes persistence across driver updates and recovery with a requested
+retry. It leaves automatic cross-version retry and controller restart
+unverified.
+
+## 2026-12-16 late listener retry
+
+Two temporary drivers on OS 3.4.3 paired once. After closing the listener, the
+client attempted to restore the saved connection. The attempt timed out after
+eight seconds. The adapter retired the connection, removed the temporary trust
+file and scheduled a one-second retry through the shared retry module. The
+listener returned during that interval. The scheduled attempt received a
+confirmed reply without a second request to connect or another pairing. This
+trial allowed at most three retries. Only one was needed.
+
+The exercise used the v0.10.17 persistence and timer libraries unchanged. The
+raw TLS trial uses DriverWorks socket APIs directly. The base WebSocket module
+handles WebSocket framing and does not provide a TLS listener or a reconnect
+policy for this exchange. The shared extension owns retry timing, while the
+transport decides which failures are transient. Credentials and messages never
+enter the scheduler. The OS 3.3.0 client did not run this revised module.
+
+## 2026-12-16 encrypted paddle delivery on one controller
+
+A synthetic source used Director events. The sender subscribed with the base
+device event helpers and transmitted each callback twice through a paired TLS
+connection. The receiver mapped the authenticated connection to a fresh stream,
+checked the stream identity and sequence, and published the semantic key through
+the shared paddle module and Finite Labs event library. An independent listener
+counted Director callbacks using the destination's assigned IDs.
+
+In the first run, 32 independently scheduled source events yielded 28 callbacks.
+The source log showed the last three push and release pairs compressed into 19
+ms after a scheduling gap. Director queued only one push and one release for
+that burst. All 28 observed callbacks arrived exactly once. This run does not
+establish reliable delivery of repeated edges in the same dispatch burst.
+
+In a second run, each synthetic timer started after the preceding event.
+Inter-pair intervals and classification delays followed the recorded dimmer
+samples. Press duration, gaps between groups and placement of level changes were
+synthetic. All 32 source callbacks, 32 publications and 32 independently
+observed destination callbacks matched in order across 11 names. All 32 extra
+deliveries were rejected. A separate reconnect rejected a frame from the prior
+stream and delivered a fresh lower double tap exactly once.
+
+This trial exercised event occurrence delivery only. It did not synchronize
+light state or exercise an installed Programming action.
+
+## 2026-12-16 encrypted physical double tap
+
+A lower double tap on a physical dimmer produced two push and release pairs and
+one classified double tap. The remote receiver issued all five events in order
+over a paired connection. The independent listener recorded only one pair and
+one double tap. The light remained off. This run used the trial sender's inline
+mapping. The extracted source adapter has separate unit coverage.
+
+A local control removed the network and bridge from the path and counted
+callbacks in memory. Firing two identical push and release pairs followed by one
+double tap yielded three callbacks with no gap (twice) or a requested 1 ms gap.
+Requested gaps of 20, 100 and 300 ms each yielded all five. These samples show
+repeated IDs can coalesce during local dispatch. They do not establish an exact
+timing threshold or measure network latency.
+
+An experimental 50 ms delay delivered 50 of 50 callbacks in ten synthetic
+bursts. The selected design removes that delay. It immediately publishes each
+accepted occurrence and relies on the source's native tap classification. Rapid
+repeated raw callbacks can still coalesce in Director.
+
+## 2026-12-16 direct publication over TLS
+
+A synthetic source, the extracted Control4 adapter, a paired TLS connection and
+the shared family publisher ran on one controller. The source emitted push and
+release pairs, level events and native single, double and triple taps on both
+paddles. Each frame was sent twice. The independent listener received all 32
+expected callbacks in order across 11 event names, including each of the six
+classified gestures exactly once. The receiver rejected all 32 duplicate frames.
+This run used the chained timing fixture. It did not exercise physical relay
+channels or establish cross-controller performance.
+
+## 2026-12-16 wireless I/O binding qualification
+
+The WCS10-R provides relay outputs 100 and 101 and magnetic contact output 202.
+It declares no Programming events. The Generic Gas Fireplace consumer owns off
+and on events. The generic Contact Switch owns open and closed events. The
+destination provider sends native binding notifications only.
+
+Two virtual Generic Gas Fireplace consumers and one virtual Contact Switch were
+connected to an isolated synthetic provider. On each channel, two snapshots
+updated verified state without an event. Two distinct open reports and one
+closed report yielded events 1, 1 and 2. A duplicate sequence was rejected.
+Other channels retained their state. With all three subscriptions active the
+adapter received six correctly routed callbacks. After unsubscribe three further
+transitions produced no callbacks. The later inventory and binding checks have
+simulated coverage only.
+
+This confirms local consumer behavior. Physical relay operation, unbound contact
+sensing, temperature units and cross-project delivery remain unverified. Relay
+feedback says nothing about the attached equipment's actual operation.
+
+## 2026-12-16 encrypted binding feedback
+
+Two separate temporary drivers on one controller exchanged feedback over a
+paired TLS connection. Each side had two virtual Generic Gas Fireplace consumers
+and a Contact Switch. The source checked the selected binding against the
+current consumer and read the consumer's verification flag before using the
+reported state. The receiver routed approved channel numbers to local bindings.
+Only the bound consumers emitted Programming events.
+
+An initial failure exposed a missing stream baseline. With no verified contact
+value, the sender skipped the snapshot. The destination then discarded the first
+live report because it lacked a starting sequence. A snapshot now carries the
+sequence even when the value is unknown. This updates neither the native contact
+nor the relay state.
+
+A fresh run using the extracted shared and project modules produced 12 ordered
+consumer callbacks for 12 live reports, including the first verified contact
+event and a repeated relay event with unchanged output. All 12 retransmissions
+and two frames from retired streams were rejected. Nine channel snapshots across
+initial connection and two deliberate reconnects produced no callbacks. In each
+outage both virtual relay states changed and the destination retained its prior
+readings until reconnection. Fresh verified snapshots restored those states
+without issuing output commands.
+
+This demonstrates local encrypted feedback and explicit reconnects. The test
+used temporary pairing and network wiring. Independent controllers, automatic
+recovery after a network outage, physical loads and temperature units remain
+separate qualification steps.
+
+### Physical relay qualification sequence
+
+1. Confirm both outputs have isolated test loads and record starting conditions,
+   local Programming and the expected consumer on each binding. Do not proceed
+   on an in-service load.
+1. Establish a receive-only session. Compare each verified consumer reading with
+   the corresponding destination and verify that startup fires no event. An
+   unbound source must remain unsubscribed.
+1. With the installer, exercise one isolated output at a time. Compare the
+   independently observed output, local consumer state and event, encrypted
+   channel and remote consumer callback. Stop on a mismatch or a change on the
+   other port. Restore the starting condition after each test.
+1. Disconnect the peer, change one isolated output locally, then reconnect.
+   Verify silent state restoration, rejection of old frames and no relay
+   commands. Verify the next live event once on the correct consumer.
+1. Verify the magnetic contact with a supported bound contact driver. Record
+   temperature units only with independent evidence. Keep an unknown reading
+   unavailable. Restore the fixture and verify the project comparison.
+
+## 2026-12-16 virtual lighting and gesture comparison
+
+A virtual Light V2 source and mirror communicated over paired TLS on one
+controller. Changing brightness to 37 percent updated the mirror. With the
+listener stopped, the source moved to 61 percent while the mirror retained 37
+percent. After the listener returned, the client retried automatically, restored
+its pairing, subscribed again and the mirror reported 61 percent. No physical
+light was used. The test covered feedback in one direction, using temporary
+connection and retry wiring.
+
+A separate test used the HA Light adapter's notification mapping on a virtual
+Light V2 proxy. An independent event listener recorded these callback IDs.
+
+| Paddle | Push | Release | Single | Double | Triple |
+| ------ | ---- | ------- | ------ | ------ | ------ |
+| Top    | 5002 | 5001    | 5001   | 5004   | 5005   |
+| Bottom | 5007 | 5006    | 5006   | 5009   | 5010   |
+
+The same callback pattern occurred with multi-click disabled, enabled after
+update and enabled on a new device. A push followed by a single also yielded the
+release callback. Light V2 and legacy lights use different event maps.
+
+On a virtual light, 24 saved logging actions covered five generic button events,
+eight native paddle events and eleven explicit Extend events. All 24 were read
+back. Each native input ran the action in the table. Single taps ran the release
+action on both paddles. None of the five generic actions ran. See
+[HA Light issue 113](https://github.com/skialpine/Control4-HA/issues/113) for
+the scope of the reproduction.
+
+Each explicit Extend event ran its own action once. Repeating the same delivery
+produced no additional action. A separate driver reload preserved all eleven
+saved Extend actions and the same duplicate rejection behavior.
+
+Retain the eleven distinct Extend Programming events. A source review found that
+HA Gesture Bridge 0.1.4 already supplies button identity, gesture type, count,
+session, sequence, event identity and time. The shared example feeds synthetic
+messages through HA's own contract parser and verifies the six top and bottom
+tap outcomes without replay.
+
+An independent source review confirmed that the explicit path keeps the paddles
+distinct and does not also send a native button notification. Native Composer
+checks remain for competing proxy choices, keyboard access, saved actions on
+each paddle and behavior after reopening the project.
+
+## 2026-12-16 Finite Labs v0.10.18 compatibility
+
+The extension rendered all eight module combinations over the
+[v0.10.18 base](https://github.com/finitelabs/control4-driver-template/tree/e893703902d9e391c56c2071540a2498f3a26dde).
+The render checks verified that the base files kept their original hashes. The
+full combination passed the HA gesture example and the C4 light link, paddle and
+wireless I/O adapter tests with simulated input. These checks used no physical
+loads. The upstream Light example was unchanged from v0.10.17. This run
+qualifies the working extension template against the tagged base. The C4 project
+has no released extension pin yet.
+
+## 2026-12-16 Shared light subscriptions
+
+The base event helper stores one callback per source and event ID. A second
+direct registration would replace the first. Use one shared catalog with one key
+per local channel. Use `Link.discover(profiles)` to create local watches.
+Resolve incoming requests by approved key only. Each link receives its own
+baseline and counts live events independently.
+
+Simulated subscriptions verified that a second peer can join without replaying a
+previous tap. Closing the first session denied resubscription and left the
+second receiving feedback and classified events. Closing the last session
+stopped delivery. Tests also rejected unknown, unapproved and imported channels.
+These tests supplied the origin and permissions locally. Live inventory
+discovery, authentication and persistent revocation still need to be connected
+and tested together.
+
+All eight extension renders passed against Finite Labs v0.10.18. A separate full
+render produced trial sender, mirror and virtual light packages with separate
+base and extension answers. The package checks used the working extension source
+and temporary driver fixtures. This does not establish a released extension pin
+or a deployed link.
+
+## 2026-12-16 Light discovery, authorization and recovery
+
+The [DriverWorks API](https://snap-one.github.io/docs-driverworks-api/)
+documents the protocol owner returned for a proxy by `GetDevices`. A light and
+its imported mirror may use the same proxy file. Match the local protocol file
+and proxy type against a trusted profile, and include the owner and proxy IDs in
+the channel key. A name match grants nothing. Reject ambiguous owners. Use
+legacy paddle IDs only on the legacy proxy.
+
+Two trials used a virtual source and mirror on one controller over verified TLS
+with independent fingerprint comparison. The driver fixtures supplied the
+pairing, permission storage and a profile for the virtual source. Neither trial
+used a physical load.
+
+- The first trial denied a request before approval and excluded the imported
+  mirror even when its key was requested. The approved mirror caught up to 37
+  percent and followed a change to 61 percent. After access was withdrawn,
+  changing the source to 18 percent left the mirror at 61 percent. A manual
+  subscription was still needed after restoring access in this trial.
+- In the second trial the destination responded automatically to an offer
+  matching the saved channel. It caught up to 28 percent on approval. The source
+  and destination reloaded independently. After each reload the destination
+  subscribed again and received a new baseline. The next changes reached 47 and
+  69 percent respectively.
+- With the grant withdrawn, the authenticated source offered no channels.
+  Changes to 14 percent and then 31 percent across another source reload left
+  the mirror at its last known 69 percent. Reapproval restored 31 percent
+  without another selection. Both ends reported credential removal.
+
+These trials verified source-to-mirror feedback. They do not qualify reverse
+commands, two independent projects, physical source profiles or release pairing.
+The same-name replacement check ran with simulated data.
+
+## Virtual control and Programming
+
+Two paired drivers ran on one controller with isolated virtual sources. A denied
+change originally left the mirror showing the requested 77 percent. Returning
+the source reading to the requester restored 36 percent on both. A fractional
+reading during a fade also prevented a stop. After rounding nonzero positions to
+at least one percent and reporting them as positions, downward and upward fades
+stopped at 44 and 60 percent respectively. Both endpoints held those readings
+past the original deadlines. A request for 93 percent while disconnected did not
+replay. Both resumed at the source's new 23 percent.
+
+A binary switch without a brightness variable followed on and off commands in
+both directions. Two mixed scenes paired the mirrored switch with a local
+reference dimmer. Both reached active status with the switch off and dimmer at
+48 percent, then on and at 72 percent.
+
+For gesture delivery, a fixture supplied classified legacy events on its own
+protocol device, separate from the virtual switch proxy. Each of the 11
+destination events had one saved marker action. A sequence of 35 pushes,
+releases, classified taps and a level event produced 35 markers in exact order.
+A state change, two disconnected taps and a stale frame after reconnect produced
+none. Two new identical double taps produced two markers. After a mirror reload
+all 11 scripts remained and each ran once. Across these runs the receiver
+accepted 48 live occurrences and rejected 48 injected duplicates plus the stale
+frame.
+
+These checks exercise transport and saved Programming. Physical recognition,
+direct legacy proxy subscription across projects and production hardware still
+need separate verification.
+
+## Source connector coexistence
+
+Install Extend Connector separately. Keep the original Zigbee light driver, its
+Programming and its bindings in place. The connector serves the project’s events
+over an outbound connection to a newer peer. It opens no listening port. This
+preview grants no control and starts with no pairing or selection. Once a light
+is explicitly shared, the connector observes the existing light proxy. Keep
+destination actions isolated while a legacy route remains active to avoid
+running the same automation twice.
+
+A rehearsal confirmed unpaired startup, pairing without grants, rejection of an
+unknown selection and return to the unpaired state after revocation. A separate
+installation beside a legacy server left its reported client count unchanged.
+The new connector remained unpaired with no bindings or child devices. The
+project comparison showed the new item and a property on an unrelated driver
+that also varied between consecutive unchanged backups. No existing Programming
+or bindings changed. Simultaneous active event delivery through both routes
+remains unverified.
+
+## Paired light preview
+
+A source connector on OS 3.3.0 and an Extend Light on OS 3.4.3 paired after
+independent comparison of the two fingerprints. Only the selected existing
+LDZ-102 proxy was granted. The source confirmed sharing and the receiver
+accepted the initial brightness report. Both proxies reported off at zero
+percent. The destination exposed all eleven Programming events. The legacy
+server retained its connected client. The source project retained its existing
+drivers, bindings and Programming.
+
+This run confirms the subscription and initial state. It did not operate the
+load or exercise a physical gesture through this installed pair. The preview
+hosts one light per listener and grants observation only. The native editor can
+display controls even when the source denies writes.
+
+### Physical paddle delivery to saved Programming
+
+A separate marker action on each of the eleven destination events recorded the
+following results for an LDZ-102 over the installed connection.
+
+- With the light off, lower single, double and triple taps each ran the matching
+  action once without a level change. The double tap produced one recorded
+  push/release pair instead of two. Five pairs were recorded in total.
+- One upper attempt produced no markers. Its source could not be confirmed.
+- On the repeat, upper single, double and triple taps each ran the matching
+  action once, with one, two and three push/release pairs respectively. A final
+  lower single tap ran once. Two level changes were recorded, and both projects
+  ended at zero percent.
+
+All eleven event types ran saved actions. The classified gestures arrived
+without relying on a count of raw edges. The missing lower pair remains
+unattributed because only the destination actions were counted.
+
+## Connector, setup and light feedback
+
+The original package lacked an explicit proxy or combo declaration and Composer
+warned that its definition was malformed. A fresh combo package with its own
+identity replaced it. The installer confirmed that the warning cleared on the
+receiving project. The original Zigbee device stayed in place.
+
+In the subsequent trial the source connected on OS 3.3.0. Direct room lookup was
+unavailable there. Discovery supplied the original room and device to both the
+destination properties and Quick Setup. The existing pairing and eleven
+programmed event entries survived the update. The installed source used
+discovery. The newer conditional room lookup has synthetic coverage.
+
+With logging off at level 3, diagnostics enabled, and C4:GetTickCount on the
+receiving controller, the first run gave the following results. Each
+distribution includes every sample in that run.
+
+| Measurement                              | Samples |    Min | Median |    p95 |    Max |
+| ---------------------------------------- | ------: | -----: | -----: | -----: | -----: |
+| Local light dispatch                     |       9 |   0 ms |   0 ms |   1 ms |   1 ms |
+| Immediate command to matching brightness |       7 | 179 ms | 451 ms | 562 ms | 562 ms |
+| Local publication of level events        |      14 |   0 ms |   1 ms |   1 ms |   1 ms |
+
+Six level changes and the final Off matched on both projects. The two ramps
+reached their targets before a mid-ramp stop could be established. There was no
+readback sample. The run did not measure physical response, gesture latency or
+comparative performance against Home Assistant. Level events used the gesture
+counter during this run. Subsequent code separates them. The synthetic replay
+verified identical frame order with diagnostics on and off. A virtual dimmer
+test verified one recovery read after a stop with no final feedback. Diagnostics
+were restored to Off.
+
+The rendered pairing screen showed the original and destination distinctly at
+both tested widths. Review found that the selected source could change during
+approval. Recheck confirmed the pending light and its permission stay locked,
+the complete comparison code fits, and initial focus stays at the top. A native
+installer check of pairing and focus remains outstanding.
+
+### Follow-up with longer ramps
+
+With the same clock and logging settings, the upward stop finished at 7% on both
+projects after the original briefly reported 13%. The destination requested one
+fresh read, which returned in 1 ms. The sample count is one and cannot establish
+typical network latency. The downward test ended at zero on both projects and
+did not establish a mid-ramp stop. The longer run recorded five local dispatches
+(median and p95 0 ms at tick resolution) and six local level publications
+(median 0 ms, p95 1 ms). There were no gesture samples. Both projects finished
+off and capture was disabled.
+
+### Project light catalog
+
+A synthetic 300-light catalog used 18,090 bytes of JSON on first load and 139
+bytes on an unchanged refresh. These are payload sizes, excluding framing and
+encryption. They are not latency measurements. Mixed revisions and out-of-order
+pages did not replace the current snapshot.
+
+| Task                                                                            | Result                                                                   |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Find same-name devices by original room and type                                | Demonstrated with two read-only lights on a controller                   |
+| Choose a destination, add a switch and a dimmer, and inspect the original names | Demonstrated with the light package registered                           |
+| Hide assigned lights and inspect them with Show all devices                     | Demonstrated before and after reloading the catalog host                 |
+| Add the same original twice                                                     | Rejected on the controller and while pending in simulation               |
+| Refresh after a failed save and keep edits                                      | Demonstrated by keyboard at 355 and 740 pixels wide in the rendered page |
+| Retain a previous single-light pairing and Programming                          | Demonstrated with the earlier source version and eleven scripts          |
+| Verify native scrolling, focus and switch editor                                | Awaiting installer observation                                           |
+| Add when the light package is absent or unregistered                            | Absent verified below. Unregistered still needs a controller check       |
+
+A subsequent authenticated two-project check matched every eligible original
+against an independent inventory. Only the existing destination retained
+control. The connector reported the light-hosted pairing, and all eleven
+Programming scripts remained in place. No original was operated or added. Seven
+consecutive unchanged setup refreshes returned the same revision. Elapsed wall
+time from sending each setup request to receiving the complete reply was 215–222
+ms, median 220 ms and nearest-rank p95 222 ms. Timing used the requesting
+client's millisecond clock with driver diagnostics off and without enabling
+verbose logging. This includes the setup request overhead. It does not isolate
+network time or measure light response.
+
+### Shared Quick Setup task inventory
+
+Before replacing the single-light dropdown, the following tasks define the
+review for both the previous page and the shared picker.
+
+| Starting point     | Action and expected result                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unpaired connector | Choose a role, enter the peer and compare codes before approval.                                                                                                   |
+| Paired connector   | Search by source room or name. Choose a destination and edit its name. Browsing makes no changes.                                                                  |
+| Existing mapping   | Show all devices, check original, destination and permission. A second addition is unavailable.                                                                    |
+| Interrupted add    | Refresh, check completed destinations and retain outstanding edits.                                                                                                |
+| HA Coordinator     | Filter types, select multiple devices, fill empty rooms, review, edit and confirm. Keep migration separate.                                                        |
+| Installed light    | Inspect original names and status in Properties. Use native level controls and Navigator subject to permission. Programming and diagnostic Actions stay available. |
+
+### Shared picker results
+
+The packaged pages were rendered at 355 and 690 pixels wide with 430 pixels of
+height. Independent review confirmed that both pages show the local room heading
+and the action footer. An existing mapping now groups its room and name. Partial
+results distinguish a failed addition from unattempted ones.
+
+| Task                                               | Result                                                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Filter and edit same-name devices                  | Demonstrated with keyboard selection, type change, search and refresh                                                                |
+| Fill empty rooms and correct identical local names | Demonstrated with two original rooms and one destination room                                                                        |
+| Inspect a mapping without selecting it             | Demonstrated in the browser and verified by reading the installed catalog                                                            |
+| Review, return to edit and confirm                 | Demonstrated with simulated replies. No write preceded confirmation.                                                                 |
+| Retry a partial addition                           | Demonstrated with a simulated failure. Only the unfinished device was submitted again.                                               |
+| Preserve existing installations                    | Verified active pairing, unchanged sole control grant and eleven scripts after connector update                                      |
+| HA Coordinator                                     | Rendered type selection and room suggestion. Automated setup and migration checks passed.                                            |
+| Pairing and native surfaces                        | No pairing, proxy, Programming or Navigator changes requested. Native scrolling, focus and landing page verification remain pending. |
+
+### Relay provider tasks
+
+An installer selects one original module, checks the destination and adds a
+provider. In Connections they bind separate consumers to Relay 1, Relay 2 and
+Magnetic Contact. Each bound consumer owns its Programming and native controls.
+Properties identify the source module. A restored state updates the
+corresponding consumer silently. Reopening setup, adding a binding and
+reconnecting must never send an output command.
+
+### Relay provider results
+
+The isolated catalog added one module. A second request for that module was
+refused. Properties showed the source room and name. Connection names, classes
+and numbers matched the original on readback, with no Programming events on the
+provider. Two Generic Gas Fireplace consumers and one Contact Switch reported
+verified initial values. The first relay closed, the second closed, the first
+opened and the second toggled open. Only the addressed consumer changed in each
+step. The contact was unchanged. Both relay consumers retained their last action
+times through a provider reload. After the contact check the temporary contact
+consumer was removed.
+
+In this virtual test CLOSE operated the native consumer. ON did not. Use OPEN,
+CLOSE and TOGGLE only for the supported relay consumers. Reject writes to the
+contact, unverified states and changed bindings. Physical relay discovery and
+operation remain disabled. Neither temperature variable has verified units. A
+virtual relay state is not evidence of physical operation.
+
+### 2026-12-16 simulated device latency
+
+Two controllers ran the project link with an in-memory source, real destination
+drivers and virtual consumers. All timings below come from Latency Diagnostics
+with C4:GetTickCount, Log Mode Off and level 3. Units are milliseconds. A zero
+falls within one clock tick. Percentiles use the most recent 64 samples at most.
+Maxima cover the full run.
+
+| Mixed run                             |  Samples | Median | p95 | Max |
+| ------------------------------------- | -------: | -----: | --: | --: |
+| Dimmer dispatch                       |       20 |      1 |   1 |   2 |
+| Dimmer to matching feedback           |       20 |     14 |  21 | 192 |
+| Switch dispatch                       |       20 |      1 |   1 |   2 |
+| Switch to matching feedback           |       20 |     13 |  19 |  61 |
+| Paddle forwarding at source           |      200 |      0 |   0 |   1 |
+| Paddle publication per destination    | 100 each |      0 |   1 |   1 |
+| Level forwarding at source            |       20 |      0 |   1 |   1 |
+| Level publication per destination     |  10 each |      0 |   1 |   1 |
+| Relay dispatch across both ports      |       40 |      1 |   1 |   1 |
+| Relay and contact feedback processing |       60 |      3 |   4 |   6 |
+| Catalog transfer                      |       11 |      2 |   2 |   2 |
+
+Each light published ten sets of both paddles' push, release, single, double and
+triple events. Only the immediate light feedback intervals span a command
+through its matching return. Catalog transfer times a request through
+collection. All other rows measure local processing. No physical load, radio
+delay or end-to-end gesture time was measured.
+
+| Separate runs                |  Samples | Median | p95 | Max |
+| ---------------------------- | -------: | -----: | --: | --: |
+| Relay 1 feedback processing  |       40 |      2 |   3 |   4 |
+| Relay 2 feedback processing  |       20 |      2 |   3 |   3 |
+| Contact feedback processing  |       20 |      3 |   4 |   5 |
+| Repeated catalog refresh     |       20 |      2 |   3 | 412 |
+| Back-to-back dimmer feedback | 38 of 40 |     12 |  17 |  18 |
+| Back-to-back switch feedback | 38 of 40 |     13 |  19 |  20 |
+| Paced dimmer feedback        | 20 of 20 |     12 |  18 | 373 |
+| Paced switch feedback        | 20 of 20 |     13 |  17 | 360 |
+
+Each light dispatch replaces the previous timing target. The fast run ended with
+both lights off, but four dispatches lacked individual feedback samples. The
+reports alone cannot determine whether those states arrived. With a 550 ms pause
+and individual state checks all 40 changes matched. The switch recorded one
+fresh read in each run (90 ms and 26 ms). A simulated ramp and stop reached the
+fixed midpoint on later inspection after an early check missed it. Only the
+return to off produced a matching feedback sample (15 ms). No ramp completion
+time is inferred.
+
+Across three test link reconnects, dimmer subscription confirmation took 66 ms
+median and 69 ms p95, and switch confirmation took 26 ms median and 28 ms p95.
+Catalog transfer took 3 ms median and 4 ms p95. Processing nine restored binary
+values took 1 ms median and 2 ms p95. All three consumers reported verified
+inactive states and there were no relay dispatches during recovery. These
+intervals begin after link establishment and exclude authentication.
+
+### 2026-12-16 repeat without periodic project reads
+
+Repeated the simulated tests with the same packages, clock, logging and Latency
+Diagnostics settings. Each light feedback distribution fits within the 64-sample
+window. Values are milliseconds. All 280 immediate light commands in the four
+runs below returned matching feedback.
+
+| Run                     | Samples per light | Dimmer median / p95 / max | Switch median / p95 / max |
+| ----------------------- | ----------------: | ------------------------: | ------------------------: |
+| Mixed devices           |                20 |              11 / 15 / 16 |              13 / 19 / 21 |
+| Back-to-back            |                40 |              12 / 16 / 18 |              13 / 18 / 19 |
+| Paced with state checks |                20 |              13 / 19 / 20 |              13 / 20 / 27 |
+| Extended run            |                60 |              12 / 19 / 23 |              13 / 17 / 20 |
+
+The extended run alternated levels and switched one virtual output for 71
+seconds with 1.1 seconds between sets. Neither controller logged a project
+upload during the command sequence. The next requested project read occurred at
+report collection. The switch recorded 30 fresh reads (median 3, p95 4, max 5).
+The earlier spikes did not recur. These runs cannot establish which controller
+or operation caused the original delays.
+
+| Local processing unless indicated     |  Samples | Median | p95 | Max |
+| ------------------------------------- | -------: | -----: | --: | --: |
+| Paddle publication per light          | 100 each |      0 |   1 |   1 |
+| Level publication per light           |  10 each |      0 |   1 |   1 |
+| Relay 1 feedback                      |       40 |      2 |   3 |   5 |
+| Relay 2 feedback                      |       20 |      3 |   5 |   5 |
+| Contact feedback                      |       20 |      3 |   4 |   4 |
+| Repeated catalog transfer, round trip |       20 |      2 |   3 |   4 |
+
+Paddle percentiles cover the latest 64 events per light. All 200 paddle events
+and 20 level events were published. All 20 contact changes matched. The
+simulated ramp held its fixed midpoint after stop. Only the return to off
+yielded a matching feedback time (16 ms). Across three reconnects, subscription
+confirmation took 66 / 69 / 69 for the dimmer and 26 / 29 / 29 for the switch
+(median / p95 / max). No output commands ran during recovery.
+
+### Project access and recovery checks
+
+After the change to project-wide lighting access, the authenticated catalog
+reported control for every eligible original. The existing mapping and its
+eleven Programming scripts remained intact. This supersedes the earlier
+single-grant result. Catalog inspection did not exercise the outputs.
+
+The two-project simulation in `test/c4/test_project.lua` restarts the source and
+destination adapters separately. A switch changed locally during each outage.
+Both reconnects delivered the latest level and source names, rejected the old
+session's event and command, and published the next double tap once. A failed
+add callback left the original assignment intact and a retry succeeded.
+
+The later first-use trial below verified an absent package. Restarting actual
+projects and adding with a package present but unregistered remain open. The
+simulator treats every package in the store as available to add.
+
+### Reviewed source repair
+
+Quick Setup offers replacement for an imported device after a complete catalog
+confirms the saved source is missing. Review the local device and room, previous
+source and replacement before confirming. A conflict requires a refresh and a
+new review.
+
+The shared picker test and independent review covered discovery, changing the
+proposed room and name, cancelling with the keyboard, a conflict and a
+successful retry at 355 and 690 pixels wide. The draft survived, focus returned
+to Cancel after a conflict and the assigned source disappeared from available
+choices. The HA picker passed the same scenarios.
+
+An independent review repeated the flow with v0.0.1 at both widths. Room search
+and device type filtering located the light. Both edits survived the conflict
+and refresh. Cancellation sent no write. Keyboard focus stayed above the footer
+and moved to the confirmation after replacement.
+
+The simulated switch rejected a changed or occupied source. A failed save left
+the old assignment intact. Retry retained the local device, and the child
+fixture checked reload and rejected old feedback. A controller update preserved
+all 17 existing Programming entries. This checks the update only. Live
+reassignment with Programming, a missing keypad and replacement of the original
+light hosting the pairing remain unverified. The repair flow covers imported
+devices only.
+
+### Native Quick Setup list
+
+Installer screenshots confirmed the connected landing page in Composer. The
+default list showed all 18 unassigned lights and switches and omitted the one
+mapped light. Destination rooms appeared for the 12 matching rows. The other six
+showed a dash because the local project lacked a matching room. The review
+footer stayed visible through the final row and remained disabled with no
+selection. These observations cover browsing and scrolling. The screenshots do
+not exercise saving, keyboard focus or source repair.
+
+### Bundled client drivers and binary presentation
+
+An installer can deploy Extend Connector alone. The build embeds Light, Switch,
+Relay and Contact/Relay Extender. A lighting switch uses the same Light V2
+package as a dimmer. An Experience Button uses the Switch package and the same
+source identity. The declared type is fixed after addition. The paired project
+does not export these imported devices.
+
+On a controller, a separately named fixture started without the child package.
+Preparing the unused package and adding the first dimmer succeeded. A duplicate
+request was refused. When the simulated original disappeared, reviewed
+replacement kept the local ID and resumed feedback. Later Connector-only updates
+upgraded the dimmer, lighting switch, Experience Button and virtual relay in
+place. Names, IDs and mappings survived. A saved Top Double Tap action on the
+Experience Button still switched on the simulated lighting switch after the
+update. Selecting the Experience Button twice changed confirmed state from off
+to on and back. Attempting to add the same original as a lighting switch failed.
+
+The native controller reported Light V2 for both lighting devices and UI Button
+for the other switch. Only the dimmer reported raw brightness and ramp target
+variables. Native app layout and menu visibility still need observation. The
+fixture used no physical output. After removal of the test script, devices and
+packages, the original Programming matched. A separate Connector-only update
+matched all four package hashes and retained the existing paired inventory.
+
+The packaged page at 355 and 690 pixels defaulted to Lighting switch. Keyboard
+selection of Experience Button remained visible above the footer. The name, type
+and room survived review, editing and simulated failure followed by retry. An
+independent review checked labels, icons, reachability and focus. A delayed add
+receipt was simulated. It blocked a second add and resolved to the original
+receipt. A driver restart during an unanswered add remains a separate check.
+
+### Legacy keypad input
+
+The standard driver definitions declare the following physical positions. Each
+pair lists the press event followed by the release event.
+
+| Model  | Buttons | Event pairs                     | Button links |
+| ------ | ------: | ------------------------------- | ------------ |
+| KPZ-11 |       2 | 1/2, 5/6                        | 200, 202     |
+| KPZ-31 |       3 | 1/2, 3/4, 5/6                   | 200–202      |
+| KPZ-61 |       6 | 1/2, 3/4, 5/6, 7/8, 9/10, 11/12 | 200–205      |
+
+Unbound examples confirmed the definitions. KPZ-31 also declares events 7–12 for
+buttons outside its physical layout. The adapter ignores them. Simulated input
+on all eleven positions produced 55 Programming events across the project link
+in memory. Each position delivered one single, double and triple tap, one hold
+start and one release. The receiver rejected all 55 repeated frames. Timing
+inputs were synthetic.
+
+Saved KPZ-11 Programming confirms ten events across the two buttons. The static
+definition omits the six tap choices.
+
+| Button | Press | Release | Single Tap | Double Tap | Triple Tap |
+| ------ | ----: | ------: | ---------: | ---------: | ---------: |
+| 1      |     1 |       2 |       5001 |       5002 |       5003 |
+| 2      |     5 |       6 |       5201 |       5202 |       5203 |
+
+The adapter uses native taps for this model. With both edges and simulated tap
+callbacks, the event link delivered each tap once. Edges still support hold and
+release. The physical observer subscribed only to press and release, so physical
+delivery of the six native tap events still needs verification.
+
+A physical KPZ-11 with both existing links in place reported top press and
+release as 1 and 2 in the same clock tick. Bottom press and release arrived as 5
+and 6, 85 ms apart. These are callback times, not physical press durations.
+Replaying the offsets through the project link produced one single tap for each
+corresponding button. The existing links and scripts were unchanged. Director
+retained four empty event entries.
+
+The same linked KPZ-11 delivered both edges for every press in one double tap,
+one triple tap and one hold per button. The longest gap from release to the next
+press was 348 ms on the top triple and 361 ms on the bottom triple. Replaying
+the bottom sequence at 350 ms split the gesture. The timing fallback uses a 400
+ms window and a 600 ms hold threshold. Replay produced one event per tap
+sequence and a hold start and release for each hold. Triples fire on the third
+release. Singles and doubles wait for the window after the last release. These
+are recorded source callbacks and simulated client results.
+
+Automatic discovery remains disabled pending physical checks of the other
+models, link and LED operation and qualification of the packaged client.
+
+### Contact/Relay Extender preview
+
+An isolated source with the standard CXZ-RCR1-B definition exposed four relay
+outputs and four contact inputs. A local pairing fixture discovered the unbound
+source without granting control. Quick Setup staged the embedded client from an
+absent package, added one device, reported its original room and name and
+rejected a second add. Both destination instances exposed 100–103 as Relay Port
+1–4 and 200–203 as Contact Sensor 1–4. An existing two-output module retained
+its three ports. Removing the temporary instances left Programming unchanged.
+
+Simulated consumers verified startup state and independent transitions for each
+port. The read-only catalog rejected output commands. Source feedback currently
+requires one supported consumer per observed port (generic gas fireplace for
+relay feedback or generic contact switch for input feedback). An unbound module
+waits for feedback.
+
+Both module layouts were distinguishable together in the packaged picker and
+review at 355 and 690 pixels. Native presentation, consumer Programming, repair
+with bindings, hardware feedback and latency still need qualification.
+
+A Connector-only upgrade also updated the installed light and two-output relay
+in place. The light resumed feedback. Existing Programming matched the
+pre-upgrade snapshot and the original extender remained unbound.
+
+## Standalone build and light Programming
+
+The pinned templates in [Building Extend](build.md) were rendered separately.
+The base libraries and extension modules matched the generated files. On
+2026-12-18 the standalone project with Extend Template v0.0.1 passed
+`make check`, `make test`, `make build` and `make verify` in an isolated
+project. The connector contained byte-identical copies of the Light, Switch,
+Relay and Contact/Relay Extender packages. The build produced five manuals.
+
+The light conformance suite passed 110 checks with a simulated dimmer. The link
+test delivered ten paddle events and one level change to distinct Programming
+IDs and rejected all eleven replays. The package keeps button events enabled and
+disables native multi-click. The shared publisher declares the custom events
+independently.
+
+Native verification remains open. After updating a light with existing
+Programming, reopen each saved script and trigger its event once. Check that all
+eleven entries are available, the scripts still run once, dimmer defaults and
+ramp settings persist after editing, and Navigator reflects brightness.
+
+## Migration inventory review on 2026-12-18
+
+The [backup preview](build.md) found an unbound outlet in two double-tap
+scripts. Each script retained three actions in the original order. A wired light
+with the same name in the same room appeared as a candidate. No target changed
+and the backup hash was unchanged. A separate check found a missing target
+inside a nested block. Synthetic fixtures verify that the preview preserves the
+action path and disabled state.
+
+This checks saved data only. Live binding validation, installer choices,
+transfer, readback and rollback remain open.
+
+## Synthetic transfer and rollback on 2026-12-18
+
+The rehearsal transferred a two-button keypad and a dimmer to distinct
+replacement IDs in a disposable project. Independent backup readback matched the
+dimmer limit, button binding, scene membership and level, and both double-tap
+scripts. The original items stayed present during the check.
+
+Five separate trials omitted the replacement keypad, changed the scene level,
+changed a binding port, lost a light setting or changed a command. Each failed
+comparison identified the affected category or missing device. The fixture
+restored the original project after each failure and reopened it. The inventory
+matched and both enabled double-tap routes again targeted the original light
+with their original on and off commands.
+
+This verifies synthetic data recovery only. Installer confirmation, live
+transfer, rollback on a controller and physical button operation remain open.
+
+## Connector rehearsal on 2026-12-18
+
+The packaged Connector ran both roles with simulated certificate issuance,
+storage, sockets and timers. A mismatched approval, an incorrect token and an
+expired request left the catalog unavailable. Cancelling cleared the pending
+request on each side. Approval on the destination alone did not suffice. After
+both approvals the authenticated exchange delivered the catalog. A late Cancel
+could not break that link. Reload and reconnect recovered the catalog, and
+forgetting both identities prevented automatic reconnect.
+
+Independent keyboard review of the packaged page at 355 × 430 and 690 × 430
+covered starting either role, comparing the full code, cancelling, retrying,
+expiry and approval. Both actions stayed visible. Cancel returned focus to
+Refresh, retained the address and unlocked role selection. Native focus, TLS,
+protected files and real expiry still need controller verification.
+
+## Timing rehearsal on 2026-12-18
+
+Latency Diagnostics used the LuaJIT process CPU clock in milliseconds through
+the simulated tick counter. Logging was off at Info. Each row summarizes 64
+samples. These are local costs with immediate simulated responses. They exclude
+radio, disk, network and TLS delays.
+
+| Operation                       | Median |   p95 | Maximum |
+| ------------------------------- | -----: | ----: | ------: |
+| Unpaired startup after Lua load |  0.004 | 0.007 |   0.095 |
+| Prepare absent package          |  0.008 | 0.012 |   0.024 |
+| Refresh inventory               |  0.005 | 0.011 |   0.030 |
+| Transfer unchanged inventory    |  0.032 | 0.036 |   0.042 |
+| Match rooms and assignments     |  0.002 | 0.003 |   0.004 |
+| Add to receipt                  |  0.006 | 0.009 |   0.015 |
+| Confirm subscription            |  0.007 | 0.018 |   0.048 |
+| Dispatch light command          |  0.003 | 0.006 |   0.014 |
+| Confirm light feedback          |  0.009 | 0.020 |   0.036 |
+| Forward level                   |  0.012 | 0.031 |   0.061 |
+| Publish level                   |  0.009 | 0.020 |   0.045 |
+| Forward gesture                 |  0.011 | 0.029 |   0.071 |
+| Publish gesture                 |  0.008 | 0.027 |   0.045 |
+
+Preparation covered four packages equally. Five inventory rows included three
+eligible originals and two available additions. Add ended at the receipt, before
+persistence. Forwarding included publication. All 64 paired traces matched with
+diagnostics on and off.
+
+A separate virtual clock measured intentional gesture waits. For each group the
+median, p95 and maximum agreed. Native taps injected at final release added 0 ms
+(96 events). Raw singles and doubles waited 400 ms (64 events), triples added 0
+ms (32 events) and holds fired at 600 ms (64 events). These measure
+classification rules only. Physical response, scene and LED timing and full
+outage recovery remain open.
+
+## Link review on 2026-12-18
+
+The packaged simulation exchanged only the project name, OS, protocol, Connector
+ID and driver version after authentication. A fixture with a dealer field and an
+escaped project name displayed the decoded name without sending dealer data.
+Disconnect cleared the session details. The server address comes from the local
+pairing. The client count is the single active connection, independent of the
+number of imported devices.
+
+An independent keyboard review covered both roles at 355 × 430 and 690 × 430
+with a current peer, an older peer and a disconnected link. All twelve cases
+showed the expected status and next action. Advanced exposed connection and
+version details when available. Closing it restored space for selection and
+review. Verify native focus, project root names on each OS and actual TLS state
+before installation signoff.
+
+## Staged pilot and rollback
+
+1. Start with disposable projects and simulated originals. Check the candidate
+   package hashes, keep the previous packages and verify that both project
+   backups reopen. Record the existing driver versions, mappings, settings,
+   bindings, scene members, Programming and initial outputs privately. Confirm a
+   recovery window with the installer. A package update can restart Director.
+1. Rehearse pairing and cancellation. Approve only matching codes. Verify both
+   names, encryption and one connected client. Check that browsing creates
+   nothing, add one virtual dimmer, then confirm duplicate prevention and fresh
+   state after restarting each side separately. Stop if a command or tap
+   replays, a mapping changes or the original no longer works locally.
+1. Obtain separate approval before any installed project change. Pairing grants
+   access to all supported original lights even if only one destination is
+   added. Agree on that scope and the exact packages, operations, window and
+   rollback first. Keep legacy drivers, original bindings and Programming in
+   place. Exclude heaters and physical relay loads. Check the catalog before
+   selecting one ordinary light for the supervised procedure above.
+1. Stop on unexpected behavior. Prevent new commands and keep local controls
+   available. For a pending request cancel on both projects. For an established
+   pilot, isolate the pilot link and restore the verified pre-pilot packages and
+   project backups in the approved recovery window. Coordinate both sides,
+   account for changes since backup and avoid restoring over unrelated edits.
+   Confirm the pilot link cannot reconnect before ending isolation.
+1. Reopen both projects. Compare the private baseline including existing child
+   versions and identifiers. Verify local control and existing Programming with
+   the installer, restore the approved starting output and disable diagnostics.
+   Keep the pilot isolated if verification fails. Record differences and obtain
+   approval before another attempt.
+
+## Managed trust rehearsal on 2026-12-18
+
+A second run used the packaged issuer with local RSA signing requests and the
+packaged pairing logic. The listener certificate and key completed an in-memory
+TLS 1.2 exchange using the authority delivered through pairing. The initial and
+replacement certificates both accepted the expected address and authority,
+rejected an unrelated authority and a different address, and failed verification
+past expiry. Renewal changed the server key and advanced the serial while
+retaining the authority. Two accelerated timer cycles restored the catalog and
+preserved the original peer and token digest. The second replacement verified at
+the simulated date.
+
+A separate strict X.509 check rejected the missing authority key identifier on
+the leaf and subject key identifier on the root. Ordinary peer verification
+passed. The controller interface exposes peer verification. The local strict
+check does not establish how every controller version handles the chain. No
+controller verification settings changed. Check both supported versions before
+rollout. Socket callbacks, persistence and time were simulated. Native key
+protection, expiration of an active session, failed rotation and resource use
+remain unqualified.
+
+## Strict certificate verification on 2026-12-18
+
+The strict check above reproduced both missing identifiers before the fix. The
+issuer now hashes the authority public key using
+[RFC 7093 method 4](https://www.rfc-editor.org/rfc/rfc7093#section-2) and places
+the same identifier on the root and its server certificates. The binding has no
+issuer context when building an extension from text, so the issuer supplies the
+encoded identifier directly.
+
+With LuaJIT, the Lua OpenSSL module and OpenSSL 3 installed, run
+`python3 -m unittest discover -s test -p test_identity.py`. This optional test
+generates real keys in memory. It checks the server purpose, address and strict
+chain before and after renewal and rejects a different address. Both
+certificates passed with the same new root and different server keys.
+
+A separate upgrade rehearsal renewed a certificate under an older authority.
+Ordinary verification passed. Strict verification still rejected the original
+root because it has no subject key identifier. Renewal deliberately preserves
+the trusted root. Replacing it requires a coordinated trust change. The
+controller versions of the Lua binding still require native verification.
+
+## Rejected renewal on 2026-12-18
+
+A simulated listener refused the replacement certificate. Before the fix the
+saved identity changed despite that failure. The Connector now saves the new
+identity only after the listener starts. In the repeated test the prior
+certificate reopened the encrypted listener, the client authenticated again and
+the catalog returned. The renewal warning remained in Driver Status after
+reconnection. At expiry another rejection left the listener closed, removed the
+catalog and retained the saved mapping identity. The pairing port stayed closed
+throughout. Verify live renewal and reconnection separately.
+
+## Development pairing replacement on 2026-12-18
+
+Both roles ignored stored credentials from before the certificate correction.
+Startup opened neither listener. An unversioned request received no response and
+an unversioned certificate did not start code comparison. Explicit pairing
+replaced the credentials in their existing encrypted slots. The simulation
+checked the original project identity and saved destination mapping after
+pairing, restart and two renewals. Native device and Programming checks remain
+open.
+
+## Staged migration preview on 2026-12-18
+
+A synthetic backup contained both originals and their proposed replacements. The
+preview showed the selected settings and projected both ends of a button link,
+the scene member, event owners and ordered action targets. The backup remained
+byte-for-byte unchanged. The projected references matched an independent
+readback after the simulated move.
+
+The first trial with two Light V2 parent links treated the destination parent as
+a conflicting assignment. The corrected preview retained both parent links and
+moved the button link. Removing a parent link failed readback. Missing devices,
+unbound outlet actions and occupied destinations prevented a proposal. The
+backup tool cannot confirm live compatibility or perform a cutover.
+
+## Optional certificate rehearsal on 2026-12-18
+
+The certificate suite used generated keys in a temporary directory. Run
+`python3 -m unittest discover -s test -p test_identity.py` with the LuaJIT
+OpenSSL binding and OpenSSL 3 available. Check for skipped tests.
+
+The shared loader accepted pasted PEM and a driver file, then restored the
+working files from simulated encrypted storage after deletion. Real in-memory
+TLS 1.2 sessions transferred a test message with verified server trust and again
+with a required client identity. An unrelated server authority, an unrelated
+client and an absent required client all failed the handshake. These sessions
+used local TLS contexts. Controller trust stores and file protection still need
+direct verification.
+
+| Installer task                                        | Result                                                                                                                                                                |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep automatic pairing                                | Simulated pairing and renewal passed without custom entries.                                                                                                          |
+| Replace server credentials                            | Simulated mismatched key and wrong destination address rejected. A refused listener restored the prior listener.                                                      |
+| Require client credentials                            | Simulated both roles, including reload, restored files, protected key field handling and retained project identity.                                                   |
+| Check the result                                      | Independent review found the apply prompt persisted after success. The corrected status directs the installer to Driver Status and Quick Setup after apply or reload. |
+| Remove a client key or return to managed certificates | Switching the original project to server verification cleared the client files. The destination returned to its managed identity on explicit selection.               |
+| Expire a local identity                               | Simulated expiry stopped both roles. The expired client could not resume.                                                                                             |
+
+The binding's date conversion initially interpreted UTC as local time and
+rejected a valid certificate. Direct ASN.1 time differences passed the suite in
+UTC and two time zones with opposite offsets. Verify native field visibility,
+masking, focus, certificate dates, working file isolation, remote revocation,
+interrupted updates and live Programming separately before deployment.
+
+## Replacement and revocation on 2026-12-18
+
+The original certificate checks accepted a valid server certificate and matching
+key on the client. The corrected check verifies the certificate chain and
+intended TLS role first. A wrong-role certificate, alone or with its key, left
+the working client connected. The reverse substitution left the listener
+unchanged. A valid replacement survived listener reload.
+
+| Installer task                              | Result                                                                                                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identify the pairing before revoking access | The packaged page showed an online peer name or offline address at 355 and 690 pixels wide.                                                                                         |
+| Cancel without changing the pairing         | Keep pairing had initial focus. Escape closed the confirmation without a command.                                                                                                   |
+| Revoke locally and restart                  | Both roles rejected stale confirmations. A matching request cleared stored credentials and working files. Neither resumed after simulated restart. A saved device mapping remained. |
+| Keep existing setup available               | The packaged page checks covered automatic pairing, cancellation, device selection, review, add, repair and retry.                                                                  |
+
+The simulation does not establish physical isolation, native focus or retention
+of live Programming. Check these on authorized systems separately.
+
+## Verified certificate replacement on 2026-12-18
+
+The first trial showed that opening a listener saved an unverified replacement.
+Both roles now keep their existing settings until the peer responds. The
+destination checks the paired credential and original project identity. The
+original waits for the destination's project details for the current session
+before offering inventory. Each side saves independently. Losing the last
+response can leave one side updated. Check Certificate Status on both projects.
+
+Two separate processes loaded the packaged Connector with simulated controller
+callbacks. In-memory TLS 1.2 with required client authentication carried the
+authorization, session confirmation, origin, project details, browse and catalog
+messages. The test checked the candidate material passed to both connection
+APIs, both saved modes and the destination catalog. This verifies local TLS and
+driver message order. The controller network stack was not involved.
+
+| Installer task          | Result                                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apply a replacement     | Wrong origin and stale session responses did not save credentials. An authenticated replacement survived reload.                                                                                               |
+| Recover after rejection | The original kept the prior key, removed trial files and stayed offline. A pending startup timer initially retried the old profile. The corrected client cancels that timer independently of listener renewal. |
+| Retry saved settings    | Reconnect with saved certificates restored the prior listener after timeout and the saved client key during a trial. Reload discarded unconfirmed edits.                                                       |
+| Review progress         | Independent review prompted explicit retry guidance. Native field visibility, masking, focus and controller timing still need verification.                                                                    |
+
+Keep the connection offline on a failed peer check until the installer retries.
+The recovery action cannot reverse settings already verified and saved.
+
+## Interrupted Quick Setup on 2026-12-18
+
+The simulated destination created a child and lost the add receipt across a
+Connector restart. Retrying previously requested a second device. The revised
+Connector excluded earlier devices with identical names and offered the new
+unassigned child for explicit confirmation. It refused an ambiguous match,
+changed name and stale retry. Confirming the unique match restored the event
+stream without another add. A separate test delivered the original receipt after
+timeout while the Connector was still running.
+
+For each embedded package the simulation prepared a missing store copy, replaced
+an outdated unused copy and simulated Director refusing to load a present file.
+The refusal returned no device. The next attempt succeeded after the simulated
+refusal was removed. Actual registration and interrupted setup still require a
+controller check.
+
+The packaged page at 355 and 690 pixels wide offered separate actions to finish
+setup or create a device. Escape returned focus to Back to edit without
+preparing any packages. In a two-device review the first message omitted which
+original needed correction. The revised message showed the original, saved room,
+name and type at both widths. Neither device was added. Native Composer focus,
+scrolling and recovery remain unverified.
+
+## Packaged keypad preview on 2026-12-18
+
+The destination preview registered seven Programming events per button. The
+two-, three- and six-button fixtures registered 14, 21 and 42 events. Each
+fixture delivered Button 2 Press, Release and Double Tap in order, discarded a
+duplicate double tap and ignored a stale triple tap after disconnect. The last
+source room and name remained visible offline.
+
+Extend Template v0.0.3 supplies individual Press and Release events alongside
+classified gestures. The source-to-destination replay requires 14 transitions
+per button for a single, double, triple and hold sequence. Only classified
+gestures produced proxy actions.
+
+The preview uses a six-slot layout and requests equal button heights. The
+simulation verifies outgoing notifications only. Native layout, link behavior,
+physical LED feedback and additional tap IDs still require observation.
+Discovery remains disabled.

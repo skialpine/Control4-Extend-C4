@@ -1,0 +1,322 @@
+-- Exercise both ends of a paired project without any physical devices.
+require("c4_shim")
+require("lib.utils")
+local page = require("lib.ui.page")
+local Imports = require("c4.imports")
+local Catalog = require("c4.catalog")
+local devices, callbacks, frames, emit = {}, {}, {}, {}
+local params, reply, other, serial, writes = nil, nil, false, 0, 0
+function C4:Hash(_, bytes)
+  return string.format("%064x", #bytes)
+end
+function C4:UUID()
+  serial = serial + 1
+  return "tag" .. serial
+end
+function C4:GetDeviceID()
+  return 1
+end
+function C4:GetDevices()
+  return devices
+end
+function C4:GetDevicesByC4iName()
+  return { [8] = "Study" }
+end
+function C4:Base64Encode(s)
+  return s
+end
+function C4:Base64Decode(s)
+  return s == "e30=" and JSON:encode(params) or s
+end
+function page.send(_, response)
+  reply = response
+end
+function GetDeviceProperties()
+  return { ["Driver Status"] = "Waiting for connector" }
+end
+local shown, refreshed = 0, 0
+function ShowInRoom(proxy, room)
+  assert(proxy == 2 and room == 8)
+  shown = shown + 1
+end
+function RefreshNavs()
+  refreshed = refreshed + 1
+end
+local currentKey
+function SendUIRequest(id, command, p)
+  if command == "EXTEND_UNUSED" then
+    assert(id == 3)
+    return "<unused>yes</unused>"
+  end
+  if command == "EXTEND_SELECTED" then
+    assert(id == 2 and p.KEY == currentKey and p.HOST == "1" and p.ORIGIN == "abcd")
+    return "<selected>yes</selected>"
+  end
+  return other and "<assigned>yes</assigned>" or "<assigned>no</assigned>"
+end
+function C4:AddDevice(file, room, name, cb)
+  assert(file == "Extend.Light.c4z" and room == 8 and name == "Desk")
+  callbacks[#callbacks + 1] = cb
+end
+local function install(id)
+  devices[id] = { driverFileName = "Extend.Light.c4z", roomName = "Study", roomId = 8, deviceName = "Desk" }
+end
+function C4:SendToDevice(id, command, p)
+  local function send(data)
+    EC.ExtendWrite({ KEY = currentKey, TAG = p.TAG, DEVICE = id, DATA = data })
+  end
+  if command == "ExtendAttach" then
+    currentKey = p.KEY
+    assert((p.KEY == "b" or p.KEY == "d" or p.KIND == "extender") and p.DIMS == "no")
+    send("open " .. p.TAG .. " " .. p.KEY .. "\n")
+  elseif command == "ExtendFrame" then
+    frames[#frames + 1] = p.DATA
+    if p.DATA:match("^writable ") then
+      send("subscribe " .. p.TAG .. " " .. currentKey .. "\n")
+    end
+  else
+    assert(command == "ExtendOffline")
+  end
+end
+local levels = {}
+local function channel(key, room, dims)
+  return {
+    origin = "local",
+    labels = { room = room, device = "Lamp" },
+    name = "Lamp",
+    dims = dims,
+    watch = function(fn)
+      emit[key] = fn
+      return function()
+        emit[key] = nil
+      end, function()
+        return levels[key] or 0
+      end
+    end,
+    command = function()
+      writes = writes + 1
+      return true
+    end,
+  }
+end
+Catalog.profiles.b = { dims = false }
+local channels = { a = channel("a", "Study", true), b = channel("b", "Office", false), c = channel("c", "Hall", true) }
+local function request(p)
+  reply, params = nil, p or {}
+  params.request = "fixture"
+  UIR.EXTEND_PROJECT({})
+  if not reply and params.action == "repair" then
+    ShimPersistLand()
+    ShimFireTimers("Extend.Repair.2")
+    ShimFireTimers("Extend.Repair.2")
+  end
+  return assert(reply)
+end
+install(1)
+local function newServer()
+  return Catalog.server(
+    function()
+      return channels
+    end,
+    "main",
+    function(frame)
+      assert(Imports.receive(frame))
+    end,
+    "a"
+  )
+end
+local server = newServer()
+Imports.install()
+local function open()
+  Imports.open("main", "a", function(frame)
+    server.receive(frame)
+  end, "peer", "abcd")
+end
+open()
+local metrics = require("c4.performance")
+assert(not next(metrics:report().operations))
+metrics:setEnabled(true)
+local first = request()
+assert(metrics:report().operations["commissioning.catalog_matches"].count == 1)
+assert(#first.lights == 2 and first.connected == 1 and #callbacks == 0)
+assert(first.lights[1].id == "b" and first.lights[1].control and first.lights[2].control)
+assert(request({ showAll = true }).lights[1].destination == "Desk")
+local add = { action = "add", id = "b", name = "Desk", room = 8, revision = first.revision }
+assert(
+  request({ action = "add", id = "c", family = "experience", room = 8, name = "Desk", revision = first.revision }).error
+)
+assert(#callbacks == 0)
+params = add
+params.request = "add"
+UIR.EXTEND_PROJECT({})
+assert(#callbacks == 1 and request(add).error and #callbacks == 1)
+-- A failed add must leave the existing assignment and allow retry.
+callbacks[1](0)
+assert(reply.error:match("package") and reply.error:match("room"))
+assert(request().connected == 1 and #frames == 0)
+params = add
+UIR.EXTEND_PROJECT({})
+assert(#callbacks == 2)
+ShimFireTimers("Companions.Selected.2")
+assert(reply.error:match("not confirmed"))
+assert(request(add).error:match("unfinished add") and #callbacks == 2)
+install(2)
+callbacks[2](2)
+assert(shown == 1 and refreshed == 1)
+local additions = metrics:report().operations["commissioning.add"]
+assert(additions.count == 2 and additions.outcomes.rejected == 1 and additions.outcomes.timeout == 1)
+assert(#request().lights == 1 and request(add).error and #callbacks == 2)
+assert(frames[2] == "base tag1 0 0\n")
+emit.b("event", "Top/press_2")
+assert(frames[#frames] == "event tag1 1 Top/press_2\n")
+EC.ExtendWrite({ KEY = "b", DEVICE = "2", TAG = "tag1", DATA = "set tag1 100 0\n" })
+assert(writes == 1)
+assert(not server.receive("open extra a\n"))
+-- Restart each adapter independently. A local change during the outage
+-- must arrive as a new baseline, without replaying a tap or a command.
+local function restart(side, level)
+  local prior = "tag" .. serial
+  local retired = emit.b
+  Imports.close()
+  server.close()
+  assert(not emit.b)
+  levels.b = level
+  if side == "source" then
+    server = newServer()
+  else
+    package.loaded["c4.imports"] = nil
+    Imports = require("c4.imports")
+    Imports.install()
+  end
+  frames = {}
+  open()
+  local current = "tag" .. serial
+  assert(current ~= prior and #frames == 3)
+  assert(frames[1] == "writable " .. current .. " b\n")
+  assert(frames[2] == "base " .. current .. " 0 " .. level .. "\n")
+  assert(frames[3]:match("^source " .. current .. " "))
+  retired("event", "Top/press_2")
+  assert(not Imports.receive("event " .. prior .. " 2 Top/press_2\n"))
+  EC.ExtendWrite({ KEY = "b", DEVICE = "2", TAG = prior, DATA = "set " .. prior .. " 100 0\n" })
+  assert(writes == 1 and #frames == 3)
+  assert(request({ refresh = true }).connected == 2 and request(add).error)
+  emit.b("event", "Top/press_2")
+  assert(#frames == 4 and frames[4] == "event " .. current .. " 1 Top/press_2\n")
+end
+restart("source", 100)
+restart("destination", 0)
+-- A catalog refresh updates Properties without restarting the tap sequence.
+channels.b = channel("b", "Kitchen", false)
+channels.b.name, channels.b.labels.device = "Pendant", "Pendant"
+local moved = request({ refresh = true, showAll = true }).lights[2]
+assert(moved.room == "Kitchen" and moved.name == "Pendant")
+local tag = "tag" .. serial
+local labels = JSON:decode(assert(frames[#frames]:match("^source " .. tag .. " (.+)\n$")))
+assert(labels.room == moved.room and labels.device == moved.name)
+emit.b("event", "Top/press_2")
+assert(frames[#frames] == "event " .. tag .. " 2 Top/press_2\n")
+add.id, other = "c", true
+assert(request(add).error and #callbacks == 2)
+channels.b = nil
+assert(request({ refresh = true }).connected == 1 and not emit.b)
+assert(request(add).error and #callbacks == 2)
+channels.d = channel("d", "Hall", false)
+local choices = request({ refresh = true })
+assert(#choices.missing == 1 and choices.missing[1].name == "Desk")
+local fix = { action = "repair", device = 2, old = "b", id = "d", family = "switch", revision = choices.revision }
+assert(request(fix).error)
+fix.confirmed = true
+assert(request(fix).error) -- Another destination owns this source.
+other = false
+fix.id = "c"
+assert(request(fix).error) -- Cannot change a switch into a dimmer.
+fix.id = "d"
+channels.b = channel("b", "Office", false)
+assert(request(fix).error) -- Original returned before confirmation.
+channels.b = nil
+fix.revision = request({ refresh = true }).revision
+local write = C4.PersistSetValue
+function C4:PersistSetValue() end
+assert(request(fix).error and currentKey == "b" and not emit.d)
+C4.PersistSetValue = write
+assert(request(fix).repaired)
+assert(not emit.b and emit.d and #callbacks == 2 and writes == 1)
+assert(request().connected == 2 and #request().missing == 0)
+assert(request(fix).error)
+Imports.close()
+server.close()
+open()
+assert(emit.d and request().connected == 2 and writes == 1)
+Imports.close()
+server.close()
+
+-- Director creates the child, but the Connector restarts without the receipt.
+channels.b = channel("b", "Office", false)
+open()
+add.id, add.revision = "b", request().revision
+params = add
+UIR.EXTEND_PROJECT({})
+assert(#callbacks == 3)
+Imports.close()
+server.close()
+ShimPersistLand()
+package.loaded["c4.imports"] = nil
+Imports = require("c4.imports")
+Imports.install()
+server = newServer()
+open()
+local function unfinished()
+  for _, row in ipairs(request().lights) do
+    if row.id == "b" then
+      return row.recovery
+    end
+  end
+end
+assert(unfinished().id == 0 and request(add).error)
+install(3)
+add.recover = 0
+assert(request(add).error and unfinished().id == 3)
+add.recover = 3
+install(4)
+assert(not unfinished().id and request(add).error)
+devices[4] = nil
+add.name = "Edited"
+assert(request(add).error)
+add.name = "Desk"
+assert(request(add).recovered and #callbacks == 3)
+assert(shown == 1 and refreshed == 1)
+assert(emit.b and emit.d and not unfinished() and request(add).error)
+Imports.close()
+server.close()
+
+-- The module keeps the same catalog identity when its contact is rewired.
+local ioAdapter = require("c4.wireless_io")
+local module = ioAdapter.extender .. "/60"
+devices[5] = { driverFileName = Catalog.packageFor("extender"), deviceName = "Inputs", roomName = "Study" }
+require("lib.persist"):set("ImportedLights/abcd", { [module] = 5 })
+local function bind(id)
+  function C4:GetBoundConsumerDevices()
+    return { [id] = "Contact" }
+  end
+  channels[module] = ioAdapter.channel(ioAdapter.extender, 60, { room = "Office", device = "Inputs" }, {
+    [200] = { id = id, driver = "contactsingle_contactswitch_c4.c4i" },
+  })
+  channels[module].command = nil
+end
+function C4:GetVariable(_, variable)
+  return variable == 1002 and "1" or "0"
+end
+bind(81)
+frames = {}
+open()
+assert(#frames == 1 and frames[1]:match("^base %S+ 200 0 0"))
+bind(91)
+OnDeviceEvent(81, 2)
+assert(#frames == 1, "The previous consumer is no longer bound")
+request({ refresh = true })
+assert(#frames == 2 and frames[2]:match("^base %S+ 200 0 0"))
+OnDeviceEvent(81, 2)
+OnDeviceEvent(91, 1)
+assert(#frames == 3 and frames[3]:match("^live %S+ 200 1 0"))
+Imports.close()
+server.close()

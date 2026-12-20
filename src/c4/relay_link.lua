@@ -1,0 +1,94 @@
+-- One project subscription per module, with independent sequences per port.
+local Binary = require("extend.binary")
+local Relay = require("extend.relay")
+local Link = require("c4.binary_link")
+local IO = require("c4.wireless_io")
+local metrics = require("c4.performance")
+local M = {}
+local actions = { OPEN = "open", CLOSE = "close", TOGGLE = "toggle" }
+
+function M.open(channel, tag, write)
+  local stops = {}
+  local ports = channel.ports or IO.wireless
+  local function offer()
+    for port in pairs(ports) do
+      stops[port] = Binary.stream(function(emit)
+        return channel.watch(port, emit)
+      end, Link.sender(tag, port, write))
+    end
+  end
+  local function receive(frame)
+    local stream, id, action = frame:match("^relay (%S+) (%d+) (%a+)\n$")
+    local port = tonumber(id)
+    if stream ~= tag or not stops[port] or ports[port] ~= "RELAY" or not channel.command then
+      return false
+    end
+    if action ~= "open" and action ~= "close" and action ~= "toggle" then
+      return false
+    end
+    return channel.command(port, action)
+  end
+  local function close()
+    for port, stop in pairs(stops) do
+      stop()
+      stops[port] = nil
+    end
+  end
+  return { offer = offer, receive = receive, close = close }
+end
+
+function M.new(kind)
+  local ports = kind == "extender" and IO.profiles[IO.extender] or IO.wireless
+  local targets, retire, dispatch = {}
+  for port in pairs(ports) do
+    local target = Binary.new(port)
+    targets[port] = target
+    OBC[port] = function(_, _, connected)
+      if connected then
+        Relay.notify(port, target.endpoint.observation, false)
+      end
+    end
+    if ports[port] == "RELAY" then
+      RFP[port] = Relay.handler(actions, function(action)
+        if not dispatch then
+          return false
+        end
+        return target.endpoint:request(function()
+          local started = metrics:start("relay.dispatch")
+          dispatch(port, action)
+          metrics:finish(started, "ok")
+          return true
+        end, action)
+      end)
+    end
+  end
+  local function disconnect()
+    if retire then
+      retire()
+    end
+    retire, dispatch = nil, nil
+  end
+  local function connect(tag, write)
+    disconnect()
+    local receive
+    receive, retire = Link.receiver(tag, targets)
+    if kind == "extender" then
+      UpdateProperty("Driver Status", "Waiting for feedback. Outputs disabled")
+    else
+      dispatch = function(port, action)
+        write(table.concat({ "relay", tag, port, action }, " ") .. "\n")
+      end
+    end
+    return function(frame)
+      local started = metrics:start("relay.feedback")
+      local accepted = receive(frame)
+      metrics:finish(started, accepted and "ok" or "rejected")
+      if accepted then
+        UpdateProperty("Driver Status", "Connected. Physical outputs disabled")
+      end
+      return accepted
+    end
+  end
+  return { kind = kind or "relay", connectPorts = connect, disconnect = disconnect }
+end
+return M

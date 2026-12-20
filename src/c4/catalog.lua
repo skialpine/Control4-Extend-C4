@@ -1,0 +1,104 @@
+-- The authenticated project link carries a compact inventory. A separate
+-- subscription per mapped light keeps state and gesture sequences independent.
+local Pages = require("extend.catalog")
+local Exports = require("extend.exports")
+local Server = require("c4.light_server")
+local Relay = require("c4.relay_link")
+local Catalog = {}
+function Catalog.packageFor(kind)
+  if kind == "keypad" then
+    return "Extend.Keypad.c4z"
+  end
+  if kind == "extender" then
+    return "Extend.Extender.c4z"
+  end
+  if kind == "experience" then
+    return "Extend.Switch.c4z"
+  end
+  return kind == "relay" and "Extend.Relay.c4z" or "Extend.Light.c4z"
+end
+
+Catalog.profiles = {
+  ["light_ip_control4_ldz-101-w.c4i"] = { proxy = "light.c4i", dims = true, stop = "position" },
+  ["light_ip_control4_ldz-102-w.c4i"] = { proxy = "light.c4i", dims = true, stop = "position" },
+  ["light_ip_control4_ldz-5s1-w.c4i"] = { proxy = "light.c4i", dims = false },
+}
+
+function Catalog.server(discover, stream, write, primary)
+  local sessions, tags, channels = {}, {}, {}
+  local function browse(known)
+    channels = discover()
+    for key, tag in pairs(tags) do
+      if not channels[key] or channels[key].origin ~= "local" then
+        sessions[tag].close()
+        sessions[tag], tags[key] = nil, nil
+      end
+    end
+    local rows = {}
+    for key, item in pairs(channels) do
+      if item.origin == "local" then
+        rows[#rows + 1] =
+          { key, item.labels.room, item.name, item.dims or false, type(item.command) == "function", item.kind }
+      end
+    end
+    table.sort(rows, function(a, b)
+      return a[1] < b[1]
+    end)
+    return Pages.publish(rows, known, function(data)
+      write("catalog " .. stream .. " " .. data .. "\n")
+    end)
+  end
+  local function receive(frame)
+    local root, known = frame:match("^browse (%S+) (%S+)\n$")
+    if root == stream then
+      return browse(known)
+    end
+    local tag, key = frame:match("^open (%S+) (%S+)\n$")
+    if tag then
+      if key == primary or tag == stream or sessions[tag] or not channels[key] or channels[key].origin ~= "local" then
+        return false
+      end
+      local old = tags[key]
+      if old then
+        sessions[old].close()
+        sessions[old] = nil
+      end
+      local channel, child = channels[key]
+      if channel.kind == "relay" or channel.kind == "extender" then
+        child = Relay.open(channel, tag, write)
+      else
+        local grant = { [key] = true }
+        child = Server.open(Exports.new(channels), grant, tag, write, channel.command and grant or nil)
+      end
+      sessions[tag], tags[key] = child, tag
+      child.offer()
+      return true
+    end
+    tag = frame:match("^%a+ (%S+)")
+    return sessions[tag] and sessions[tag].receive(frame) or false
+  end
+  local function close()
+    for _, child in pairs(sessions) do
+      child.close()
+    end
+    sessions, tags, channels = {}, {}, {}
+  end
+  return { receive = receive, close = close }
+end
+
+function Catalog.key(row)
+  if
+    type(row) == "table"
+    and type(row[1]) == "string"
+    and row[1]:match("^%S+$")
+    and type(row[2]) == "string"
+    and type(row[3]) == "string"
+    and type(row[4]) == "boolean"
+    and type(row[5]) == "boolean"
+    and (row[6] == nil or row[6] == "relay" or row[6] == "extender")
+  then
+    return row[1]
+  end
+end
+
+return Catalog

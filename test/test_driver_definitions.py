@@ -1,0 +1,57 @@
+"""Check that each product has an explicit Composer identity."""
+from pathlib import Path
+import unittest
+from xml.etree import ElementTree as XML
+
+
+class DriverDefinitions(unittest.TestCase):
+    def check_ports(self, family, expected):
+        xml = XML.parse(Path(__file__).resolve().parents[1] / "drivers" / family / "driver.xml")
+        ports = {int(c.findtext("id")): (c.findtext("connectionname"), c.findtext("classes/class/classname"),
+                                         c.findtext("consumer")) for c in xml.findall("connections/connection")}
+        self.assertEqual(ports, expected)
+        self.assertFalse(xml.findall("events/event"))
+
+    def test_relay_bindings(self):
+        self.check_ports("relay", {
+            100: ("SPST Relay Port 1", "RELAY", "False"),
+            101: ("SPST Relay Port 2", "RELAY", "False"),
+            202: ("Internal Magnetic Contact", "CONTACT_SENSOR", "False"),
+        })
+
+    def test_extender_bindings(self):
+        self.check_ports("extender", {
+            base + i: (f"{name} {i+1}", kind, "False")
+            for base, name, kind in [(100, "Relay Port", "RELAY"), (200, "Contact Sensor", "CONTACT_SENSOR")]
+            for i in range(4)
+        })
+
+    def test_proxy_or_combo(self):
+        for folder in (Path(__file__).resolve().parents[1] / "drivers").iterdir():
+            if not folder.is_dir():
+                continue
+            with self.subTest(driver=folder.name):
+                xml = XML.parse(folder / "driver.xml")
+                package = XML.parse(folder / "driver.c4zproj").getroot().attrib["name"]
+                self.assertEqual(xml.findtext("manufacturer"), "SkiAlpine Labs")
+                fields = xml.findall("config/properties/property")
+                names = [item.findtext("name") for item in fields]
+                self.assertEqual(fields[names.index("Latency Diagnostics")].findtext("default"), "Off")
+                commands = {item.text for item in xml.findall("config/actions/action/command")}
+                self.assertTrue({"PrintTiming", "ResetTiming"} <= commands)
+                # Longer inline help clipped in the native Properties pane.
+                for field in fields:
+                    if field.findtext("name") in {"Source Room", "Source Device", "Driver Status", "Latency Diagnostics"}:
+                        self.assertLessEqual(len(field.findtext("description")), 44, field.findtext("name"))
+                if folder.name != "connector":
+                    self.assertEqual(names[:2], ["Source Room", "Source Device"])
+                    self.assertTrue(all(item.findtext("readonly") == "true" for item in fields[:2]))
+                if xml.findtext("combo") == "true":
+                    self.assertEqual(xml.findtext("proxy"), package)
+                    self.assertFalse(xml.findall("proxies/proxy"))
+                else:
+                    self.assertTrue(xml.findall("proxies/proxy"), "Missing proxy or combo declaration")
+
+
+if __name__ == "__main__":
+    unittest.main()
