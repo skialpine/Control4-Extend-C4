@@ -7,11 +7,13 @@ needs neither Copier nor a checkout of either template.
 The two Copier answers files select separate sets of outputs. The Finite Labs
 [v0.10.25 release](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25)
 includes the embedded package API. The
-[Control4-Extend-Template v0.0.3](https://github.com/skialpine/Control4-Extend-Template/tree/v0.0.3)
+[Control4-Extend-Template v0.0.4](https://github.com/skialpine/Control4-Extend-Template/tree/v0.0.4)
 has SHA-256 `79347ea2cc981849f4d928dbe19be119e339973056cbfe6cd0f88db0cff09950`.
-To check the release before rendering, sort the relative paths of `copier.yml`
-and every file under `template/`. For each file, feed its UTF-8 path, a zero
-byte and its binary SHA-256 digest into the outer SHA-256 hash.
+
+To reproduce the hash, sort the relative paths of `copier.yml` and every file
+under `template/` by path component, as Python sorts `PurePosixPath` objects.
+For each file, feed its UTF-8 path, a zero byte and its binary SHA-256 digest
+into the outer SHA-256 hash.
 
 ## Inspect a migration before changing a project
 
@@ -114,4 +116,4 @@ layout starts in a fresh simulator using the archived driver definition and
 bundled Lua.
 
 The keypad replay in `make test` requires the individual Press and Release
-events supplied by Extend Template v0.0.3.
+events introduced in Extend Template v0.0.3.
