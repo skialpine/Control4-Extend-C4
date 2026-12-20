@@ -1,0 +1,148 @@
+require("c4_shim")
+require("lib.utils")
+local project = require("extend.project")
+local packages = {
+  dimmer = "Extend.Light.c4z",
+  experience = "Extend.Switch.c4z",
+  relay = "Extend.Relay.c4z",
+  extender = "Extend.Extender.c4z",
+  keypad = "Extend.Keypad.c4z",
+}
+if not package.preload["c4.setup"] then
+  -- Source runs have no rendered manifest. Packaged runs use the real one.
+  local files = {}
+  for _, name in pairs(packages) do
+    files[#files + 1] = string.format("%q", name)
+  end
+  package.loaded["lib.embedded"] =
+    require("c4_fixtures").builtEmbedded('["example.c4z"] = { ' .. table.concat(files, ", ") .. " },")
+end
+local page = require("lib.ui.page")
+local response, params, sent, requested, approved
+function C4:GetControllerNetworkAddress()
+  return "192.0.2.1"
+end
+function C4:GetDevices()
+  return {
+    [1] = { driverFileName = "Extend.Light.c4z", roomName = "Study", deviceName = "Desk" },
+    [2] = { driverFileName = "Other.c4z" },
+  }
+end
+local status = "Not paired"
+function GetDeviceProperties(id)
+  assert(id == 1)
+  return { ["Driver Status"] = status, ["Source Room"] = "Library", ["Source Device"] = "Lamp" }
+end
+local hasCatalog = false
+function SendUIRequest()
+  return hasCatalog and "<catalog>yes</catalog>" or "<catalog>no</catalog>"
+end
+function UpdateProperty(name, value)
+  Properties[name] = value
+end
+function EC.Request(p)
+  requested = p
+end
+function EC.Approve(p)
+  approved = p
+end
+function C4:Base64Decode()
+  return JSON:encode(params)
+end
+function page.send(_, data)
+  response = data
+end
+Properties["Driver Status"] = status
+require("c4.setup").install({
+  client = { paired = function() end, commands = {
+    Enroll = function(p)
+      sent = p
+    end,
+  } },
+  paired = function()
+    return false
+  end,
+})
+local function request(share, action, check, showAll)
+  params =
+    { request = "fixture", showAll = showAll, share = share, action = action, address = "192.0.2.2", check = check }
+  response = nil
+  UIR.EXTEND_SETUP({})
+  return assert(response)
+end
+for _, value in pairs(require("c4.light_link").connected) do
+  status = value
+  local filtered = request(false)
+  assert(filtered.connected == 1 and #filtered.lights == 0)
+  assert(request(false, nil, nil, true).lights[1].status == value)
+  assert(request(false, "enroll").error and not sent)
+end
+status = "Waiting for connector"
+assert(#request(false).lights == 1 and not sent)
+status = "Not paired"
+assert(request(false, "enroll").sent and sent.LOCAL_ADDRESS)
+request(true, "request")
+assert(requested.ADDRESS == "192.0.2.2" and not requested.KEY and not requested.CONTROL)
+Properties["Driver Status"] = "Compare sample"
+assert(request(true, "approve", "different").error and not approved)
+request(true, "approve", "sample")
+assert(approved.CHECK == "sample")
+
+hasCatalog = true
+Properties["Driver Status"] = "Not paired"
+local paired = request(false)
+assert(paired.host == 1 and paired.status == "Paired through Extend Light")
+assert(require("c4.setup").initialStatus() == paired.status)
+assert(request(true, "request").error)
+
+local metrics = require("c4.performance")
+assert(not metrics:report().enabled)
+Properties["Latency Diagnostics"] = "On"
+OPC.Latency_Diagnostics()
+local store, bundle = ShimFiles("C4Z_ROOT"), ShimFiles("C4Z/c4z")
+local function prepare(family)
+  params = { request = "fixture", action = "prepare", family = family }
+  response = nil
+  UIR.EXTEND_SETUP({})
+  assert(ShimPendingAdds() == 0)
+  return assert(response)
+end
+for family, file in pairs(packages) do
+  assert(prepare(family).error:find(file, 1, true))
+  bundle[file] = "current"
+  assert(request(false).host == 1 and not store[file])
+  assert(prepare(family).ready and store[file] == "current")
+  -- An unused store copy without an unpacked version needs refreshing.
+  store[file] = "old"
+  assert(prepare(family).ready and store[file] == "current")
+  -- A file in the store does not establish that Director can load it.
+  local add, refused = C4.AddDevice, false
+  function C4:AddDevice(packageName, _, _, callback)
+    assert(packageName == file and store[file] == "current")
+    callback(0, { Value = "Unable to load driver " .. file })
+  end
+  project:addSelected({ file = file, room = 8, name = "Desk" }, error):next(function(receipt)
+    refused = receipt == nil
+  end)
+  C4.AddDevice = add
+  assert(refused and not next(C4:GetDevicesByC4iName(file) or {}))
+  assert(prepare(family).ready)
+  local id
+  project:addSelected({ file = file, room = 8, name = "Desk" }, error):next(function(receipt)
+    id = receipt.id
+  end)
+  assert(not id and ShimPendingAdds() == 1)
+  ShimAnswerAdds()
+  assert(C4:GetDevicesByC4iName(file)[id] == "Desk")
+  -- Preparing another selection never upgrades a running child.
+  bundle[file] = "newer"
+  assert(prepare(family).ready and store[file] == "current")
+end
+local install = metrics:report().operations["commissioning.package_install"]
+assert(install.count == 20 and install.outcomes.ok == 15 and install.outcomes.failed == 5)
+
+-- The connector's local start ends before any scheduled reconnect.
+local connector = require("c4.connector")
+connector.start()
+assert(metrics:report().operations["connector.start"].count == 1)
+connector.destroy()

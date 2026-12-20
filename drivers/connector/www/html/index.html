@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Setup</title>
+<style>
+<!-- #embed ../../../../src/lib/ui/style.css -->
+<!-- #embed ../../../../src/extend/picker.css -->
+#link { overflow-wrap:anywhere; margin-bottom:6px }
+#link summary { cursor:pointer; color:var(--text-muted) }
+#link-info { white-space:pre-line }
+#forget-prompt,#recover-prompt { margin:auto; max-width:min(390px,90vw); padding:16px; border:1px solid var(--border); border-radius:8px; color:inherit; background:var(--surface); overflow-wrap:anywhere }
+#forget-prompt::backdrop,#recover-prompt::backdrop { background:rgb(0 0 0 / 35%) }
+.setup h1 { font-size:17px }
+.setup h2 { font-size:15px }
+.setup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+.setup-detail { color:var(--text-muted); margin-top:6px }
+.setup-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.setup code { display:block; white-space:normal; overflow-wrap:anywhere; user-select:all }
+.setup .add-list, .setup p { overflow-wrap:anywhere }
+#pair label { margin-top:8px }
+@media (max-width: 810px) {
+  .quick-table, .quick-table tbody, .quick-table thead { display: block; }
+  .quick-table tr { display: grid; grid-template-columns: 27px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .quick-table tr th:nth-child(n) { width: auto; }
+  .quick-table tr.is-picked td:nth-child(2) { grid-column: 2 / -1; }
+  .quick-table tr.is-picked td:nth-child(n+3) { grid-column: 2 / -1; }
+  .quick-table tr.is-picked td:nth-child(3)::before { content: "Control4 room"; }
+  .quick-table tr.is-picked td:nth-child(4)::before { content: "Control4 type · "; }
+  .quick-table tr.is-picked td:has(select)::before { display: block; font-size: 12px; color: var(--text-muted); }
+  .quick-table tr.is-picked td:nth-child(4):has(select)::before { content: "Control4 type"; }
+}
+</style>
+</head>
+<body>
+<main class="panel active setup quick-setup">
+  <section class="quick-heading">
+    <h1 id="add-title">Extend devices</h1>
+    <p class="setup-detail" id="connection" role="status">Checking connection…</p>
+    <button id="reload-state" class="btn btn-outline" hidden>Refresh</button>
+  </section>
+  <section id="link" hidden>
+    <p id="health"></p>
+    <details><summary>Advanced</summary><p id="link-info"></p>
+      <button class="btn btn-outline" id="forget" hidden>Forget pairing…</button>
+    </details>
+    <dialog id="forget-prompt" aria-labelledby="forget-title" aria-describedby="forget-detail">
+      <h2 id="forget-title"></h2>
+      <p id="forget-detail">Cross-project control stops. Devices, mappings and Programming stay in place. This Connector removes its saved pairing and custom credentials. Repeat on the other project to remove its copy.</p>
+      <div class="setup-actions">
+        <button class="btn btn-outline" id="keep" autofocus>Keep pairing</button>
+        <button class="btn btn-outline" id="confirm-forget">Forget pairing</button>
+      </div>
+    </dialog>
+  </section>
+  <dialog id="recover-prompt" aria-labelledby="recover-title" aria-describedby="recover-device recover-detail">
+    <h2 id="recover-title"></h2>
+    <p id="recover-device"></p>
+    <p id="recover-detail"></p>
+    <form method="dialog" class="setup-actions">
+      <button class="btn btn-outline" value="cancel" autofocus>Cancel</button>
+      <button class="btn btn-primary" id="recover-confirm" value="confirm"></button>
+    </form>
+  </dialog>
+  <section id="pair" hidden>
+    <label for="role">This project</label>
+    <select id="role"><option value="receive">Use lights from another project</option><option value="share">Share original lights</option></select>
+    <div id="step">
+      <p id="local"></p>
+      <label for="peer">Other controller address</label>
+      <input id="peer" type="text" autocomplete="off" spellcheck="false">
+    </div>
+    <code id="fingerprint" hidden></code>
+    <div class="setup-actions">
+      <button class="btn btn-primary" id="pair-action" hidden></button>
+      <button class="btn btn-outline" id="cancel-pair" hidden>Cancel pairing</button>
+    </div>
+  </section>
+  <p id="type-help" class="setup-detail" hidden>Select a switch to add it to Lighting or use an Experience Button.</p>
+<!-- #embed ../../../../src/extend/picker.html -->
+</main>
+<script>
+<!-- #embed ../../../../src/lib/ui/page.js -->
+<!-- #embed ../../../../src/extend/picker.js -->
+(function () {
+  "use strict";
+  let busy = false, host, catalog, action, check, paired;
+  const label = (...parts) => parts.filter(Boolean).join(" · ");
+  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay", extender:"Contact/Relay Extender" })[family];
+  const picker = createDevicePicker({
+    async repair(request) {
+      const answer = await ask(host,"EXTEND_PROJECT",{...request,action:"repair"});
+      if (!answer.repaired) throw Error("Refresh to check the saved source.");
+    },
+    familyName, uniqueNames:true, findDevices:reload, readState:reload,
+    get catalog() { return catalog; },
+    get pending() { return busy; }
+  });
+  const {el, text} = picker;
+  const message = value => text("connection", value);
+  function button(cmd, title) {
+    action = cmd;
+    el("pair-action").hidden = !cmd;
+    text("pair-action", title);
+  }
+  function connection(view) {
+    const link = view && view.link;
+    el("forget-prompt").close();
+    paired = link && {share:!!view.share,check:link.reference};
+    el("link").hidden = !link;
+    if (!link) return;
+    const peer = link.peer || {};
+    const project = peer.name || (view.share ? "Destination project" : "Original project");
+    el("forget").hidden = !link.reference;
+    text("forget-title", "Forget pairing with " + (peer.name || link.address || link.server) + "?");
+    text("health", label(project, link.online ? "Encrypted" : "Disconnected",
+      link.online ? "1 connected client" : "0 connected clients"));
+    const info = ["Server: " + link.server + ":" + link.port];
+    if (link.address) info.push("Original controller: " + link.address);
+    if (link.peer) {
+      info.push("Other project OS: " + peer.os, "Protocol version: " + peer.protocol,
+        "Connector device ID: " + peer.device, "Connector version: " + (peer.driver || "Unavailable"));
+    } else {
+      info.push(link.online ? "Update the other Connector for project details." : "Check both controllers and refresh.");
+    }
+    text("link-info", info.join("\n"));
+  }
+  function pairing(view) {
+    button("");
+    el("pair").hidden = view.paired;
+    if (view.paired) {
+      message(view.link && view.link.online && view.share
+        ? "Connected. Choose devices in the destination project."
+        : view.link && !view.link.online ? label(view.status, "Check both controllers and refresh.") : view.status);
+      return;
+    }
+    const state = view.status || "";
+    check = state.startsWith("Compare ") ? state.slice(8) : "";
+    el("cancel-pair").hidden = !view.pairing;
+    el("role").disabled = !!view.pairing;
+    el("role").value = view.share ? "share" : "receive";
+    el("local").textContent = "This controller · " + view.address;
+    el("fingerprint").textContent = check;
+    el("fingerprint").hidden = !check;
+    el("step").hidden = !!check || !!view.pairing;
+    if (check) {
+      message("Compare both codes in full. If they differ, cancel on both projects. If they match, approve the destination first.");
+      button("approve","Codes match, approve pairing");
+    } else if (el("step").hidden) {
+      message(state + ". Refresh after the other project responds.");
+    } else {
+      message(view.share ? "Start on the destination first. Pairing allows control of all supported lights." : "Start here, then request pairing in the original project.");
+      button(view.share ? "request" : "enroll", view.share ? "Request pairing" : "Start pairing");
+    }
+  }
+  async function ask(target, command, params) {
+    const request = String(Date.now()) + Math.random();
+    const reply = await target.call(command, {...params,request}, command === "EXTEND_SETUP" ? "EXTEND_RESULT" : command + "_RESULT", 35000);
+    if (!reply || reply.request !== request) throw Error("No reply. Check the connection and refresh before trying again.");
+    if (reply.error) throw Error(reply.error);
+    return reply;
+  }
+  function show(panel) {
+    el("type-help").hidden = panel !== "picker" || !Object.values(catalog.seen).some(row => row.originFamily === "switch" && !row.existing);
+    for (const id of ["picker","preview","results","pair"]) el(id).hidden = id !== panel;
+    el("reload-state").hidden = panel !== "pair";
+  }
+  function renderList() {
+    const filter = el("setup-kind").value;
+    catalog.choices = Object.values(catalog.seen).filter(row => !filter || row.originFamily === filter);
+    picker.render();
+  }
+  function display(data, view) {
+    const lights = Array.isArray(data.lights) ? data.lights : [];
+    const seen = Object.create(null);
+    for (const light of lights) {
+      const family = light.kind || (light.dims ? "dimmer" : "switch");
+      seen[light.id] = {
+        recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" ? ["switch","experience"] : [family],
+        originFamily:family === "extender" ? "relay" : family,
+        description:family === "extender" ? "4 relay outputs · 4 contact inputs · Read only" :
+          family === "relay" ? "2 relay outputs · 1 magnetic contact" : light.control ? "" : "Read only",
+        existing:!!light.destination, locked:!!light.destination, status:light.status,
+        mapping:light.destination && label(light.localRoom, light.destination)
+      };
+    }
+    const hasRelay = lights.some(item => item.kind === "relay" || item.kind === "extender");
+    const type = el("setup-kind");
+    type.options[0].text = "All devices";
+    if (hasRelay && type.options.length === 3) type.add(new Option("Relays","relay"));
+    if (!hasRelay && type.options.length > 3) type.remove(3);
+    picker.remove(new Set(lights.filter(light => light.destination).map(light => light.id)));
+    catalog = { ready:true, missing:data.missing, revision:data.revision, scope:"lighting", rooms:data.rooms, seen };
+    picker.setRooms(data);
+    message((view.link && view.status) || "Connected");
+    show("picker");
+    renderList();
+  }
+  async function reload(change = "", refresh = true) {
+    if (busy) return;
+    busy = true;
+    const active = document.activeElement;
+    const inputs = document.querySelectorAll("button,input,select");
+    const enabled = Array.from(inputs).filter(field => !field.disabled);
+    enabled.forEach(field => field.disabled = true);
+    let data, view, failed;
+    try {
+      const params = {share:el("role").value === "share",showAll:true};
+      if (change) Object.assign(params,{action:change,check,address:el("peer").value.trim()});
+      if (change === "forget") Object.assign(params,paired);
+      view = await ask(Kit,"EXTEND_SETUP",params);
+      if (change === "forget") {
+        picker.reset();
+        el("peer").value = "";
+        el("link").querySelector("details").open = false;
+      }
+      if (change) view = await ask(Kit,"EXTEND_SETUP",{share:params.share});
+      if (view.host) {
+        host = String(view.host) === String(Kit.driverId) ? Kit : Kit.follow(view.host);
+        if (host !== Kit && !await host.open()) throw Error("Could not reach the paired driver. Refresh to try again.");
+        data = await ask(host,"EXTEND_PROJECT",{showAll:true,refresh});
+      }
+    } catch (error) {
+      failed = error.message;
+    } finally {
+      busy = false;
+      enabled.forEach(field => field.disabled = false);
+    }
+    connection(view);
+    if (data) display(data, view);
+    else {
+      show("pair");
+      if (failed) {
+        el("pair").hidden = true;
+        message(failed);
+      } else {
+        pairing(view);
+        if (change === "forget" && !view.paired) message("Pairing removed here. Repeat on the other project to remove its copy.");
+        if (view.connected) {
+          message("Update the original connector to browse more lights. " +
+            view.lights.map(light => label(light.origin,light.original,"→",light.room,light.name,light.status)).join(" / "));
+        }
+      }
+    }
+    if (active !== document.body) {
+      if (active.getClientRects().length) active.focus();
+      else (data ? el("search") : el("reload-state")).focus();
+    }
+  }
+  function describe(item) {
+    const row = item.source;
+    return label(row.area, row.name) + " → " +
+      label(picker.destination(item), item.name.trim(), familyName(item.family), row.description);
+  }
+  function line(id, value) {
+    const li = document.createElement("li");
+    li.textContent = value;
+    el(id).appendChild(li);
+  }
+  function review() {
+    if (busy || el("review").disabled) return;
+    const items = picker.selected;
+    show("preview");
+    text("review-detail", items.some(item => item.family === "relay" || item.family === "extender")
+      ? "Physical relay outputs are disabled. Bind each port separately in Connections."
+      : "Check the original and destination before adding devices.");
+    text("preview-rows","");
+    text("apply-status","");
+    items.forEach(item => line("preview-rows",describe(item)));
+    text("apply",items.length === 1 ? "Add 1 device" : "Add " + items.length + " devices");
+    el("apply").disabled = false;
+    el("preview-title").focus();
+  }
+  async function confirmRecovery(item, saved) {
+    const room = catalog.rooms.find(row => Number(row.id) === saved.room);
+    const prior = label(item.source.area,item.source.name) + " → " +
+      label(room ? room.name : "Missing room", saved.name, familyName(saved.family));
+    if (saved.id == null || !room) {
+      text("apply-status","Check for duplicate or assigned devices in Composer, then refresh. Unfinished setup · " + prior);
+      return false;
+    }
+    if (item.family !== saved.family || item.name.trim() !== saved.name || Number(item.room_id) !== saved.room) {
+      text("apply-status","Edit the selection to match the previous add · " + prior + ". No changes made.");
+      return false;
+    }
+    const prompt = el("recover-prompt");
+    text("recover-title",saved.id ? "Finish setup?" : "Retry interrupted add?");
+    text("recover-device",describe(item));
+    text("recover-detail",saved.id
+      ? "An unassigned device matches the interrupted add. Connect it to this original without creating a second device?"
+      : "No matching device was found. Check the destination in Composer before creating a new device.");
+    text("recover-confirm",saved.id ? "Finish setup" : "Create device");
+    return new Promise(resolve => {
+      prompt.returnValue = "";
+      prompt.onclose = () => resolve(prompt.returnValue === "confirm");
+      prompt.showModal();
+    });
+  }
+  async function apply() {
+    if (busy || el("preview").hidden || el("apply").disabled) return;
+    busy = true;
+    el("apply").disabled = el("edit").disabled = true;
+    const items = picker.selected;
+    const recoveries = new Map();
+    text("apply-status","");
+    for (const item of items) {
+      const saved = catalog.seen[item.choice_id].recovery;
+      if (!saved) continue;
+      if (!await confirmRecovery(item,saved)) {
+        busy = false;
+        el("apply").disabled = el("edit").disabled = false;
+        el("edit").focus();
+        return;
+      }
+      recoveries.set(item.choice_id,saved.id);
+    }
+    let finished = 0;
+    const added = new Set();
+    text("result-rows","");
+    for (const item of items) {
+      text("apply-status","Adding " + (added.size + 1) + " of " + items.length + "…");
+      try {
+        const recover = recoveries.get(item.choice_id);
+        if (!recover) {
+          const prepared = await ask(Kit,"EXTEND_SETUP",{action:"prepare",family:item.family});
+          if (!prepared.ready) throw Error("Update Extend Connector and retry.");
+        }
+        const result = await ask(host,"EXTEND_PROJECT",{
+          action:"add",recover,family:item.family,id:item.choice_id,revision:item.revision,room:item.room_id,name:item.name.trim()
+        });
+        if (!result.added) throw Error("Refresh and check the destination.");
+        added.add(item.choice_id);
+        if (result.recovered) finished++;
+        line("result-rows",(result.recovered ? "Setup finished · " : "Added · ") + describe(item));
+      } catch (error) {
+        line("result-rows", "Could not add · " + describe(item) + " — " + error.message);
+        for (const skipped of items.slice(added.size + 1)) {
+          line("result-rows", "Not attempted · " + describe(skipped));
+        }
+        break;
+      }
+    }
+    picker.remove(added);
+    busy = false;
+    el("edit").disabled = false;
+    text("result-detail",(finished ? "Setup finished for " + finished + ". Added " + (added.size - finished) + " new." :
+      "Added " + added.size + " of " + items.length + ".") +
+      (added.size < items.length ? " Setup stopped. Check the list before retrying the remaining devices." : ""));
+    show("results");
+    el("results-title").focus();
+  }
+  el("setup-kind").add(new Option("All devices",""));
+  el("setup-kind").add(new Option("Dimmers","dimmer"));
+  el("setup-kind").add(new Option("Switches","switch"));
+  el("setup-kind").onchange = renderList;
+  el("role").onchange = () => reload();
+  el("reload-state").onclick = el("browse").onclick = () => reload();
+  el("pair-action").onclick = () => reload(action);
+  el("forget").onclick = () => el("forget-prompt").showModal();
+  el("keep").onclick = () => el("forget-prompt").close();
+  el("confirm-forget").onclick = () => {
+    el("forget-prompt").close();
+    reload("forget");
+  };
+  el("cancel-pair").onclick = () => reload("cancel");
+  el("review").onclick = review;
+  el("edit").onclick = () => { show("picker"); picker.focusReview(); };
+  el("apply").onclick = apply;
+  el("back").onclick = () => reload();
+  Kit.connectDriver({onConnect: () => reload(false,false)});
+})();
+</script>
+</body>
+</html>

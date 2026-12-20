@@ -1,0 +1,50 @@
+-- One connection-scoped stream identifier, issued after peer authentication.
+-- Channel numbers belong to the approved link. Only the local lookup table
+-- determines which binding receives a notification.
+local Link = {}
+local values = { ["0"] = false, ["1"] = true }
+
+function Link.sender(stream, channel, write)
+  return function(kind, sequence, closed)
+    local value = closed == nil and "?" or closed and "1" or "0"
+    local verb = kind == "snapshot" and "base" or "live"
+    write(table.concat({ verb, stream, channel, sequence, value }, " ") .. "\n")
+  end
+end
+
+local function route(target, remote)
+  local session = target.endpoint:select(remote)
+  return function(verb, sequence, value)
+    if verb == "base" and sequence == 0 and session.sequence == nil then
+      return target:snapshot(session, sequence, values[value])
+    end
+    if verb == "live" then
+      return target:transition(session, sequence, values[value])
+    end
+    return false
+  end
+end
+
+function Link.receiver(stream, approved)
+  local routes = {}
+  for channel, target in pairs(approved) do
+    routes[channel] = route(target, channel)
+  end
+  local function receive(frame)
+    local verb, tag, channel, sequence, value = frame:match("^(%a+) (%S+) (%d+) (%d+) ([01?])\n$")
+    if tag ~= stream then
+      return false
+    end
+    local deliver = routes[tonumber(channel)]
+    return deliver ~= nil and deliver(verb, tonumber(sequence), value)
+  end
+  local function retire()
+    for channel in pairs(routes) do
+      approved[channel].endpoint:disconnect()
+      routes[channel] = nil
+    end
+  end
+  return receive, retire
+end
+
+return Link

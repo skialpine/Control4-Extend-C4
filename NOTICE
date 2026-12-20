@@ -1,0 +1,8 @@
+Control4 Extend
+SkiAlpine Labs
+
+Built with the Finite Labs Control4 Driver Template and Control4 Extend Template.
+The base license accompanies the package. Third-party source files retain their
+original notices, including Snap One DriverWorks helpers, Jeffrey Friedl's
+JSON.lua and the Lua version library. The MIT license for xml2lua is included
+in www/License-xml2lua.txt.

@@ -1,0 +1,351 @@
+local tls = require("c4.certificates")
+local settings = require("c4.certificate_settings")
+local Pairing = require("c4.pairing")
+local Peer = require("c4.peer")
+local peer
+local Receiver = require("c4.receiver")
+local Catalog = require("c4.catalog")
+local inventory
+local Setup = require("c4.setup")
+local metrics = require("c4.performance")
+local persist = require("lib.persist")
+local slot = "ConnectorIdentity"
+local function saved()
+  return Pairing.read(slot)
+end
+local address
+local port, binding, active = 48362, 6001, false
+local token, digest, root, hash, joining
+local setup = 48363
+local certificate = tostring(C4:GetDeviceID()) .. "-extend-connector-root.pem"
+local function status(value)
+  UpdateProperty("Driver Status", value)
+end
+local Link = require("c4.light_link")
+local Exports = require("extend.exports")
+local Server = require("c4.light_server")
+local ready, stream, source, selected
+
+local profiles = Catalog.profiles
+
+local client = { read = saved }
+local trial
+function client.reconnect()
+  EC.Clear()
+  EC.Resume()
+end
+function client.apply(_, profile, complete)
+  EC.Clear()
+  trial = { profile = profile, complete = complete }
+  EC.Resume()
+end
+local function save()
+  Pairing.save(slot, { address = address, token = token, root = root, selected = selected })
+end
+local function disarm()
+  if inventory then
+    inventory.close()
+    inventory = nil
+  end
+  if source then
+    source.close()
+    source = nil
+  end
+end
+local function send(frame)
+  C4:SendToNetwork(binding, port, frame)
+end
+local function identify()
+  local origin = C4:Hash("SHA256", C4:GetUniqueMAC(), { return_encoding = "HEX" })
+  send("origin " .. stream .. " " .. origin .. "\n")
+end
+local function subscribe()
+  disarm()
+  if not ready then
+    status("Not paired")
+    return
+  end
+  local channels = selected and Link.discover(profiles) or {}
+  local catalog = Exports.new(channels)
+  local grant = selected and { [selected] = true } or {}
+  inventory = Catalog.server(function()
+    return require("c4.wireless_io").discover(Link.discover(profiles))
+  end, stream, send, selected)
+  source = Server.open(catalog, grant, stream, send, grant)
+  source.offer()
+  status("Connected. Sharing all supported lights")
+end
+local function clear()
+  CancelTimer("CustomExpiry")
+  ready, peer, stream = false, nil, nil
+  disarm()
+  token, digest, root, hash = nil, nil, nil, nil
+  if joining then
+    joining = false
+    C4:NetDisconnect(6002, setup)
+  end
+  if active then
+    active = false
+    C4:NetDisconnect(binding, port)
+  end
+  tls.cleanup()
+  if C4:FileExists(certificate) then
+    C4:FileDelete(certificate)
+  end
+  assert(not C4:FileExists(certificate))
+end
+local retry = require("extend.retry").new("PeerRetry", function()
+  EC.Resume()
+end)
+local function finish(result)
+  CancelTimer("PeerRestore")
+  CancelTimer("Deadline")
+  if trial then
+    trial.complete()
+    trial = nil
+    if result ~= "Not paired" then
+      result = "Certificate check failed. Check trust and apply again."
+    end
+  end
+  local cleared = pcall(clear)
+  status(cleared and result or "Cleanup failed")
+  local record = cleared and (result == "Timeout" or result == "Offline") and saved()
+  if record then
+    retry:schedule()
+    status(record.mode and "Offline. Check both certificate modes, trust and network access." or "Reconnecting")
+  else
+    retry:reset()
+  end
+end
+function EC.Clear()
+  finish("Stopped")
+end
+local stage
+local function begin()
+  if active then
+    return
+  end
+  clear()
+  selected = nil
+  stage = "Token"
+  token = assert(C4:UUID("RANDOM")) .. assert(C4:UUID("RANDOM")) .. "\n"
+  digest = assert(C4:Hash("SHA256", token, { return_encoding = "HEX" })) .. "\n"
+  SetTimer("Deadline", 120000, function()
+    finish("Request expired")
+  end)
+  stage = "TCP"
+  joining = true
+  C4:CreateNetworkConnection(6002, address, "TCP")
+  C4:NetPortOptions(
+    6002,
+    setup,
+    "TCP",
+    { DELIMITER = "\n", AUTO_CONNECT = false, MONITOR_CONNECTION = false, KEEP_CONNECTION = false }
+  )
+  C4:NetConnect(6002, setup)
+  status("Connecting")
+end
+function EC.Request(p)
+  if active or joining or saved() then
+    return
+  end
+  if not p or not p.ADDRESS or p.ADDRESS == "" then
+    return
+  end
+  address = p.ADDRESS
+  retry:reset()
+  stage = "Reset"
+  if not pcall(begin) then
+    finish("Failed " .. stage)
+  end
+end
+function EC.Approve(p)
+  if not hash or hash ~= p.CHECK or not token or active then
+    return
+  end
+  if joining then
+    joining = false
+    C4:NetDisconnect(6002, setup)
+  end
+  SetTimer("Deadline", 8000, function()
+    finish("Timeout")
+  end)
+  local old = saved()
+  local profile, reason
+  if trial then
+    if trial.profile.ca then
+      profile = trial.profile
+    end
+  elseif old and old.mode then
+    profile, reason = tls.profile(old.mode)
+    if not profile then
+      finish(reason)
+      return
+    end
+  end
+  local ok = pcall(function()
+    local options
+    if profile then
+      options = tls.options(profile, trial ~= nil)
+      tls.watch(profile.expiry, function()
+        finish("Certificate expired. Apply replacement certificates in Actions.")
+      end)
+    else
+      assert(C4:FileSetDir("C4Z") ~= false)
+      local pem = root:gsub("|", "\n")
+      FileWrite(certificate, pem, true)
+      assert(FileRead(certificate) == pem)
+      options = { CACERTFILE = "./" .. certificate }
+    end
+    options.AUTO_CONNECT, options.MONITOR_CONNECTION, options.KEEP_CONNECTION = false, false, false
+    options.DELIMITER, options.VERIFY_MODE, options.VERIFY_METHOD = "\n", "peer", "tlsv12"
+    active = true
+    C4:CreateNetworkConnection(binding, address, "SSL")
+    C4:NetPortOptions(binding, port, "SSL", options)
+    C4:NetConnect(binding, port)
+  end)
+  if not ok then
+    finish("Setup failed")
+  end
+end
+function OnConnectionStatusChanged(id, p, value)
+  if joining and id == 6002 and p == setup and value == "ONLINE" then
+    C4:SendToNetwork(id, p, Pairing.prefix .. digest)
+    status("Waiting for approval")
+  end
+  if active and id == binding and p == port then
+    if value == "ONLINE" then
+      C4:SendToNetwork(binding, port, token)
+    else
+      finish("Offline")
+    end
+  end
+end
+function ReceivedFromNetwork(id, p, data)
+  if ready and source and id == binding and p == port then
+    if data:match("^info ") then
+      peer = Peer.read(stream, data)
+      if peer then
+        send(Peer.frame(stream))
+      end
+    elseif not inventory.receive(data) then
+      source.receive(data)
+    end
+    return
+  end
+  if
+    joining
+    and id == 6002
+    and p == setup
+    and #data < 2600
+    and data:match("^" .. Pairing.prefix .. "%-%-%-%-%-BEGIN CERTIFICATE%-%-")
+  then
+    if not root then
+      root = data:sub(#Pairing.prefix + 1, -2)
+      hash = assert(C4:Hash("SHA256", Pairing.prefix .. digest .. root, { return_encoding = "HEX" }))
+      status("Compare " .. hash)
+    end
+  end
+  if not active or id ~= binding or p ~= port or ready then
+    return
+  end
+  if not stream then
+    stream = data:match("^confirmed (%S+)\n$")
+    if not stream then
+      return
+    end
+    identify()
+    -- Only the paired listener replies with this session's project details
+    -- after checking the origin. No inventory is offered during a trial.
+    if trial then
+      return
+    end
+    if not saved() then
+      save()
+      settings(client)
+    end
+  elseif trial then
+    peer = Peer.read(stream, data)
+    if not peer then
+      return
+    end
+    local complete = trial.complete
+    trial = nil
+    if not complete(slot) then
+      finish("Certificate update failed. Check Properties.")
+      return
+    end
+    send(Peer.frame(stream))
+  else
+    return
+  end
+  retry:reset()
+  ready = true
+  CancelTimer("Deadline")
+  subscribe()
+end
+function EC.Resume()
+  local old = saved()
+  if not old or active or joining then
+    return
+  end
+  address, token, root, selected = old.address, old.token, old.root, old.selected
+  hash = "restored"
+  status("Connecting")
+  EC.Approve({ CHECK = hash })
+end
+function EC.Forget()
+  selected = nil
+  persist:delete(slot)
+  if not saved() then
+    finish("Not paired")
+    settings(nil)
+    return tls.save(nil)
+  end
+  return false
+end
+local function destroy()
+  trial = nil
+  Receiver.destroy()
+  CancelTimer("PeerRestore")
+  CancelTimer("Deadline")
+  retry:reset()
+  if active or joining or source then
+    clear()
+  end
+end
+
+local function start()
+  local span = metrics:start("connector.start")
+  Receiver.start()
+  settings(Receiver.paired() and Receiver.certificates or client)
+  Setup.install({
+    client = Receiver,
+    connection = function()
+      local stored = saved()
+      return {
+        reference = Pairing.reference(stored),
+        server = stored.address,
+        port = port,
+        online = ready == true,
+        peer = peer,
+      }
+    end,
+    busy = function()
+      return joining or active
+    end,
+    paired = function()
+      return saved() ~= nil
+    end,
+  })
+  if not Receiver.paired() then
+    if saved() then
+      status("Connecting")
+      SetTimer("PeerRestore", 1500, EC.Resume)
+    else
+      status(Setup.initialStatus())
+    end
+  end
+  metrics:finish(span, "ok")
+end
+return { destroy = destroy, start = start }

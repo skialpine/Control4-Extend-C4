@@ -1,0 +1,15 @@
+include resources/extend/notices.mk
+
+.PHONY: test-c4
+test: test-c4
+test-c4:
+	python3 -m unittest discover -s test -p "test_*.py"
+	@for file in test/c4/test_*.lua; do ./test/run_test.sh "$${file#test/}" || exit 1; done
+
+.PHONY: verify-keypad
+verify: verify-keypad
+verify-keypad:
+	@cd test && for buttons in 2 3 6; do \
+		unzip -p ../dist/oss/c4z/Extend.Keypad.c4z driver.xml | \
+		LUA_PATH='./?.lua;../vendor/?.lua;;' luajit fixtures/keypad_package.lua ../dist/oss/source/keypad.lua "$$buttons" || exit 1; \
+	done

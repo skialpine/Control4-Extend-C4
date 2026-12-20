@@ -1,0 +1,23 @@
+local foundation = require("extend.foundation")
+local persist = require("lib.persist")
+local Child = require("c4.child")
+local client = require("c4.keypad_client").new()
+
+local function saved()
+  return persist:get("ImportedTarget")
+end
+require("extend.source").register(saved)
+foundation.install({
+  start = function()
+    local target = saved()
+    if target then
+      client:configure(target.key)
+    end
+    if not Child.start(client) then
+      UpdateProperty("Driver Status", "Unassigned keypad. Preview only.")
+    end
+  end,
+  destroy = function()
+    client:disconnect()
+  end,
+})
