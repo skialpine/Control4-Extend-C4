@@ -168,6 +168,19 @@ connector.start()
 EC.Resume()
 authenticate()
 
+-- A controller can deliver messages sent close together as one chunk, on either side.
+OnServerConnectionStatusChanged(2, nil, "OFFLINE")
+OnConnectionStatusChanged(6001, secure, "OFFLINE")
+ShimFireTimers("PeerRetry")
+OnConnectionStatusChanged(6001, secure, "ONLINE")
+OnServerDataIn(2, frames[#frames].data, client)
+ReceivedFromNetwork(6001, secure, responses[#responses].data)
+OnServerDataIn(2, frames[#frames].data, client)
+ReceivedFromNetwork(6001, secure, responses[#responses - 1].data .. responses[#responses].data)
+assert(frames[#frames - 1].data:match("^info ") and frames[#frames].data:match("^catalog "))
+OnServerDataIn(2, frames[#frames - 1].data .. frames[#frames].data, client)
+assert(receiver.connection().peer and UIR.EXTEND_HAS_CATALOG() == "<catalog>yes</catalog>")
+
 -- Rehearse two complete renewal cycles. Advance to each scheduled renewal
 -- boundary without waiting for the wall clock or issuing any light commands.
 local now = os.time

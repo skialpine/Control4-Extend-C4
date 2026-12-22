@@ -2051,3 +2051,134 @@ those the driver reported.
 
 Controller access was lost for about 90 seconds. A restart with a physical
 keypad and the three- and six-button models remain unverified.
+
+## Two-controller control and recovery on 2026-12-22
+
+The source ran OS 3.3.0 and the destination OS 3.4.3. After automatic pairing,
+Quick Setup listed 22 devices: every supported light and keypad in the source
+project and nothing else. A pairing code that did not match was refused and the
+request stayed open. One dimmer, one switch and one keypad were added. Only the
+dimmer, an LDZ-102 with the owner's permission, was operated.
+
+| Command on the copy            | Source and copy           |
+| ------------------------------ | ------------------------- |
+| On, 40 percent, off            | Matched within 0.6 second |
+| Three-second ramp to 10        | Both at 10                |
+| Ramp up stopped, before a fix  | 69 and 65, not corrected  |
+| Ramp down stopped, before      | 34 and 40, not corrected  |
+| Ramp up stopped, after the fix | 70 and 70                 |
+| Ramp down stopped, after       | 43 and 43                 |
+
+The source holds a stopped light at its last reported level and then reports
+nothing. The light library took the earlier report as its answer and kept its
+estimate. In the earlier run it was still wrong after 45 seconds. The copy now
+asks for the level 250 ms after a stop.
+
+### Messages sent together
+
+After two of seven destination reloads one light stayed at "Waiting for
+connector". The destination had sent three requests within 5 ms and the source
+answered only the first. Groups of harmless level requests, 20 of each size,
+gave the same result:
+
+| Requests sent together | Answered before | Answered after |
+| ---------------------- | --------------- | -------------- |
+| 1                      | 20 of 20        | 20 of 20       |
+| 2                      | 40 of 40        | 40 of 40       |
+| 3                      | 20 of 60        | 60 of 60       |
+| 5                      | 20 of 100       | 100 of 100     |
+
+The controller delivers the first message alone and the rest as one chunk,
+although the connection names a delimiter. The Connector discarded that chunk.
+Both sides now split it with `extend.frames`. The source Connector needs this
+version for the fix. In five later reloads of the destination, and one of the
+source, every device returned.
+
+### Change during an outage
+
+The destination closed its listener for 12 seconds. Meanwhile the source light
+was set to 35 percent and the copy was told 90. The link returned after 25
+seconds. Both showed 35, and the source never received 90.
+
+### Scenes across projects
+
+Two Advanced Lighting scenes on the destination each held the dimmer's copy and
+a virtual light there. Both used one-second fades.
+
+| Step                             | Source and copy | Local light | Active scene |
+| -------------------------------- | --------------- | ----------- | ------------ |
+| First scene, 45 and 60 percent   | 45 in 0.7 s     | 60          | First        |
+| Second scene, off and 25 percent | 0 in 1.2 s      | 25          | Second       |
+| First scene again                | 45 in 0.7 s     | 60          | First        |
+| Source light set to 70 locally   | 70              | Unchanged   | None         |
+| Second scene again               | 0 in 2.3 s      | 25          | Second       |
+
+Times end when both projects report the level.
+
+### Physical switch
+
+With the owner's permission an LDZ-5S1 was switched off and on. On, off and
+toggle from its copy, and off and on at the source, each matched on both sides
+within 0.7 second.
+
+### Physical taps on two models
+
+The owner tapped both paddles of the LDZ-5S1, whose load stays on and is not
+tied to its paddles, and of the LDZ-102. Both controllers' event logs were
+compared.
+
+| Model   | Events at the source | Events on the copy | Order     | Median delay |
+| ------- | -------------------- | ------------------ | --------- | ------------ |
+| LDZ-5S1 | 40                   | 40                 | Identical | 8 ms         |
+| LDZ-102 | 29                   | 29                 | Identical | 8 ms         |
+
+- The LDZ-5S1 delivered one, two and three taps, hold and release on both
+  paddles. The load did not change and the source's own Programming ran.
+- The source reports a tap about 1.7 seconds after the last press. When another
+  press came sooner, it reported no tap, and neither did the copy. This happened
+  to most of the LDZ-102 sequences, so that model's double and triple taps rest
+  on the earlier single-light record.
+- One press arrived after 791 ms and its release after 119 ms. The source had
+  written the press to the connection within 11 ms. The order was kept.
+
+### Source controller restart
+
+The owner restarted the source controller with seven copies connected. The
+source Connector and all seven copies returned without help within about six
+seconds of the controller answering again.
+
+The source then reported every light off until its wireless lights rejoined,
+about three minutes later. The one shared light that had been on, an LDZ-5S1,
+followed that report:
+
+| Time after the controller answered | Source     | Copy                           |
+| ---------------------------------- | ---------- | ------------------------------ |
+| Start                              | Off, false | Turned off and fired Light Off |
+| About three minutes                | On         | Turned on and fired Light On   |
+
+The real load was on when its light reported again, and every copy then matched.
+No taps fired and no command was replayed.
+
+The source's own light fired no off event, so Programming on the copy's Light
+Off or Light On could run falsely after a source restart.
+
+The source Connector now treats each light as unknown after a restart until the
+light reports a change, or has stayed online for 30 seconds. A copy keeps its
+last state meanwhile and doesn't send commands. The owner restarted the source
+again with three copies connected, two of them on:
+
+| Source controller                       | Time after the source driver started | Copies that were on |
+| --------------------------------------- | ------------------------------------ | ------------------- |
+| Reported every light off                | 0 s                                  | Stayed on           |
+| The two lights that were on came online | 98 s                                 | Stayed on           |
+| Those lights reported on                | 108 s                                | Stayed on           |
+
+No copy fired Light Off or Light On. Each copy that was on fired one Level
+Changes event when its light reported. The third light stayed off throughout,
+and its copy then turned it on and off normally. A driver's own reads on OS
+3.3.0 confirmed the offline and online status used here. A light that takes
+longer than 30 seconds to report after coming online could still be shown wrong.
+
+Other source lights changed only through the owner's own Programming. Physical
+taps on an LDZ-101 remain unverified. The source project has that model only
+outdoors, and it uses the same profile and events as the LDZ-102.

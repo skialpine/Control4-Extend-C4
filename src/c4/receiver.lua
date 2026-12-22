@@ -11,6 +11,7 @@ local Link = require("c4.light_link")
 local issue = require("c4.identity")
 local persist = require("lib.persist")
 local Source = require("extend.source")
+local Frames = require("extend.frames")
 local readState
 local slot = "LightIdentity"
 local function saved()
@@ -21,7 +22,7 @@ Source.register(function()
 end)
 local port, setup = 48362, 48363
 local identity, pending, active, enrolling
-local companion, listener, deliver, control, access
+local companion, listener, deliver, control, access, incoming
 
 local renewalWarning, trial
 local function status(value)
@@ -30,7 +31,7 @@ end
 
 local function retire()
   if listener then
-    listener, deliver, control, access = nil, nil, nil, nil
+    listener, deliver, control, access, incoming = nil, nil, nil, nil, nil
     readState, peer = nil, nil
     Imports.close()
     if companion then
@@ -96,6 +97,24 @@ end
 
 local function digest(data)
   return C4:Hash("SHA256", data, { return_encoding = "HEX" })
+end
+
+-- One message from the paired source.
+local function received(data)
+  if Imports.receive(data) then
+    return
+  end
+  local waiting = companion and companion.endpoint.observation == nil
+  local accepted, mode = deliver(data)
+  if mode then
+    access = Link.connected[mode]
+  elseif accepted and waiting then
+    if companion.endpoint.observation ~= nil then
+      status(access)
+    elseif data:match("^base ") then
+      status("Receiving events. Waiting for brightness")
+    end
+  end
 end
 
 local server = { read = saved }
@@ -171,6 +190,11 @@ local function accept(handle)
     end)
     return deliver(frame)
   end
+  incoming = Frames.reader(function(frame)
+    if listener == handle then
+      received(frame)
+    end
+  end)
   status("Waiting for light")
   C4:ServerSend(handle, "confirmed " .. stream .. "\n")
 end
@@ -189,20 +213,7 @@ function OnServerDataIn(handle, data, address)
     C4:ServerSend(handle, Pairing.prefix .. root .. "\n")
     status("Compare " .. pending.hash)
   elseif active and listener == handle then
-    if Imports.receive(data) then
-      return
-    end
-    local waiting = companion and companion.endpoint.observation == nil
-    local accepted, mode = deliver(data)
-    if mode then
-      access = Link.connected[mode]
-    elseif accepted and waiting then
-      if companion.endpoint.observation ~= nil then
-        status(access)
-      elseif data:match("^base ") then
-        status("Receiving events. Waiting for brightness")
-      end
-    end
+    incoming(data)
   elseif active and not listener and #data < 128 and digest(data) == identity.expected then
     accept(handle)
   end

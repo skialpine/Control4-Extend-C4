@@ -88,3 +88,12 @@ light early.
 `extend.keypad_lights` now shows a color by setting both On Color and Off Color.
 Before, it switched the light through a variable that the keypad's driver does
 not pass on, so a physical keypad kept showing the off color.
+
+## Extend Template v0.0.10
+
+The Connector uses two new shared modules. `extend.frames` splits what a
+connection delivers into its messages on both ends of a link, because a
+controller can deliver several as one chunk. `extend.settle` treats a wireless
+light's state as unknown after a controller restart until the light has
+reported. `extend.foundation` now passes on Director's reason for the start,
+which `extend.settle` needs.
