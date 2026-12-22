@@ -56,6 +56,8 @@ Select a keypad layout by the original driver file. Match its declared button co
 
 Use the shared template's button-programming and endpoint-state contracts. First prove a dimmer, binary switch and keypad end to end. Then qualify scene membership, button links, supported LEDs and independent WCS10-R channels. A relay report describes the output only. Do not infer attached equipment state. Test with an isolated load.
 
+Borrow an original's button light only while its copy is linked to a device that reports a state. Save the original's settings before the first change and keep them until they are returned. The source sends the keypad the same commands Composer does, so its wiring stays in place. Hold the light against the original's own links while borrowed. Offer the lights as the existing writable grant so an earlier Connector is never asked. Keep both sides of this in the shared template.
+
 ### Preserve installations
 
 Quick Setup uses the shared revisioned catalog and searchable picker. Hide mapped devices by default and show their destinations under Show all devices. Reserve each original during creation and refuse duplicate mappings. Keep source room and device names in Properties while offline. Suggest room matches, preserve edits across filters and display unresolved mappings. Keep local identities on repair. Inventory bindings, Programming, scenes and settings before cutover. Prefer a compatible update where supported. Otherwise stage replacements, verify references, switch ownership once and read back the result. Retain originals for rollback until verification succeeds. An unsupported transfer blocks that item.

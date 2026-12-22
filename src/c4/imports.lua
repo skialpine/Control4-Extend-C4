@@ -239,7 +239,7 @@ function EC.ExtendWrite(p)
       and frame:match("^[^\r\n]+\n$")
       and (
         ((route.kind == "relay" or route.kind == "extender") and frame:match("^relay "))
-        or (route.kind == "keypad" and frame:match("^subscribe "))
+        or (route.kind == "keypad" and (frame:match("^subscribe ") or frame:match("^light ")))
         or (
           not route.kind
           and (frame:match("^subscribe ") or frame:match("^read ") or frame:match("^set ") or frame:match("^stop "))
