@@ -1998,7 +1998,24 @@ original stayed linked to a separate test source.
 | Both Connectors reloaded                    | Followed the dimmer without help     |
 | Copy deleted                                | Original settings returned           |
 
-A button that had never been lit showed its own off color after its return. No
-physical keypad was used, and nothing was changed on OS 3.3.0. The three- and
-six-button models, a controller restart and a deleted source Connector remain
-unverified.
+A button that had never been lit showed its own off color after its return.
+
+### Button lights on a physical keypad
+
+An installed two-button KPZ-11 on OS 3.3.0 was shared with the lab controller on
+OS 3.4.3. Both buttons of its copy linked to the virtual dimmer. The original
+stayed wired to its own dimmer. The owner watched the keypad and confirmed each
+step, and its saved state agreed.
+
+| Step                      | Both buttons                      |
+| ------------------------- | --------------------------------- |
+| Linked, dimmer off        | Dark                              |
+| Dimmer on, then off       | Blue, then dark                   |
+| Chosen colors, dimmer off | Dim purple                        |
+| Dimmer on                 | Orange                            |
+| Links removed             | Each button's own light as before |
+
+The keypad's colors, Follow Bound Color settings and connections matched those
+recorded before the test. Nobody pressed the keypad or changed its own light
+during the run. The three- and six-button models, a controller restart and a
+deleted source Connector remain unverified.
