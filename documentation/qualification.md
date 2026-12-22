@@ -2179,6 +2179,18 @@ and its copy then turned it on and off normally. A driver's own reads on OS
 3.3.0 confirmed the offline and online status used here. A light that takes
 longer than 30 seconds to report after coming online could still be shown wrong.
 
+### Receiving controller restart
+
+The owner restarted the receiving controller with a copied dimmer at 40% and a
+copied switch on. The original dimmer was changed to 60% during the outage. The
+copies returned with their last states. The dimmer moved to 60% within five
+seconds, and the switch stayed on. Neither copy fired an on or off event, and
+the source received no command.
+
+An HA Light with the same restart wait was connected to the copied dimmer. It
+reported Unknown, never off, and showed on at 60% about 25 seconds after the
+controller answered. It doesn't accept control during that wait.
+
 Other source lights changed only through the owner's own Programming. Physical
 taps on an LDZ-101 remain unverified. The source project has that model only
 outdoors, and it uses the same profile and events as the LDZ-102.
