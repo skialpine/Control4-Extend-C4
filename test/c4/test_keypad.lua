@@ -82,10 +82,10 @@ local function exercise(layout, target)
       assert(#taps == count and taps[count].COUNT == count, prefix .. count)
     end
     OnDeviceEvent(77, ids.down)
-    now = now + 250
+    now = now + 290
     ShimFireTimers(timer)
     assert(#taps == 3)
-    now = now + sample.hold - 250
+    now = now + sample.hold - 290
     OnDeviceEvent(77, ids.up)
     assert(#taps == 3 and #strokes == 14)
     for i, stroke in ipairs(strokes) do
@@ -102,8 +102,8 @@ local function exercise(layout, target)
       assert(command == link .. (i == 14 and "DO_RELEASE" or i % 2 == 1 and "DO_PUSH" or "DO_CLICK"), command)
     end
     taps, strokes, links = {}, {}, {}
-    -- Physical presses of 235 ms clicked and 320 ms ramped a linked dimmer.
-    for duration, result in pairs({ [235] = "DO_CLICK", [320] = "DO_RELEASE" }) do
+    -- Physical presses of 255 ms clicked and 320 ms ramped a linked dimmer.
+    for duration, result in pairs({ [255] = "DO_CLICK", [320] = "DO_RELEASE" }) do
       OnDeviceEvent(77, ids.down)
       now = now + duration
       OnDeviceEvent(77, ids.up)

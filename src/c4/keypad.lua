@@ -22,8 +22,8 @@ M.profiles = {
 
 -- A linked device must be told whether a press was a click or a hold. The
 -- original has no event for that, so time the press. A physical KPZ-11 clicked
--- at 235 ms and held at 320 ms. The Extend Light starts its ramp at 250 ms.
-local HOLD = 250
+-- at 255 ms and held at 320 ms, so split the difference.
+local HOLD = 290
 
 -- Event-only exports start a fresh sequence with no state to replay. Presses,
 -- releases and taps come from the original and are never derived from timing.

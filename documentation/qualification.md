@@ -1862,14 +1862,55 @@ the light already on sent it. The 320 and 339 ms presses dimmed the linked light
 to 93 percent instead of turning it off, which is a hold.
 
 Extend had waited 600 ms before treating a press as a hold. Its links would have
-clicked where the original ramped. The threshold is now 250 ms, between the
-longest tap and the shortest hold observed. The Extend Light starts its ramp at
-the same point. Only links use this timing. The keypad fallback that derived
-taps from timing was removed because all three models send tap events. This
-change is covered by simulated tests only. A button link on an Extend Keypad has
-not been tested with physical presses.
+clicked where the original ramped. The threshold became 250 ms, between the
+longest tap and the shortest hold observed. The link test below raised it. Only
+links use this timing. The keypad fallback that derived taps from timing was
+removed because all three models send tap events. The link test below followed.
 
 The pairing was removed on both projects and the copied keypad was deleted. The
 original's links and Programming were unchanged. The updated Connector remains
 installed on the source. The KPZ-31 and KPZ-61, LED feedback and links after a
 Director restart remain unverified.
+
+### Button link rehearsal on the lab controller
+
+A lab-only fixture replayed eleven presses with the durations above through a
+paired, encrypted connection on one controller running OS 3.4.3. Both links of
+the resulting Extend Keypad went to a virtual dimmer with a five second ramp.
+
+| Press duration    | Link messages    | Dimmer                          |
+| ----------------- | ---------------- | ------------------------------- |
+| 172 to 235 ms, 7  | Push and click   | Turned on or off                |
+| 320 to 1800 ms, 4 | Push and release | Ramped, then stopped at release |
+
+Four runs classified all eleven presses correctly. The ramp and stop were
+checked in the last run because the first dimmer fixtures did not fade. Ramps
+began about 250 ms after the push. This confirms that stopping a ramp partway
+works on a virtual dimmer. Input was simulated.
+
+### Physical KPZ-11 button links through Extend
+
+The owner then pressed the same KPZ-11 with its Extend Keypad linked to the
+virtual dimmer. The original stayed linked to its own light. The Connector used
+the 250 ms threshold.
+
+| Press           | Original's tap event | Link message | Result    |
+| --------------- | -------------------- | ------------ | --------- |
+| Top, 55 ms      | Sent                 | Click        | Same      |
+| Bottom, 255 ms  | Sent                 | Release      | Different |
+| Bottom, 231 ms  | Sent                 | Click        | Same      |
+| Top, 181 ms     | Sent                 | Click        | Same      |
+| Bottom, 393 ms  | None                 | Release      | Same      |
+| Top, 163 ms     | Sent                 | Click        | Same      |
+| Bottom, 1623 ms | None                 | Release      | Same      |
+| Top, 2933 ms    | None                 | Release      | Same      |
+| Bottom, 193 ms  | Sent                 | Click        | Same      |
+
+All 24 keypad events crossed in the same order. The 255 ms press turned the
+original's light off and left the virtual dimmer on. The 1623 ms hold stopped
+the original's light at 66 percent and the virtual dimmer at 73 percent. The two
+dimmers have their own ramp rates.
+
+The threshold is now 290 ms, between the 255 ms click and the 320 ms hold. The
+original's exact limit in that range is unknown. The new value has simulated
+tests only and has not been tested with physical presses.

@@ -33,7 +33,7 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   Programming.
 - Fixed the keypad preview's connection to the native keypad proxy, which left
   it without buttons.
-- Changed the keypad preview to treat a press as a hold after 250 ms for button
+- Changed the keypad preview to treat a press as a hold after 290 ms for button
   links, close to the original KPZ-11. Taps come only from the original.
 - Added a backup preview for device replacements and conflicting assignments.
 - Added the paired project, encryption status and connected client count to
