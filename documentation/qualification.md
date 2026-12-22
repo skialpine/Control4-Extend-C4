@@ -1931,3 +1931,7 @@ saved connections by then. It now adds them in OnDriverInit from the saved
 source. The package check covers this order. Connections lost with an earlier
 version must be made again. Other drivers declare their connections in
 `driver.xml`. LED feedback and the larger keypads remain unverified.
+
+The link code then moved into Extend Template v0.0.5. With that version, both
+links stayed connected through a driver update and another full controller
+restart. All 11 replayed presses were correct after each.

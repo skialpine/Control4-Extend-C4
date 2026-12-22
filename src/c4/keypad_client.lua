@@ -1,5 +1,6 @@
 -- One fixed layout per destination.
 local Endpoint = require("extend.endpoint")
+local Links = require("extend.button_links")
 local profiles = require("c4.keypad").profiles
 local Client = {
   kind = "keypad",
@@ -20,29 +21,29 @@ local native = {
   press_3 = { "CLICK_COUNT", "COUNT", 3 },
 }
 
+local function layoutFor(key)
+  return profiles[key:match("^[^/]+")]
+end
+
 function Client.new()
   local endpoint, publisher = Endpoint.new(), {}
   function publisher:publish(session, sequence)
     return endpoint:acceptOccurrence(session, sequence)
   end
-  return setmetatable({ endpoint = endpoint, publisher = publisher, actions = {}, held = {} }, Client)
+  return setmetatable({ endpoint = endpoint, publisher = publisher, actions = {}, links = Links.new() }, Client)
 end
 
 function Client:accepts(key)
-  local layout = profiles[key:match("^[^/]+")]
+  local layout = layoutFor(key)
   return layout and (not self.layout or self.layout == layout)
 end
 
 -- Links keep the original driver's IDs and names, so wiring carries over.
--- Call this from OnDriverInit with the saved source. Director drops the
--- connection of a link that does not exist by OnDriverLateInit.
 function Client:addLinks(key)
-  if self.linked or not self:accepts(key) then
-    return
-  end
-  self.linked = true
-  for button, source in ipairs(profiles[key:match("^[^/]+")]) do
-    C4:AddDynamicBinding(source.link, "CONTROL", false, "Button " .. button .. " Link", "BUTTON_LINK", false, false)
+  if self:accepts(key) then
+    for button, source in ipairs(layoutFor(key)) do
+      self.links:add(source.link, "Button " .. button .. " Link")
+    end
   end
 end
 
@@ -53,7 +54,7 @@ function Client:configure(key)
   if self.layout then
     return true
   end
-  self.layout = profiles[key:match("^[^/]+")]
+  self.layout = layoutFor(key)
   -- Native keypad buttons occupy contiguous slots, starting at zero.
   -- Source event and link IDs are deliberately independent of those slots.
   self:addLinks(key)
@@ -89,36 +90,17 @@ function Client:buttonAction(event)
   self:link(event)
 end
 
--- A linked device expects a push, then a click, or a release after a hold.
 function Client:link(event)
   local button, gesture = event:match("^Button(%d)/([%w_]+)$")
   local source = button and self.layout[tonumber(button)]
-  if not source then
-    return
+  if source then
+    self.links:event(source.link, gesture)
   end
-  local binding = source.link
-  if gesture == "down" then
-    self.held[binding] = "DO_CLICK"
-    C4:SendToProxy(binding, "DO_PUSH", {}, "COMMAND")
-  elseif gesture == "hold_start" and self.held[binding] then
-    self.held[binding] = "DO_RELEASE"
-  elseif gesture == "up" and self.held[binding] then
-    C4:SendToProxy(binding, self.held[binding], {}, "COMMAND")
-    self.held[binding] = nil
-  end
-end
-
--- A lost source must not leave a linked light ramping.
-function Client:releaseLinks()
-  for binding in pairs(self.held) do
-    C4:SendToProxy(binding, "DO_RELEASE", {}, "COMMAND")
-  end
-  self.held = {}
 end
 
 function Client:connect(key)
   assert(self:configure(key))
-  self:releaseLinks()
+  self.links:release()
   return self.endpoint:select(key)
 end
 
@@ -128,7 +110,7 @@ function Client:feedback(session, sequence, value)
 end
 
 function Client:disconnect()
-  self:releaseLinks()
+  self.links:release()
   self.endpoint:disconnect()
 end
 
