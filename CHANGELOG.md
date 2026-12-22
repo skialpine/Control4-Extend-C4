@@ -48,6 +48,9 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Added a way to stop sharing while keeping mapped devices and Programming.
 - Added automatic, custom server and mutual TLS certificate options in Advanced
   with an action to apply changes.
+- Fixed changing the certificate mode on the original project, which kept using
+  the previous certificates and was refused.
+- Changed the message for an expired certificate to say that it has expired.
 - Added latency measurements for Connector startup, device lists, package
   installation and device creation.
 

@@ -16,7 +16,11 @@ local function saved()
   return Pairing.read(slot)
 end
 local address
-local port, binding, active = 48362, 6001, false
+local port, active = 48362, false
+-- Director keeps the options of a connection's first use and ignores later ones, but opens the
+-- files they name at every connection. So each certificate mode has its own connection.
+local bindings = { [tls.automatic] = 6001, [tls.custom] = 6003, [tls.mutual] = 6004 }
+local binding = bindings[tls.automatic]
 local token, digest, root, hash, joining
 local setup = 48363
 local certificate = tostring(C4:GetDeviceID()) .. "-extend-connector-root.pem"
@@ -188,6 +192,7 @@ function EC.Approve(p)
       return
     end
   end
+  binding = bindings[profile and (profile.cert and tls.mutual or tls.custom) or tls.automatic]
   local ok = pcall(function()
     local options
     if profile then

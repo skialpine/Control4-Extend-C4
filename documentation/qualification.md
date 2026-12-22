@@ -2194,3 +2194,49 @@ controller answered. It doesn't accept control during that wait.
 Other source lights changed only through the owner's own Programming. Physical
 taps on an LDZ-101 remain unverified. The source project has that model only
 outdoors, and it uses the same profile and events as the LDZ-102.
+
+## Certificate changes on a controller on 2026-12-22
+
+Both roles ran on one controller with OS 3.4.3, paired over its loopback
+address. Certificates were generated for the test and deleted afterwards. OS
+3.3.0 and 4.3.0 were not tested.
+
+The first change from Automatic to Custom server failed on the original project
+with valid certificates. Director's log showed it still using the previous
+authority file, which the driver had removed. Director kept the options from the
+connection's first use. Each certificate mode now has its own connection. The
+certificate suite reproduces the failure without the fix.
+
+| Check                                       | Result after the fix                                                |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| Automatic to Custom server to Mutual TLS    | Connected about two seconds after each second apply                 |
+| Missing key, wrong address, role or issuer  | Refused before any change, and the link stayed up                   |
+| Key that does not match its certificate     | Refused with that reason, and the link stayed up                    |
+| Destination applied, original never applied | Timed out at three minutes, then the saved certificates reconnected |
+| Mutual TLS on the destination only          | Offline, with no fallback to the earlier mode                       |
+| No client certificate, wrong issuer or role | Refused under TLS 1.2 and 1.3                                       |
+| New authority on the destination only       | Offline until Reconnect with saved certificates                     |
+| New authority on both                       | Connected, and the old client was refused                           |
+| Driver reinstall under Mutual TLS           | Same pairing and certificates                                       |
+| Expiry on an active link                    | Each side disconnected within three seconds                         |
+| Driver reinstall after expiry               | Stayed closed, then accepted replacements                           |
+| Return to Automatic                         | Connected after both sides applied                                  |
+| Disconnect on the destination               | Port closed, and a repeated request was refused                     |
+| Pairing again at another address            | Connected                                                           |
+
+An expired certificate was reported as having the wrong authority. The message
+now says that it has expired or is not valid yet.
+
+A separate test driver did not find the certificate files at the relative paths
+it tried, and Director refused it the parent folders. This does not rule out
+other paths.
+
+With Director logging at Debug, the controller's log contained the private keys
+pasted into Properties. Director writes that line before the driver receives the
+value, so the driver cannot prevent it. The instructions now recommend a file
+path. That route was not repeated in this run.
+
+A controller restart with custom certificates, and mapped devices and
+Programming through a mode change were not tested here. Continuous integration
+skips the certificate suite because it lacks the Lua OpenSSL module. The suite
+passed locally with the module installed.
