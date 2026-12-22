@@ -2017,5 +2017,23 @@ step, and its saved state agreed.
 
 The keypad's colors, Follow Bound Color settings and connections matched those
 recorded before the test. Nobody pressed the keypad or changed its own light
-during the run. The three- and six-button models, a controller restart and a
-deleted source Connector remain unverified.
+during the run.
+
+### Button lights through a controller restart
+
+Both Connectors, the KPZ-11 without hardware, its copy and the virtual dimmer
+ran on the lab controller. One button used chosen colors and the other followed
+the dimmer. The dimmer was on when the controller restarted. The virtual dimmer
+starts off.
+
+| Step                            | Result                                       |
+| ------------------------------- | -------------------------------------------- |
+| First reading after the restart | Reconnected, both links kept, lights correct |
+| Over three minutes later        | Unchanged, so the start's wait passed        |
+| Dimmer on, off and on           | Both buttons followed                        |
+| Links removed                   | Original settings returned                   |
+| Linked again, source deleted    | Original settings returned                   |
+
+Controller access was lost for about 90 seconds. Presses on a physical keypad
+while its lights are borrowed, and the three- and six-button models, remain
+unverified.
