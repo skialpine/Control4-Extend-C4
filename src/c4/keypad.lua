@@ -20,15 +20,16 @@ M.profiles = {
   ["control4_keypad_kpz-61-w.c4i"] = positions,
 }
 
--- Event-only exports start a fresh sequence with no state to replay.
-function M.watch(device, layout, window, hold)
-  -- The longest release-to-press gap in a recorded triple tap was 361 ms.
-  window = window or (layout[1].taps and "native" or 400)
-  -- A physical KPZ-11 still sent a tap after a 235 ms press. From 320 ms it
-  -- sent none and a linked dimmer ramped. The exact limit lies between them.
-  hold = hold or 280
+-- A linked device must be told whether a press was a click or a hold. The
+-- original has no event for that, so time the press. A physical KPZ-11 clicked
+-- at 235 ms and held at 320 ms. The Extend Light starts its ramp at 250 ms.
+local HOLD = 250
+
+-- Event-only exports start a fresh sequence with no state to replay. Presses,
+-- releases and taps come from the original and are never derived from timing.
+function M.watch(device, layout)
   return function(emit)
-    local stop = buttons.subscribe(device, layout, window, hold, function(key, kind, count)
+    local stop = buttons.subscribe(device, layout, "native", HOLD, function(key, kind, count)
       local action = count and "press_" .. count or kind
       emit("event", "Button" .. key .. "/" .. action)
     end, true)

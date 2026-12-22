@@ -1862,10 +1862,12 @@ the light already on sent it. The 320 and 339 ms presses dimmed the linked light
 to 93 percent instead of turning it off, which is a hold.
 
 Extend had waited 600 ms before treating a press as a hold. Its links would have
-clicked where the original ramped. The threshold is now 280 ms, between the
-longest tap and the shortest hold observed. This change is covered by simulated
-tests only. A button link on an Extend Keypad has not been tested with physical
-presses.
+clicked where the original ramped. The threshold is now 250 ms, between the
+longest tap and the shortest hold observed. The Extend Light starts its ramp at
+the same point. Only links use this timing. The keypad fallback that derived
+taps from timing was removed because all three models send tap events. This
+change is covered by simulated tests only. A button link on an Extend Keypad has
+not been tested with physical presses.
 
 The pairing was removed on both projects and the copied keypad was deleted. The
 original's links and Programming were unchanged. The updated Connector remains

@@ -22,8 +22,8 @@ local recorded = {
 }
 local synthetic = { { 0, 40 }, { 0, 40, 120, 160 }, { 0, 40, 120, 160, 240, 280 }, hold = 700 }
 
-local function exercise(layout, target, window)
-  local channel = { origin = "local", name = "Entry", watch = keypad.watch(77, layout, window) }
+local function exercise(layout, target)
+  local channel = { origin = "local", name = "Entry", watch = keypad.watch(77, layout) }
   local client = Client.new()
   local registered, taps, strokes, links, bindings = {}, {}, {}, {}, {}
   function C4:AddDynamicBinding(id, kind, provider, name, class)
@@ -75,22 +75,17 @@ local function exercise(layout, target, window)
         now = start + offset
         OnDeviceEvent(77, i % 2 == 1 and ids.down or ids.up)
       end
-      if ids.taps and not window then
-        assert(#taps == count - 1)
-        OnDeviceEvent(77, ids.taps[count])
-        assert(#taps == count)
-      else
-        assert(#taps == (count == 3 and 3 or count - 1), prefix .. "tap timing")
-      end
+      assert(#taps == count - 1)
+      OnDeviceEvent(77, ids.taps[count])
       now = now + 400
       ShimFireTimers(timer)
       assert(#taps == count and taps[count].COUNT == count, prefix .. count)
     end
     OnDeviceEvent(77, ids.down)
-    now = now + 280
+    now = now + 250
     ShimFireTimers(timer)
     assert(#taps == 3)
-    now = now + sample.hold - 280
+    now = now + sample.hold - 250
     OnDeviceEvent(77, ids.up)
     assert(#taps == 3 and #strokes == 14)
     for i, stroke in ipairs(strokes) do
@@ -113,8 +108,9 @@ local function exercise(layout, target, window)
       now = now + duration
       OnDeviceEvent(77, ids.up)
       assert(links[#links] == link .. result, duration .. links[#links])
-      now = now + 400
+      now = now + 2000
       ShimFireTimers(timer)
+      assert(#taps == 0, "a tap needs the original's own event")
     end
     taps, strokes, links = {}, {}, {}
   end
@@ -144,7 +140,6 @@ for model, links in pairs({ [11] = { 200, 202 }, [31] = { 200, 201, 202 }, [61] 
     assert(#key.taps == 3 and key.taps[3] == triple and key.taps[2] == triple - 1 and key.taps[1] == triple - 2)
   end
   exercise(layout, target)
-  exercise(layout, target, 400)
 end
 
 -- Only the proven model is listed, without any way to press it.
