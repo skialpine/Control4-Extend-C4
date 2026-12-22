@@ -10,7 +10,7 @@ for _, spec in pairs(fields) do
   spec.file = id .. "-" .. spec.file
 end
 local store = credentials(fields)
-local M = { automatic = "Automatic", mutual = "Mutual TLS", fields = fields }
+local M = { automatic = "Automatic", custom = "Custom server", mutual = "Mutual TLS", fields = fields }
 
 function M.required(mode, server, kind)
   return mode ~= M.automatic and (kind == "ca" or server or mode == M.mutual)
@@ -37,8 +37,16 @@ local function check(profile, address)
   end
   local authority = assert(ssl.x509.read(profile.ca))
   local start, expiry = timestamp(authority:notbefore()), timestamp(authority:notafter())
-  if profile.cert then
-    local cert = assert(ssl.x509.read(profile.cert))
+  local cert = profile.cert and assert(ssl.x509.read(profile.cert))
+  if cert then
+    start = math.max(start, timestamp(cert:notbefore()))
+    expiry = math.min(expiry, timestamp(cert:notafter()))
+  end
+  -- Before the chain, which also fails for an expired certificate but can't say why.
+  if start > os.time() or expiry <= os.time() then
+    return nil, "A certificate has expired or isn't valid yet. Check its dates and the controller clock."
+  end
+  if cert then
     local trust = ssl.x509.store.new()
     assert(trust:add(authority))
     local role = address and "server" or "client"
@@ -52,17 +60,12 @@ local function check(profile, address)
     if not cert:check(key) then
       return nil, "Enter the private key matching the local certificate."
     end
-    start = math.max(start, timestamp(cert:notbefore()))
-    expiry = math.min(expiry, timestamp(cert:notafter()))
-  end
-  if start > os.time() or expiry <= os.time() then
-    return nil, "Check the certificate dates and controller clock."
   end
   return expiry
 end
 
 function M.profile(mode, address, draft)
-  if mode ~= M.automatic and mode ~= M.mutual and mode ~= "Custom server" then
+  if mode ~= M.automatic and mode ~= M.mutual and mode ~= M.custom then
     return nil, "Choose a certificate mode."
   end
   local profile = {}

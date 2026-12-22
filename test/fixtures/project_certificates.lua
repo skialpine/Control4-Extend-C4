@@ -145,6 +145,10 @@ apply(good, goodKey)
 assert(Properties["Certificate Status"]:find("server certificate", 1, true))
 assert(not receiver.paired().mode and verifyMode == 1 and servers[48362])
 apply(first.cert, badKey)
+assert(
+  Properties["Certificate Status"]:find("matching the local certificate", 1, true),
+  Properties["Certificate Status"]
+)
 assert(not receiver.paired().mode and verifyMode == 1 and servers[48362])
 OPC.Local_Private_Key(first.secret)
 reject = true
@@ -189,18 +193,21 @@ assert(verifyMode == 1 and servers[48362] and not receiver.paired().mode)
 apply(first.cert, first.secret)
 forget(false)
 
-local config
+local config, link
+local kept = {}
 function C4:GetUniqueMAC()
   return "fixture"
 end
 local function confirmClient()
-  OnConnectionStatusChanged(6001, 48362, "ONLINE")
-  ReceivedFromNetwork(6001, 48362, "confirmed session\n")
-  ReceivedFromNetwork(6001, 48362, 'info session {"device":42}\n')
+  OnConnectionStatusChanged(link, 48362, "ONLINE")
+  ReceivedFromNetwork(link, 48362, "confirmed session\n")
+  ReceivedFromNetwork(link, 48362, 'info session {"device":42}\n')
 end
-function C4:NetPortOptions(_, _, protocol, options)
+-- Director keeps the options from a connection's first use, as observed on OS 3.4.3.
+function C4:NetPortOptions(id, _, protocol, options)
   assert(protocol == "SSL" and options.VERIFY_MODE == "peer")
-  config = options
+  kept[id] = kept[id] or options
+  config, link = kept[id], id
 end
 pairing.save("ConnectorIdentity", { address = first.address, token = "fixture", root = first.trust:gsub("\n", "|") })
 connector.start()
@@ -217,15 +224,15 @@ OPC.Local_Private_Key(badKey)
 EC.ApplyCertificates()
 assert(read(config.PRIVATE_KEY) == badKey)
 assert(tls.profile(tls.mutual).key == goodKey)
-OnConnectionStatusChanged(6001, 48362, "OFFLINE")
+OnConnectionStatusChanged(link, 48362, "OFFLINE")
 config = nil
 ShimFireTimers("PeerRetry", "PeerRestore")
 assert(not config and tls.profile(tls.mutual).key == goodKey)
 assert(not C4:FileExists(tls.fields.key.file))
 EC.ApplyCertificates()
-OnConnectionStatusChanged(6001, 48362, "ONLINE")
-ReceivedFromNetwork(6001, 48362, "confirmed new\n")
-ReceivedFromNetwork(6001, 48362, 'info stale {"device":42}\n')
+OnConnectionStatusChanged(link, 48362, "ONLINE")
+ReceivedFromNetwork(link, 48362, "confirmed new\n")
+ReceivedFromNetwork(link, 48362, 'info stale {"device":42}\n')
 assert(ShimSentFrames()[#ShimSentFrames()].data:match("^origin new "))
 ShimFireTimers("Deadline")
 assert(tls.profile(tls.mutual).key == goodKey and not C4:FileExists(tls.fields.key.file))
@@ -269,6 +276,8 @@ assert(Properties["Driver Status"]:find("expired") and not C4:FileExists(tls.fie
 config = nil
 EC.Resume()
 assert(not config and pairing.read("ConnectorIdentity").mode == tls.mutual)
+-- The status after a restart names the dates, not the authority.
+assert(Properties["Driver Status"]:find("has expired", 1, true), Properties["Driver Status"])
 os.time = now
 OPC.Certificate_Mode("Custom server")
 EC.ApplyCertificates()

@@ -64,7 +64,9 @@ then the original project (client). Keep the existing pairing and devices.
 1. For each entry paste PEM text or enter a path to a file in the driver folder.
    Use unencrypted keys. Entries clear after editing. Check **Certificate
    Status** for progress. Changing the mode or reloading before applying
-   discards edits. Unedited fields reuse saved values in the selected mode.
+   discards edits. Unedited fields reuse saved values in the selected mode. For
+   a private key, use a file path. When Director logging is set to Debug or
+   Trace, the controller's log keeps pasted text, including the key.
 1. Choose **Actions** then **Apply certificates** on the destination. Apply on
    the original project within three minutes. While verification runs, the
    certificate fields are hidden. Check **Certificate Status** on both projects
