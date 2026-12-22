@@ -26,7 +26,8 @@ end
 local Link = require("c4.light_link")
 local Exports = require("extend.exports")
 local Server = require("c4.light_server")
-local ready, stream, source, selected
+local Frames = require("extend.frames")
+local ready, stream, source, selected, incoming
 
 local profiles = Catalog.profiles
 
@@ -162,6 +163,7 @@ function EC.Request(p)
     finish("Failed " .. stage)
   end
 end
+local received
 function EC.Approve(p)
   if not hash or hash ~= p.CHECK or not token or active then
     return
@@ -202,7 +204,7 @@ function EC.Approve(p)
     end
     options.AUTO_CONNECT, options.MONITOR_CONNECTION, options.KEEP_CONNECTION = false, false, false
     options.DELIMITER, options.VERIFY_MODE, options.VERIFY_METHOD = "\n", "peer", "tlsv12"
-    active = true
+    active, incoming = true, Frames.reader(received)
     C4:CreateNetworkConnection(binding, address, "SSL")
     C4:NetPortOptions(binding, port, "SSL", options)
     C4:NetConnect(binding, port)
@@ -224,8 +226,12 @@ function OnConnectionStatusChanged(id, p, value)
     end
   end
 end
-function ReceivedFromNetwork(id, p, data)
-  if ready and source and id == binding and p == port then
+-- One message from the paired project.
+function received(data)
+  if not active or (ready and not source) then
+    return
+  end
+  if ready then
     if data:match("^info ") then
       peer = Peer.read(stream, data)
       if peer then
@@ -234,22 +240,6 @@ function ReceivedFromNetwork(id, p, data)
     elseif not inventory.receive(data) then
       source.receive(data)
     end
-    return
-  end
-  if
-    joining
-    and id == 6002
-    and p == setup
-    and #data < 2600
-    and data:match("^" .. Pairing.prefix .. "%-%-%-%-%-BEGIN CERTIFICATE%-%-")
-  then
-    if not root then
-      root = data:sub(#Pairing.prefix + 1, -2)
-      hash = assert(C4:Hash("SHA256", Pairing.prefix .. digest .. root, { return_encoding = "HEX" }))
-      status("Compare " .. hash)
-    end
-  end
-  if not active or id ~= binding or p ~= port or ready then
     return
   end
   if not stream then
@@ -287,6 +277,24 @@ function ReceivedFromNetwork(id, p, data)
   CancelTimer("Deadline")
   subscribe()
 end
+function ReceivedFromNetwork(id, p, data)
+  if
+    joining
+    and id == 6002
+    and p == setup
+    and #data < 2600
+    and data:match("^" .. Pairing.prefix .. "%-%-%-%-%-BEGIN CERTIFICATE%-%-")
+  then
+    if not root then
+      root = data:sub(#Pairing.prefix + 1, -2)
+      hash = assert(C4:Hash("SHA256", Pairing.prefix .. digest .. root, { return_encoding = "HEX" }))
+      status("Compare " .. hash)
+    end
+  end
+  if active and id == binding and p == port then
+    incoming(data)
+  end
+end
 function EC.Resume()
   local old = saved()
   if not old or active or joining then
@@ -319,9 +327,10 @@ local function destroy()
   end
 end
 
-local function start()
+local function start(reason)
   local span = metrics:start("connector.start")
   Receiver.start()
+  require("extend.settle").start(reason)
   -- Give back any keypad light left over from before a restart, unless it is shown again.
   lights.release(nil, 120000)
   settings(Receiver.paired() and Receiver.certificates or client)

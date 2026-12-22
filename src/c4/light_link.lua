@@ -6,6 +6,7 @@ local paddles = require("c4.paddles")
 local Source = require("extend.source")
 local json = require("JSON")
 local metrics = require("c4.performance")
+local Settle = require("extend.settle")
 local Link = {}
 Link.connected = {
   writable = "Control enabled. Receiving events and brightness",
@@ -32,25 +33,38 @@ local function percent(value, dims)
 end
 
 -- Local catalog adapter. Only discovery supplies the proxy and capabilities.
-local function watch(proxy, dims, legacy)
+local function watch(owner, proxy, dims, legacy)
   local variable = dims and 1001 or 1000
   return function(emit)
     local stop = legacy and paddles.subscribe(proxy, function(key)
       emit("event", key)
     end)
+    local function read()
+      return percent(C4:GetVariable(proxy, variable), dims)
+    end
+    local initial = read()
     RegisterVariableListener(proxy, variable, function(device, id, value)
       local level = percent(value, dims)
-      if device == proxy and id == variable and level then
+      -- Director repeats the current value to a new listener, so only a change is a report.
+      if device == proxy and id == variable and level and (Settle.ready(proxy) or level ~= initial) then
+        Settle.reported(proxy)
+        emit("state", level)
+      end
+    end)
+    Settle.wait(owner, proxy, function()
+      local level = read()
+      if level then
         emit("state", level)
       end
     end)
     return function()
+      Settle.cancel(proxy)
       UnregisterVariableListener(proxy, variable)
       if stop then
         stop()
       end
     end, function()
-      return percent(C4:GetVariable(proxy, variable), dims)
+      return Settle.ready(proxy) and read() or nil
     end
   end
 end
@@ -109,7 +123,7 @@ function Link.discover(profiles)
         dims = profile.dims,
         labels = Source.describe(proxy, device),
         command = command(proxy, profile),
-        watch = watch(proxy, profile.dims, profile.proxy == "light.c4i"),
+        watch = watch(tonumber(owner), proxy, profile.dims, profile.proxy == "light.c4i"),
       }
     end
   end
@@ -140,8 +154,14 @@ function Link.receiver(stream, companion, target, write)
   local session = companion:connect(target)
   local requested, reading, granted = false, false, false
   local subscription, feedback, targetLevel, readback
+  local function read()
+    reading = true
+    readback = metrics:start("light.readback")
+    write("read " .. stream .. "\n")
+  end
   local function send(_, change)
     reading = false
+    CancelTimer("LightStop")
     feedback, targetLevel = nil, change.percent
     if targetLevel and targetLevel ~= companion.endpoint.observation and change.ms == 0 then
       feedback = metrics:start("light.feedback")
@@ -149,6 +169,14 @@ function Link.receiver(stream, companion, target, write)
     local dispatch = metrics:start("light.dispatch")
     if change.stop then
       write("stop " .. stream .. "\n")
+      -- The source may hold at a level it already reported and then says nothing more, so
+      -- ask. The light library would keep its estimate of where the ramp was. Wait first: an
+      -- earlier Connector loses messages sent together, and the stop must arrive.
+      SetTimer("LightStop", 250, function()
+        if companion.endpoint.session == session then
+          read()
+        end
+      end)
     else
       write(table.concat({ "set", stream, change.percent, change.ms }, " ") .. "\n")
     end
@@ -224,9 +252,7 @@ function Link.receiver(stream, companion, target, write)
     end,
     function()
       if requested and companion.endpoint.session == session and session.sequence then
-        reading = true
-        readback = metrics:start("light.readback")
-        write("read " .. stream .. "\n")
+        read()
       end
     end
 end
