@@ -27,6 +27,14 @@ The bridge SHALL support standard first- and second-generation two-, three- and 
 - **WHEN** an installer extends a keypad
 - **THEN** the client offers exactly the original button count and preserves the identity of each button even when event or link IDs skip positions
 
+#### Scenario: Light a linked button
+- **WHEN** a copied button is linked to a light that reports its state
+- **THEN** the original button's light follows it, using the linked light's colors or the installer's chosen colors per button
+
+#### Scenario: Return a borrowed light
+- **WHEN** the link or the copy is removed, or the connection stays down
+- **THEN** the original button's saved colors and Follow Bound Color return
+
 #### Scenario: Hold a linked button
 - **WHEN** the user holds then releases a dimming button
 - **THEN** dimming stops on release and no tap fires

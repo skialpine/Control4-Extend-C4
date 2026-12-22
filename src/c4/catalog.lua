@@ -68,7 +68,8 @@ function Catalog.server(discover, stream, write, primary)
         child = Relay.open(channel, tag, write)
       else
         local grant = { [key] = true }
-        child = Server.open(Exports.new(channels), grant, tag, write, channel.command and grant or nil)
+        child =
+          Server.open(Exports.new(channels), grant, tag, write, (channel.command or channel.indicate) and grant or nil)
       end
       sessions[tag], tags[key] = child, tag
       child.offer()

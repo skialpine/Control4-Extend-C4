@@ -22,6 +22,10 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Added
 
+- Added button lights to the keypad preview. An original button's light follows
+  what its copy is linked to, with Follow Bound Color, On Color and Off Color
+  settings per button. The original's own settings return when the link is
+  removed. Update both Connectors.
 - Added a keypad preview to the Connector package. Quick Setup lists two-button
   KPZ-11 keypads once both Connectors are updated. Other models stay unlisted
   pending hardware checks.
@@ -67,6 +71,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Fixed automatic reconnection after a longer controller restart.
 - Fixed outdated contact readings after changing an extender binding and
   refreshing Quick Setup.
+- Fixed the light on a Control4 keypad button linked to an Extend light, which
+  took the light's colors but did not follow it on and off.
 - Fixed dimming when a button is held during a fade or a ramp starts twice.
 - Fixed Toggle switching a synchronized group of lights twice on one press.
 - Fixed duplicate devices when resuming an interrupted add after the Connector

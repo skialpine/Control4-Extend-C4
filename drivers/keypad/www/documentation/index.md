@@ -19,5 +19,22 @@ keypad, such as **Button 1 Link**. Connect it to a light or another device that
 accepts button links. A short press clicks. Holding a dimmer's button ramps it
 until you let go.
 
-Indicator feedback still requires verification. This preview does not change the
-original keypad's colors.
+## Button lights
+
+Link a button to a light and the original button's light follows it on and off.
+The settings under **Button Lights** match those on the original keypad:
+
+- **Follow Bound Color**: **Yes** uses the linked light's own button colors.
+  **No** uses the two colors below. Either way the button follows the light on
+  and off.
+- **On Color** and **Off Color**: Used with **No**, or when the linked device
+  has no colors. The keypad shows very dark colors a little brighter.
+
+A button that is not linked here, or is linked to a device that does not report
+on and off, keeps its original light. While Extend sets a button's light, the
+original's own links and settings do not change it. Its color settings return
+when you remove the link or delete this driver, or 30 seconds after the projects
+lose their connection. Changes made to them in Composer in the meantime are
+replaced.
+
+## Diagnostics

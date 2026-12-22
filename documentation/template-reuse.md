@@ -63,3 +63,16 @@ Labs base are unchanged. The example light has no changes to import.
 The keypad's button link code moved into `extend.button_links`. The keypad now
 adds its links in the new `init` phase of `extend.foundation.install`. Keypad
 models, link IDs and the 290 ms hold limit stay in `src/c4/keypad.lua`.
+
+## Extend Template v0.0.6
+
+Button lights use two new shared modules. `extend.link_lights` hears what a
+linked device wants a button to show. `extend.keypad_lights` shows it on the
+original keypad and returns the keypad's own settings. The frames between the
+projects, the 30 second wait and the driver's Properties stay in `src/c4`.
+
+One Finite Labs file differs from v0.10.25. `src/lib/light/proxy.lua` and its
+test double carry the fix proposed in
+[control4-driver-template#375](https://github.com/finitelabs/control4-driver-template/pull/375),
+which makes a linked keypad button follow a light on and off. Take the upstream
+version once a release includes it.

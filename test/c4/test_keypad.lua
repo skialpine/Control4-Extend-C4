@@ -175,3 +175,104 @@ OnDeviceEvent(70, 5201)
 stop()
 OnDeviceEvent(70, 5202)
 assert(table.concat(seen, ",") == "Button2/down,Button2/up,Button2/press_1", table.concat(seen, ","))
+
+-- A light linked in the new project sets the original's button light, from the
+-- link through both Connectors. The bottom button is the driver's number 2.
+local target = "control4_keypad_kpz-11-w.c4i/70"
+local function saved(number)
+  return "<ButtonInfo><ButtonNum>"
+    .. number
+    .. "</ButtonNum><LedOnColor>000058</LedOnColor><LedOffColor>000000</LedOffColor><LedCurColor>000058</LedCurColor>"
+    .. "<CurState>True</CurState><FollowBoundColor>True</FollowBoundColor></ButtonInfo>"
+end
+function C4:GetProjectItems()
+  local state = "<ButtonSaveData><ButtonsInfo>" .. saved(0) .. saved(2) .. "</ButtonsInfo></ButtonSaveData>"
+  return "<item><id>70</id><state>" .. XMLEncode(state) .. "</state></item>"
+end
+local changes = {}
+function C4:SendToDevice(id, command, p)
+  changes[#changes + 1] = id .. "/" .. p.BUTTON_ID .. command:gsub("^SET", "") .. "=" .. (p.COLOR or p.FOLLOW)
+end
+function C4:SetDeviceVariable(_, variable, value)
+  changes[#changes + 1] = variable .. "=" .. value
+end
+function C4:AddDynamicBinding() end
+function C4:SendToProxy() end
+function C4:GetBoundProviderDevice()
+  return 0
+end
+local function expect(text)
+  local got = table.concat(changes, ", ")
+  assert(got == text, got)
+  changes = {}
+end
+local function pair(controls)
+  local client, peer = Client.new(), nil
+  local receive = Link.receiver("test", client, target, function(frame)
+    peer.receive(frame)
+  end)
+  peer = Server.open(Exports.new(keypad.discover({})), { [target] = true }, "test", function(frame)
+    assert(receive(frame))
+  end, controls and { [target] = true } or nil)
+  peer.offer()
+  return client, peer
+end
+
+-- An earlier Connector does not offer the lights, so nothing is asked of it.
+local earlier, link = pair(false)
+OBC[202](202, "BUTTON_LINK", true)
+RFP[202](202, "MATCH_LED_STATE", { STATE = "1" })
+assert(not earlier.write)
+link.close()
+
+Properties["Button 2 Follow Bound Color"], Properties["Button 2 On Color"] = "Yes", "0,255,0"
+local client
+client, link = pair(true)
+expect("")
+OBC[202](202, "BUTTON_LINK", true)
+RFP[202](202, "BUTTON_COLORS", { ON_COLOR = "ff0000", OFF_COLOR = "110000" })
+expect("")
+RFP[202](202, "MATCH_LED_STATE", { STATE = true })
+expect("70/2_FOLLOW_BOUND_COLOR=False, 70/2_LED_ON=ff0000, 70/2_LED_OFF=110000, 1002=0, 1002=1")
+RFP[202](202, "MATCH_LED_STATE", { STATE = false })
+expect("1002=0")
+
+-- The installer picks a color in place of the light's.
+Properties["Button 2 Follow Bound Color"] = "No"
+OPC.Button_2_Follow_Bound_Color("No")
+expect("70/2_LED_ON=00ff00, 70/2_LED_OFF=000000, 1002=1, 1002=0")
+Properties["Button 2 Follow Bound Color"] = "Yes"
+
+-- Removing the link, or the copy, gives the button its own light back.
+local original = "70/2_LED_ON=000058, 70/2_LED_OFF=000000, 1002=0, 1002=1, 70/2_FOLLOW_BOUND_COLOR=True"
+OBC[202](202, "BUTTON_LINK", false)
+expect(original)
+OBC[202](202, "BUTTON_LINK", true)
+RFP[202](202, "MATCH_LED_STATE", { STATE = true })
+changes = {}
+client:returnLights()
+expect(original)
+client:disconnect()
+RFP[202](202, "MATCH_LED_STATE", { STATE = false })
+expect("")
+link.close()
+
+-- A lost connection keeps the light for a while, then gives it back.
+client, link = pair(true)
+OBC[202](202, "BUTTON_LINK", true)
+RFP[202](202, "MATCH_LED_STATE", { STATE = true })
+changes = {}
+client:disconnect()
+link.close()
+expect("")
+ShimFireTimers("Extend.KeypadLights.70")
+expect(original)
+
+-- Only a listed button and a complete setting are accepted.
+client, link = pair(true)
+for _, bad in ipairs({ "3 ff0000 000000 1", "2 ff0000 000000 2", "2 ff0000", "2 off", "0 original" }) do
+  assert(not link.receive("light test " .. bad .. "\n"), bad)
+end
+assert(not link.receive("light other 2 original\n"))
+expect("")
+link.close()

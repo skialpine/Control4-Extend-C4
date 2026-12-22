@@ -107,8 +107,12 @@ measuring.
 Two-button KPZ-11 keypads appear under **Keypads** in Quick Setup when both
 projects run a Connector that supports them. The other keypad models are not
 listed yet. The copy receives each press, release and tap. It cannot press the
-original or change its colors. Leave the original keypad, its links and its
-Programming in place.
+original. Leave the original keypad, its links and its Programming in place.
+
+When a button on the copy is linked to a light, the original button's light
+shows that light's state. Remove the link and the original shows its own colors
+again. To choose the colors yourself, see the Extend Keypad's documentation.
+Both Connectors must support this.
 
 ## Check the connection
 

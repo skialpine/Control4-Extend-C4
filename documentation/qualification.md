@@ -1947,3 +1947,58 @@ version must be made again. Other drivers declare their connections in
 The link code then moved into Extend Template v0.0.5. With that version, both
 links stayed connected through a driver update and another full controller
 restart. All 11 replayed presses were correct after each.
+
+## Keypad button lights on 2026-12-22
+
+### How the original keypad takes its lights
+
+Checked on OS 3.4.3 with a two-button KPZ-11 that has no hardware. Composer
+sends each setting to the keypad itself, and a driver can do the same without a
+link:
+
+| Setting            | Command or variable                            |
+| ------------------ | ---------------------------------------------- |
+| On and Off Color   | `SET_LED_ON`, `SET_LED_OFF` {COLOR, BUTTON_ID} |
+| Follow Bound Color | `SET_FOLLOW_BOUND_COLOR` {FOLLOW, BUTTON_ID}   |
+| On or off          | Variable 1000 plus the button number (0 and 2) |
+
+A new color shows only when the light next changes. The keypad's saved item
+state is the only place a driver can read these settings. A read took 0.15
+seconds on OS 3.3.0. The variable can disagree with the light: one installed
+keypad reported off while it showed its on color.
+
+### Linked lights did not switch a keypad's button
+
+The light library sent `MATCH_LED_STATE` as a NOTIFY. Two genuine drivers were
+linked to a test source that sent each form:
+
+| Keypad              | BUTTON_COLORS as NOTIFY | State as NOTIFY | State as COMMAND |
+| ------------------- | ----------------------- | --------------- | ---------------- |
+| KPZ-11              | Accepted                | Ignored         | Accepted         |
+| Configurable Keypad | Accepted                | Ignored         | Accepted         |
+
+The library now sends the state as a COMMAND.
+
+### Button lights through Extend
+
+Two Connectors on the lab controller shared the KPZ-11 with an Extend Keypad
+over an encrypted connection. The copy's buttons linked to a virtual dimmer. The
+original stayed linked to a separate test source.
+
+| Step                                        | Original's button light              |
+| ------------------------------------------- | ------------------------------------ |
+| Copy added, nothing linked                  | Unchanged                            |
+| Linked, then dimmer on and off              | Followed it in the dimmer's colors   |
+| Original's own link sent a state and colors | Stayed with the dimmer               |
+| Follow Bound Color set to No                | Chosen colors, still followed on/off |
+| Follow Bound Color set back to Yes          | Dimmer's colors                      |
+| Link removed                                | Original settings returned           |
+| Connection lost                             | Kept, then returned after about 31 s |
+| Paired again                                | Followed the dimmer without help     |
+| Both Connectors reloaded                    | Followed the dimmer without help     |
+| Copy deleted                                | Original settings returned           |
+
+A button that had never been lit showed its own off color after its return. No
+physical keypad was used, and nothing was changed on OS 3.3.0. The three- and
+six-button models, a controller restart and a deleted source Connector remain
+unverified.

@@ -1,6 +1,7 @@
 -- A layout records protocol event IDs and local button links independently.
 -- Never infer either from the number of commands or the button position.
 local buttons = require("extend.button_events")
+local lights = require("extend.keypad_lights")
 local M = {}
 
 -- The two-button model uses the outer positions of the three-button
@@ -25,6 +26,9 @@ M.profiles = {
 -- at 255 ms and held at 320 ms, so split the difference.
 local HOLD = 290
 
+-- How long a lost connection keeps the original's lights before they go back.
+local GRACE = 30000
+
 -- Event-only exports start a fresh sequence with no state to replay. Presses,
 -- releases and taps come from the original and are never derived from timing.
 function M.watch(device, layout)
@@ -33,7 +37,10 @@ function M.watch(device, layout)
       local action = count and "press_" .. count or kind
       emit("event", "Button" .. key .. "/" .. action)
     end, true)
-    return stop, function()
+    return function()
+      stop()
+      lights.release(device, GRACE)
+    end, function()
       return nil
     end
   end
@@ -42,7 +49,25 @@ end
 -- Only models proven with physical presses are shared.
 local shared = "control4_keypad_kpz-11-w.c4i"
 
--- Read only. The peer may subscribe to a listed keypad and never presses it.
+-- The peer names a button by position, and only its light. Without a value the
+-- original gets its own settings back.
+function M.indicate(device, layout)
+  return function(button, value)
+    local source = layout[button]
+    if not source then
+      return false
+    end
+    -- The driver numbers its lights as it does its links.
+    local number = source.link - 200
+    if value then
+      return lights.show(device, number, value)
+    end
+    lights.restore(device, number)
+    return true
+  end
+end
+
+-- The peer may subscribe to a listed keypad and set its lights. It never presses it.
 function M.discover(channels)
   for raw, device in pairs(C4:GetDevices({ C4iNames = shared }) or {}) do
     local id, layout = tonumber(raw), M.profiles[device.driverFileName]
@@ -53,6 +78,7 @@ function M.discover(channels)
         name = device.deviceName,
         labels = require("extend.source").describe(id, device),
         watch = M.watch(id, layout),
+        indicate = M.indicate(id, layout),
       }
     end
   end

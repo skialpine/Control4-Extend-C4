@@ -14,6 +14,14 @@ function Server.open(catalog, approved, stream, write, controls)
       if frame == "stop " .. stream .. "\n" then
         return access.command(selected, "stop")
       end
+      local owner, button, light = frame:match("^light (%S+) (%d+) (.+)\n$")
+      if owner == stream then
+        local on, off, lit = light:match("^(%x%x%x%x%x%x) (%x%x%x%x%x%x) ([01])$")
+        if on then
+          return access.indicate(selected, tonumber(button), { on = on, off = off, lit = lit == "1" })
+        end
+        return light == "original" and access.indicate(selected, tonumber(button))
+      end
       local tag, level, ms = frame:match("^set (%S+) (%d+) (%d+)\n$")
       return tag == stream and access.command(selected, tonumber(level), tonumber(ms))
     end

@@ -20,10 +20,12 @@ foundation.install({
       client:configure(target.key)
     end
     if not Child.start(client) then
+      client.showSettings(0)
       UpdateProperty("Driver Status", "Unassigned keypad. Preview only.")
     end
   end,
   destroy = function()
+    client:returnLights()
     client:disconnect()
   end,
 })

@@ -58,6 +58,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 3.8 Offer Lighting switch and Experience Button for a binary source. Keep one mapping across both choices and verify selection, review and retry at both widths.
 - [x] 3.9a Bundle the keypad preview with the Connector. Simulate two, three and six buttons, verify independent Programming and proxy actions, reject repeated frames and retain the original names offline.
 - [x] 3.9b Adopt Extend Template v0.0.3 and require each Press and Release in the keypad replay.
+- [x] 3.9c Set an original keypad's button lights from its copy's links. Rehearse colors, a competing link, unlinking, disconnection, restart and deletion on the lab controller.
 - [ ] 3.9 Verify the native keypad layout, physical button identity, independent gestures, links, LEDs and replacement before enabling discovery.
 
 ## 4. Migrate and qualify

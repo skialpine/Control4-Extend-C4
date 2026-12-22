@@ -138,7 +138,7 @@ end
 -- Only a current offer for the previously selected channel may start a stream.
 function Link.receiver(stream, companion, target, write)
   local session = companion:connect(target)
-  local requested, reading = false, false
+  local requested, reading, granted = false, false, false
   local subscription, feedback, targetLevel, readback
   local function send(_, change)
     reading = false
@@ -164,7 +164,7 @@ function Link.receiver(stream, companion, target, write)
       if offer ~= stream or key ~= target or companion.endpoint.session ~= session then
         return false
       end
-      requested = true
+      requested, granted = true, mode == "writable"
       subscription = metrics:start("subscription.confirm")
       write("subscribe " .. stream .. " " .. key .. "\n")
       return true, mode
@@ -192,6 +192,12 @@ function Link.receiver(stream, companion, target, write)
     if kind == "base" and sequence == 0 and session.sequence == nil and (level or value == "?") then
       local accepted = companion:feedback(session, sequence, level)
       metrics:finish(subscription, accepted and "ok" or "rejected")
+      -- An earlier Connector offers a keypad without control of its lights.
+      if accepted and granted and companion.showLights then
+        companion:showLights(function(button, light)
+          write("light " .. stream .. " " .. button .. " " .. light .. "\n")
+        end)
+      end
       return accepted
     end
     if kind == "readback" and reading and sequence == session.sequence and level then

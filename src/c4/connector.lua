@@ -5,6 +5,7 @@ local Peer = require("c4.peer")
 local peer
 local Receiver = require("c4.receiver")
 local Keypad = require("c4.keypad")
+local lights = require("extend.keypad_lights")
 local Catalog = require("c4.catalog")
 local inventory
 local Setup = require("c4.setup")
@@ -307,6 +308,7 @@ function EC.Forget()
   return false
 end
 local function destroy()
+  lights.stop()
   trial = nil
   Receiver.destroy()
   CancelTimer("PeerRestore")
@@ -320,6 +322,8 @@ end
 local function start()
   local span = metrics:start("connector.start")
   Receiver.start()
+  -- Give back any keypad light left over from before a restart, unless it is shown again.
+  lights.release(nil, 120000)
   settings(Receiver.paired() and Receiver.certificates or client)
   Setup.install({
     client = Receiver,
