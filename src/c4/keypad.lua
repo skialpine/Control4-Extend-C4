@@ -24,7 +24,9 @@ M.profiles = {
 function M.watch(device, layout, window, hold)
   -- The longest release-to-press gap in a recorded triple tap was 361 ms.
   window = window or (layout[1].taps and "native" or 400)
-  hold = hold or 600
+  -- A physical KPZ-11 still sent a tap after a 235 ms press. From 320 ms it
+  -- sent none and a linked dimmer ramped. The exact limit lies between them.
+  hold = hold or 280
   return function(emit)
     local stop = buttons.subscribe(device, layout, window, hold, function(key, kind, count)
       local action = count and "press_" .. count or kind
@@ -34,6 +36,26 @@ function M.watch(device, layout, window, hold)
       return nil
     end
   end
+end
+
+-- Only models proven with physical presses are shared.
+local shared = "control4_keypad_kpz-11-w.c4i"
+
+-- Read only. The peer may subscribe to a listed keypad and never presses it.
+function M.discover(channels)
+  for raw, device in pairs(C4:GetDevices({ C4iNames = shared }) or {}) do
+    local id, layout = tonumber(raw), M.profiles[device.driverFileName]
+    if id and layout and device.driverFileName == shared then
+      channels[device.driverFileName .. "/" .. id] = {
+        origin = "local",
+        kind = "keypad",
+        name = device.deviceName,
+        labels = require("extend.source").describe(id, device),
+        watch = M.watch(id, layout),
+      }
+    end
+  end
+  return channels
 end
 
 return M

@@ -1827,3 +1827,47 @@ The observer and its driver file were removed. Both button links were intact and
 no scripts were added. Director retained ten empty event entries on the keypad.
 Extend was not connected during these runs, so physical input through the
 project link and the Extend Keypad remains unverified for native taps.
+
+## Physical KPZ-11 through Extend on 2026-12-22
+
+Extend Connector shared a KPZ-11 on OS 3.3.0 with a second project on OS 3.4.3
+over an automatically paired, encrypted connection. The source was updated in
+place from version 20261216 without a Director restart. Quick Setup listed three
+keypads and 19 lights together. Only one keypad was added. The original stayed
+linked to its dimmer.
+
+The Director event logs on both controllers were compared after two sets of
+physical presses:
+
+| Run    | Original events | Extend Keypad events | Order |
+| ------ | --------------- | -------------------- | ----- |
+| First  | 33              | 33                   | Same  |
+| Second | 22              | 22                   | Same  |
+
+All ten event types crossed: press, release, single, double and triple tap on
+both buttons. Nothing was lost, repeated or added. Each event was logged 16 to
+19 ms later on the destination. The two clocks were not compared, so this shows
+steady delivery and does not measure latency.
+
+The original sends no tap event after a slightly long press. Extend matched it.
+
+| Single press duration        | Tap event |
+| ---------------------------- | --------- |
+| 147 to 235 ms, seven presses | Sent      |
+| 320 to 647 ms, six presses   | None      |
+
+Durations come from logged event times and include presses from the earlier
+observer run. A tap was sent whether or not the light changed: one press with
+the light already on sent it. The 320 and 339 ms presses dimmed the linked light
+to 93 percent instead of turning it off, which is a hold.
+
+Extend had waited 600 ms before treating a press as a hold. Its links would have
+clicked where the original ramped. The threshold is now 280 ms, between the
+longest tap and the shortest hold observed. This change is covered by simulated
+tests only. A button link on an Extend Keypad has not been tested with physical
+presses.
+
+The pairing was removed on both projects and the copied keypad was deleted. The
+original's links and Programming were unchanged. The updated Connector remains
+installed on the source. The KPZ-31 and KPZ-61, LED feedback and links after a
+Director restart remain unverified.

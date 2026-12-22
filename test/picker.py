@@ -12,6 +12,7 @@ mock = """
 const fixture = [
   {id:"ext",name:"Workshop I/O",room:"Workshop",kind:"extender",dims:false,control:false},
   {id:"module",name:"Test module",room:"Workshop",kind:"relay",dims:false,control:true},
+  {id:"pad",name:"Entry",room:"Porch",kind:"keypad",dims:false,control:false},
   {id:"b", name:"Reading lamp", room:"Office", dims:false, control:true},
   {id:"a", name:"Reading lamp", room:"Library", dims:true, control:true},
   {id:"c", name:"Pendant", room:"Dining", dims:true, destination:"Table", localRoom:"Kitchen", status:"Receiving events"},
@@ -61,6 +62,17 @@ with sync_playwright() as pl:
         assert "Physical relay outputs are disabled" in page.inner_text("#review-detail")
         assert "Workshop · Test module → Study · Test module · Relay" in page.inner_text("#preview-rows")
         snap("relay")
+        page.click("#edit")
+        page.click("#clear")
+        page.select_option("#setup-kind", "keypad")
+        assert page.locator("#choice-rows tr").count() == 1
+        page.check("#pick-pad")
+        page.select_option('#choice-rows select[data-field="room_id"]', "2")
+        snap("keypad")
+        page.click("#review")
+        assert "Porch · Entry → Study · Entry · Keypad" in page.inner_text("#preview-rows")
+        assert "Physical relay outputs" not in page.inner_text("#review-detail")
+        snap("keypad-review")
         page.click("#edit")
         page.click("#clear")
         page.select_option("#setup-kind", "")

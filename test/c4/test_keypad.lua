@@ -87,10 +87,10 @@ local function exercise(layout, target, window)
       assert(#taps == count and taps[count].COUNT == count, prefix .. count)
     end
     OnDeviceEvent(77, ids.down)
-    now = now + 600
+    now = now + 280
     ShimFireTimers(timer)
     assert(#taps == 3)
-    now = now + sample.hold - 600
+    now = now + sample.hold - 280
     OnDeviceEvent(77, ids.up)
     assert(#taps == 3 and #strokes == 14)
     for i, stroke in ipairs(strokes) do
@@ -105,6 +105,16 @@ local function exercise(layout, target, window)
     assert(#links == 14)
     for i, command in ipairs(links) do
       assert(command == link .. (i == 14 and "DO_RELEASE" or i % 2 == 1 and "DO_PUSH" or "DO_CLICK"), command)
+    end
+    taps, strokes, links = {}, {}, {}
+    -- Physical presses of 235 ms clicked and 320 ms ramped a linked dimmer.
+    for duration, result in pairs({ [235] = "DO_CLICK", [320] = "DO_RELEASE" }) do
+      OnDeviceEvent(77, ids.down)
+      now = now + duration
+      OnDeviceEvent(77, ids.up)
+      assert(links[#links] == link .. result, duration .. links[#links])
+      now = now + 400
+      ShimFireTimers(timer)
     end
     taps, strokes, links = {}, {}, {}
   end
@@ -136,3 +146,37 @@ for model, links in pairs({ [11] = { 200, 202 }, [31] = { 200, 201, 202 }, [61] 
   exercise(layout, target)
   exercise(layout, target, 400)
 end
+
+-- Only the proven model is listed, without any way to press it.
+local query
+function C4:GetDevices(p)
+  query = p.C4iNames
+  return {
+    ["70"] = { driverFileName = "control4_keypad_kpz-11-w.c4i", deviceName = "Entry", roomName = "Hall" },
+    ["71"] = { driverFileName = "control4_keypad_kpz-61-w.c4i", deviceName = "Other", roomName = "Hall" },
+  }
+end
+C4.GetRoomID = nil
+local channels = keypad.discover({ existing = true })
+local entry = channels["control4_keypad_kpz-11-w.c4i/70"]
+local listed = 0
+for _ in pairs(channels) do
+  listed = listed + 1
+end
+assert(listed == 2 and channels.existing and query == "control4_keypad_kpz-11-w.c4i")
+local Peer = require("c4.peer")
+assert(Peer.keypads({ protocol = Peer.protocol }))
+assert(not Peer.keypads(nil) and not Peer.keypads({}) and not Peer.keypads({ protocol = 1 }))
+assert(entry.kind == "keypad" and entry.origin == "local" and not entry.command and not entry.dims)
+assert(entry.labels.room == "Hall" and entry.labels.device == "Entry")
+local seen = {}
+local stop, read = entry.watch(function(_, name)
+  seen[#seen + 1] = name
+end)
+assert(read() == nil)
+OnDeviceEvent(70, 5)
+OnDeviceEvent(70, 6)
+OnDeviceEvent(70, 5201)
+stop()
+OnDeviceEvent(70, 5202)
+assert(table.concat(seen, ",") == "Button2/down,Button2/up,Button2/press_1", table.concat(seen, ","))

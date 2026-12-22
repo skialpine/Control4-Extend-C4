@@ -22,7 +22,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Added
 
-- Added a keypad preview to the Connector package, with discovery disabled
+- Added a keypad preview to the Connector package. Quick Setup lists two-button
+  KPZ-11 keypads once both Connectors are updated. Other models stay unlisted
   pending hardware checks.
 - Added native tap events for three- and six-button keypads to the preview.
 - Changed the keypad preview to use only the native keypad events, matching the
@@ -32,6 +33,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   Programming.
 - Fixed the keypad preview's connection to the native keypad proxy, which left
   it without buttons.
+- Changed the keypad preview to treat a press as a hold after 280 ms, close to
+  the original KPZ-11, so a linked dimmer ramps when the original would.
 - Added a backup preview for device replacements and conflicting assignments.
 - Added the paired project, encryption status and connected client count to
   Quick Setup.

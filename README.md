@@ -1,10 +1,9 @@
 # Extend Connector
 
 Install Extend Connector in both projects. The destination Connector includes
-Extend Light, Extend Switch, Extend Relay and Extend Contact/Relay Extender. It
-also contains an Extend Keypad preview. Keypads are not yet available in Quick
-Setup. Update the Connector to update older installed copies in place. Keep the
-original devices, bindings and Programming in place.
+Extend Light, Extend Switch, Extend Relay, Extend Contact/Relay Extender and
+Extend Keypad. Update the Connector to update older installed copies in place.
+Keep the original devices, bindings and Programming in place.
 
 1. In the destination project open Quick Setup. Choose **Use lights from another
    project**, enter the original controller address and choose **Start
@@ -102,6 +101,14 @@ consumers for Programming. This preview has no physical outputs.
 Under Advanced, Latency Diagnostics records local work when enabled. Use Actions
 to print a summary to Lua or reset the samples. Turn diagnostics off after
 measuring.
+
+## Keypad preview
+
+Two-button KPZ-11 keypads appear under **Keypads** in Quick Setup when both
+projects run a Connector that supports them. The other keypad models are not
+listed yet. The copy receives each press, release and tap. It cannot press the
+original or change its colors. Leave the original keypad, its links and its
+Programming in place.
 
 ## Check the connection
 

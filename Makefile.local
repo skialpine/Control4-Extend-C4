@@ -16,5 +16,5 @@ verify-keypad:
 
 verify-connector:
 	@cd test && LUA_PATH='./?.lua;../vendor/?.lua;;' luajit \
-		-e 'require("c4_shim"); dofile("../dist/oss/source/connector.lua"); assert(package.preload["c4.setup"])' \
+		-e 'require("c4_shim"); dofile("../dist/oss/source/connector.lua"); assert(package.preload["c4.setup"] and package.preload["c4.keypad"])' \
 		c4/test_setup.lua

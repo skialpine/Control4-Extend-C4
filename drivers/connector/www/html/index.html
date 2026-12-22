@@ -87,7 +87,7 @@
   "use strict";
   let busy = false, host, catalog, action, check, paired;
   const label = (...parts) => parts.filter(Boolean).join(" · ");
-  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay", extender:"Contact/Relay Extender" })[family];
+  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay", extender:"Contact/Relay Extender", keypad:"Keypad" })[family];
   const picker = createDevicePicker({
     async repair(request) {
       const answer = await ask(host,"EXTEND_PROJECT",{...request,action:"repair"});
@@ -180,16 +180,19 @@
         recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" ? ["switch","experience"] : [family],
         originFamily:family === "extender" ? "relay" : family,
         description:family === "extender" ? "4 relay outputs · 4 contact inputs · Read only" :
-          family === "relay" ? "2 relay outputs · 1 magnetic contact" : light.control ? "" : "Read only",
+          family === "relay" ? "2 relay outputs · 1 magnetic contact" : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
         existing:!!light.destination, locked:!!light.destination, status:light.status,
         mapping:light.destination && label(light.localRoom, light.destination)
       };
     }
-    const hasRelay = lights.some(item => item.kind === "relay" || item.kind === "extender");
     const type = el("setup-kind");
     type.options[0].text = "All devices";
-    if (hasRelay && type.options.length === 3) type.add(new Option("Relays","relay"));
-    if (!hasRelay && type.options.length > 3) type.remove(3);
+    for (const [value, name] of [["relay","Relays"],["keypad","Keypads"]]) {
+      const option = Array.from(type.options).find(item => item.value === value);
+      const present = Object.values(seen).some(row => row.originFamily === value);
+      if (present && !option) type.add(new Option(name, value));
+      if (!present && option) option.remove();
+    }
     picker.remove(new Set(lights.filter(light => light.destination).map(light => light.id)));
     catalog = { ready:true, missing:data.missing, revision:data.revision, scope:"lighting", rooms:data.rooms, seen };
     picker.setRooms(data);

@@ -1,7 +1,8 @@
 # Extend Keypad
 
-This preview is bundled for testing. Quick Setup does not offer keypads yet.
-Leave the original keypad, its links and its Programming in place.
+Add this preview from Quick Setup in Extend Connector. Quick Setup lists
+two-button KPZ-11 keypads. Other models are not offered yet. Leave the original
+keypad, its links and its Programming in place.
 
 **Source Room** and **Source Device** identify the original. The last known
 names remain visible if the connection drops. Check **Driver Status** and the

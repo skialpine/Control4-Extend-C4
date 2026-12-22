@@ -67,11 +67,11 @@ function C4:SendToDevice(id, command, p)
   end
   if command == "ExtendAttach" then
     currentKey = p.KEY
-    assert((p.KEY == "b" or p.KEY == "d" or p.KIND == "extender") and p.DIMS == "no")
+    assert((p.KEY == "b" or p.KEY == "d" or p.KIND == "extender" or p.KIND == "keypad") and p.DIMS == "no")
     send("open " .. p.TAG .. " " .. p.KEY .. "\n")
   elseif command == "ExtendFrame" then
     frames[#frames + 1] = p.DATA
-    if p.DATA:match("^writable ") then
+    if p.DATA:match("^writable ") or p.DATA:match("^available ") then
       send("subscribe " .. p.TAG .. " " .. currentKey .. "\n")
     end
   else
@@ -318,5 +318,51 @@ assert(#frames == 2 and frames[2]:match("^base %S+ 200 0 0"))
 OnDeviceEvent(81, 2)
 OnDeviceEvent(91, 1)
 assert(#frames == 3 and frames[3]:match("^live %S+ 200 1 0"))
+Imports.close()
+server.close()
+
+-- A listed keypad delivers its events and accepts nothing but a subscription.
+local pad = "control4_keypad_kpz-11-w.c4i/70"
+devices[6] = { driverFileName = Catalog.packageFor("keypad"), deviceName = "Entry", roomName = "Study" }
+require("lib.persist"):set("ImportedLights/abcd", { [pad] = 6 })
+local press
+channels = {
+  [pad] = {
+    origin = "local",
+    kind = "keypad",
+    name = "Entry",
+    labels = { room = "Hall", device = "Entry" },
+    watch = function(fn)
+      press = fn
+      return function()
+        press = nil
+      end, function()
+        return nil
+      end
+    end,
+  },
+}
+frames = {}
+open()
+assert(frames[1]:match("^available %S+ " .. pad:gsub("%p", "%%%0") .. "\n$"))
+assert(frames[2]:match("^base %S+ 0 %?\n$") and frames[3]:match("^source "))
+press("event", "Button2/press_3")
+assert(#frames == 4 and frames[4]:match("^event %S+ 1 Button2/press_3\n$"))
+local tag = frames[4]:match("^event (%S+)")
+local relayed = 0
+local receive = server.receive
+server.receive = function(frame)
+  relayed = relayed + 1
+  return receive(frame)
+end
+for _, frame in ipairs({ "set " .. tag .. " 100 0\n", "stop " .. tag .. "\n", "read " .. tag .. "\n" }) do
+  EC.ExtendWrite({ KEY = pad, TAG = tag, DEVICE = 6, DATA = frame })
+end
+assert(relayed == 0)
+local listed = request({ showAll = true })
+assert(listed.lights[1].kind == "keypad" and listed.lights[1].destination == "Entry" and not listed.lights[1].control)
+channels = {}
+local gone = request({ refresh = true })
+assert(not press and gone.missing[1].family == "keypad" and gone.missing[1].device == 6)
 Imports.close()
 server.close()
