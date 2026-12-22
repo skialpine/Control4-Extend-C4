@@ -1912,8 +1912,20 @@ the original's light at 66 percent and the virtual dimmer at 73 percent. The two
 dimmers have their own ramp rates.
 
 The threshold is now 290 ms, between the 255 ms click and the 320 ms hold. The
-original's exact limit in that range is unknown. The new value has simulated
-tests only and has not been tested with physical presses.
+original's exact limit in that range is unknown.
+
+The owner then pressed the same keypad 35 times in two rounds with the 290 ms
+threshold installed on both controllers. All 98 events crossed in the same
+order, and every link message matched the original.
+
+| Press duration | Presses | Original's tap event | Link message |
+| -------------- | ------: | -------------------- | ------------ |
+| 101 to 241 ms  |      28 | Sent                 | Click        |
+| 351 to 1248 ms |       7 | None                 | Release      |
+
+No press lasted between 241 and 351 ms, so these rounds do not separate the old
+threshold from the new one. The earlier 255 ms press remains the only physical
+evidence between 250 and 290 ms.
 
 ### Button links after a controller restart
 
