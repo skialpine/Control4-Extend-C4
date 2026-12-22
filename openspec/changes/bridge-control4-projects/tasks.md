@@ -29,7 +29,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 2.1a Build the standalone development snapshot with separate answers and verify the four embedded child packages against their standalone builds. The tagged extension pin remains part of 2.1.
 - [x] 2.1b Simulate all eleven light events through the source and destination, check replay rejection and run the light conformance suite. Native Programming verification remains part of 2.5.
 - [ ] 2.2 Verify simultaneous source and destination roles and rejection of unauthorized access and re-export in both directions.
-- [ ] 2.3 Restart each project independently with active mappings. Verify fresh feedback and no stale actions after a local change during the outage.
+- [x] 2.3 Restart each project independently with active mappings. Verify fresh feedback and no stale actions after a local change during the outage.
 - [x] 2.4 Connect a dimmer, a binary switch and a keypad. Verify native controls, ramps, stop, scenes and local operation during loss.
 - [ ] 2.5 Publish classified physical events through the shared contract. Verify the full paddle and keypad matrix, configurable timing, no single before double, no false taps and no replay.
 - [ ] 2.6 Verify supported LED feedback and linked button actions independently of local load changes.
