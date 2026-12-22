@@ -1956,16 +1956,18 @@ Checked on OS 3.4.3 with a two-button KPZ-11 that has no hardware. Composer
 sends each setting to the keypad itself, and a driver can do the same without a
 link:
 
-| Setting            | Command or variable                            |
+| Setting            | Command                                        |
 | ------------------ | ---------------------------------------------- |
 | On and Off Color   | `SET_LED_ON`, `SET_LED_OFF` {COLOR, BUTTON_ID} |
 | Follow Bound Color | `SET_FOLLOW_BOUND_COLOR` {FOLLOW, BUTTON_ID}   |
-| On or off          | Variable 1000 plus the button number (0 and 2) |
 
-A new color shows only when the light next changes. The keypad's saved item
-state is the only place a driver can read these settings. A read took 0.15
-seconds on OS 3.3.0. The variable can disagree with the light: one installed
-keypad reported off while it showed its on color.
+Only the button's own link switches the light on or off. Writing the variable
+1000 plus the button number changes the state and color the driver reports, but
+sends the keypad nothing. The Zigbee log of a physical keypad showed this. The
+keypad's reported color is therefore no evidence of what its light shows.
+
+The keypad's saved item state is the only place a driver can read these
+settings. A read took 0.15 seconds on OS 3.3.0.
 
 ### Linked lights did not switch a keypad's button
 
@@ -1983,7 +1985,9 @@ The library now sends the state as a COMMAND.
 
 Two Connectors on the lab controller shared the KPZ-11 with an Extend Keypad
 over an encrypted connection. The copy's buttons linked to a virtual dimmer. The
-original stayed linked to a separate test source.
+original stayed linked to a separate test source. These results are the colors
+the keypad's driver reported, from the version that wrote the variable. They
+verify when Extend takes and returns a light, not what a light showed.
 
 | Step                                        | Original's button light              |
 | ------------------------------------------- | ------------------------------------ |
@@ -2004,27 +2008,38 @@ A button that had never been lit showed its own off color after its return.
 
 An installed two-button KPZ-11 on OS 3.3.0 was shared with the lab controller on
 OS 3.4.3. Both buttons of its copy linked to the virtual dimmer. The original
-stayed wired to its own dimmer. The owner watched the keypad and confirmed each
-step, and its saved state agreed.
+stayed wired to its own dimmer.
 
-| Step                      | Both buttons                      |
-| ------------------------- | --------------------------------- |
-| Linked, dimmer off        | Dark                              |
-| Dimmer on, then off       | Blue, then dark                   |
-| Chosen colors, dimmer off | Dim purple                        |
-| Dimmer on                 | Orange                            |
-| Links removed             | Each button's own light as before |
+The first version set both colors, then wrote the variable. The driver reported
+every color correctly, and an earlier edition of this record called that run
+confirmed. A repeat with red and green showed that the buttons stayed on the off
+color. The log had no on or off message to the keypad when the virtual dimmer
+switched. Only the original's own dimmer sent them.
 
-The keypad's colors, Follow Bound Color settings and connections matched those
-recorded before the test. Nobody pressed the keypad or changed its own light
-during the run.
+Extend now sends the color to show as both On Color and Off Color. The owner
+repeated the test:
+
+| Step                                        | Both buttons, as seen     |
+| ------------------------------------------- | ------------------------- |
+| Linked, dimmer on                           | Green                     |
+| Dimmer off, on, off and on                  | Red, green, red and green |
+| Top pressed, own dimmer on, virtual one off | Red                       |
+| Bottom pressed, own dimmer off, virtual on  | Green                     |
+| Links removed                               | Own lights as before      |
+
+The log had both colors for each button after every change, within about a
+second of the press. The original's own dimmer still sent its on and off
+messages, which no longer changed what the buttons showed. The keypad's settings
+and connections matched those recorded before the test. Its driver kept
+reporting the last borrowed color as current after the return.
 
 ### Button lights through a controller restart
 
 Both Connectors, the KPZ-11 without hardware, its copy and the virtual dimmer
 ran on the lab controller. One button used chosen colors and the other followed
 the dimmer. The dimmer was on when the controller restarted. The virtual dimmer
-starts off.
+starts off. This run used the version that wrote the variable, so the lights are
+those the driver reported.
 
 | Step                            | Result                                       |
 | ------------------------------- | -------------------------------------------- |
@@ -2034,6 +2049,5 @@ starts off.
 | Links removed                   | Original settings returned                   |
 | Linked again, source deleted    | Original settings returned                   |
 
-Controller access was lost for about 90 seconds. Presses on a physical keypad
-while its lights are borrowed, and the three- and six-button models, remain
-unverified.
+Controller access was lost for about 90 seconds. A restart with a physical
+keypad and the three- and six-button models remain unverified.

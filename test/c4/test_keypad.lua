@@ -193,9 +193,6 @@ local changes = {}
 function C4:SendToDevice(id, command, p)
   changes[#changes + 1] = id .. "/" .. p.BUTTON_ID .. command:gsub("^SET", "") .. "=" .. (p.COLOR or p.FOLLOW)
 end
-function C4:SetDeviceVariable(_, variable, value)
-  changes[#changes + 1] = variable .. "=" .. value
-end
 function C4:AddDynamicBinding() end
 function C4:SendToProxy() end
 function C4:GetBoundProviderDevice()
@@ -233,18 +230,18 @@ OBC[202](202, "BUTTON_LINK", true)
 RFP[202](202, "BUTTON_COLORS", { ON_COLOR = "ff0000", OFF_COLOR = "110000" })
 expect("")
 RFP[202](202, "MATCH_LED_STATE", { STATE = true })
-expect("70/2_FOLLOW_BOUND_COLOR=False, 70/2_LED_ON=ff0000, 70/2_LED_OFF=110000, 1002=0, 1002=1")
+expect("70/2_FOLLOW_BOUND_COLOR=False, 70/2_LED_ON=ff0000, 70/2_LED_OFF=ff0000")
 RFP[202](202, "MATCH_LED_STATE", { STATE = false })
-expect("1002=0")
+expect("70/2_LED_ON=110000, 70/2_LED_OFF=110000")
 
 -- The installer picks a color in place of the light's.
 Properties["Button 2 Follow Bound Color"] = "No"
 OPC.Button_2_Follow_Bound_Color("No")
-expect("70/2_LED_ON=00ff00, 70/2_LED_OFF=000000, 1002=1, 1002=0")
+expect("70/2_LED_ON=000000, 70/2_LED_OFF=000000")
 Properties["Button 2 Follow Bound Color"] = "Yes"
 
 -- Removing the link, or the copy, gives the button its own light back.
-local original = "70/2_LED_ON=000058, 70/2_LED_OFF=000000, 1002=0, 1002=1, 70/2_FOLLOW_BOUND_COLOR=True"
+local original = "70/2_LED_ON=000058, 70/2_LED_OFF=000000, 70/2_FOLLOW_BOUND_COLOR=True"
 OBC[202](202, "BUTTON_LINK", false)
 expect(original)
 OBC[202](202, "BUTTON_LINK", true)

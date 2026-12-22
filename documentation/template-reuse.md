@@ -82,3 +82,9 @@ version once a release includes it.
 `extend.keypad_lights` now keeps a separate wait for each release. Before, a
 connection lost within two minutes of a Connector start could return a button
 light early.
+
+## Extend Template v0.0.8
+
+`extend.keypad_lights` now shows a color by setting both On Color and Off Color.
+Before, it switched the light through a variable that the keypad's driver does
+not pass on, so a physical keypad kept showing the off color.
