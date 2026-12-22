@@ -56,7 +56,7 @@ Select a keypad layout by the original driver file. Match its declared button co
 
 Use the shared template's button-programming and endpoint-state contracts. First prove a dimmer, binary switch and keypad end to end. Then qualify scene membership, button links, supported LEDs and independent WCS10-R channels. A relay report describes the output only. Do not infer attached equipment state. Test with an isolated load.
 
-Borrow an original's button light only while its copy is linked to a device that reports a state. Save the original's settings before the first change and keep them until they are returned. The source sends the keypad the same commands Composer does, so its wiring stays in place. Hold the light against the original's own links while borrowed. Offer the lights as the existing writable grant so an earlier Connector is never asked. Keep both sides of this in the shared template.
+Borrow an original's button light only while its copy is linked to a device that reports a state. Save the original's settings before the first change and keep them until they are returned. The source sends the keypad the same commands Composer does, so its wiring stays in place. Set both of its colors to the one to show, since only the original's own link can switch the light and the driver's reported color does not prove what it shows. Offer the lights as the existing writable grant so an earlier Connector is never asked. Keep both sides of this in the shared template.
 
 ### Preserve installations
 
