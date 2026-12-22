@@ -33,6 +33,19 @@ function Client:accepts(key)
   return layout and (not self.layout or self.layout == layout)
 end
 
+-- Links keep the original driver's IDs and names, so wiring carries over.
+-- Call this from OnDriverInit with the saved source. Director drops the
+-- connection of a link that does not exist by OnDriverLateInit.
+function Client:addLinks(key)
+  if self.linked or not self:accepts(key) then
+    return
+  end
+  self.linked = true
+  for button, source in ipairs(profiles[key:match("^[^/]+")]) do
+    C4:AddDynamicBinding(source.link, "CONTROL", false, "Button " .. button .. " Link", "BUTTON_LINK", false, false)
+  end
+end
+
 function Client:configure(key)
   if not self:accepts(key) then
     return false
@@ -43,9 +56,9 @@ function Client:configure(key)
   self.layout = profiles[key:match("^[^/]+")]
   -- Native keypad buttons occupy contiguous slots, starting at zero.
   -- Source event and link IDs are deliberately independent of those slots.
-  -- Links keep the original driver's IDs and names, so wiring carries over.
+  self:addLinks(key)
   local slots = 6 / #self.layout
-  for button, source in ipairs(self.layout) do
+  for button in ipairs(self.layout) do
     local id = (button - 1) * slots
     local name = "Button " .. button
     C4:SendToProxy(5001, "NEW_KEYPAD_BUTTON", {
@@ -58,9 +71,6 @@ function Client:configure(key)
       OFF_COLOR = "000000",
       LOCK_COLORS = true,
     }, "NOTIFY")
-    -- The proxy leaves button links to the driver. Adding a link again after a
-    -- restart keeps its connection.
-    C4:AddDynamicBinding(source.link, "CONTROL", false, name .. " Link", "BUTTON_LINK", false, false)
     for gesture, action in pairs(native) do
       self.actions["Button" .. button .. "/" .. gesture] = {
         command = action[1],

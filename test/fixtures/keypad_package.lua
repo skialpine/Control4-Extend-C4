@@ -63,3 +63,17 @@ end
 assert(n == 0, n)
 print(count, n, Properties["Driver Status"])
 OnDriverDestroyed()
+
+-- After a restart, links must exist before OnDriverLateInit. Director has
+-- dropped their saved connections by then.
+local links = {}
+function C4:AddDynamicBinding(id)
+  links[#links + 1] = id
+end
+dofile(arg[1])
+OnDriverInit()
+local early = table.concat(links, ",")
+assert(early == ({ [2] = "200,202", [3] = "200,201,202", [6] = "200,201,202,203,204,205" })[count], early)
+OnDriverLateInit()
+assert(#links == count, "each link is added once")
+OnDriverDestroyed()

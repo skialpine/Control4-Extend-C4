@@ -1914,3 +1914,20 @@ dimmers have their own ramp rates.
 The threshold is now 290 ms, between the 255 ms click and the 320 ms hold. The
 original's exact limit in that range is unknown. The new value has simulated
 tests only and has not been tested with physical presses.
+
+### Button links after a controller restart
+
+A paired Extend Keypad with both buttons linked to the virtual dimmer was tested
+through two full restarts of the lab controller, one per version. Pairing and
+keypad events recovered without help both times.
+
+| Version | Links after the restart | Replayed presses |
+| ------- | ----------------------- | ---------------- |
+| Before  | Present but unconnected | Not run          |
+| Fixed   | Both still connected    | 11 of 11 correct |
+
+The keypad had added its links in OnDriverLateInit. Director had dropped their
+saved connections by then. It now adds them in OnDriverInit from the saved
+source. The package check covers this order. Connections lost with an earlier
+version must be made again. Other drivers declare their connections in
+`driver.xml`. LED feedback and the larger keypads remain unverified.
