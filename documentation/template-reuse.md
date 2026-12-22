@@ -71,8 +71,14 @@ linked device wants a button to show. `extend.keypad_lights` shows it on the
 original keypad and returns the keypad's own settings. The frames between the
 projects, the 30 second wait and the driver's Properties stay in `src/c4`.
 
-One Finite Labs file differs from v0.10.25. `src/lib/light/proxy.lua` and its
-test double carry the fix proposed in
+Three Finite Labs files differ from v0.10.25. `src/lib/light/proxy.lua`,
+`test/light_proxy_fake.lua` and `test/light_conformance.lua` carry the fix in
 [control4-driver-template#375](https://github.com/finitelabs/control4-driver-template/pull/375),
 which makes a linked keypad button follow a light on and off. Take the upstream
 version once a release includes it.
+
+## Extend Template v0.0.7
+
+`extend.keypad_lights` now keeps a separate wait for each release. Before, a
+connection lost within two minutes of a Connector start could return a button
+light early.
