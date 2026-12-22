@@ -8,6 +8,12 @@ local function saved()
 end
 require("extend.source").register(saved)
 foundation.install({
+  init = function()
+    local target = saved()
+    if target then
+      client:addLinks(target.key)
+    end
+  end,
   start = function()
     local target = saved()
     if target then

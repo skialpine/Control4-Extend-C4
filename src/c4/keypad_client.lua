@@ -1,6 +1,6 @@
--- One fixed layout per destination. The proxy owns the native button links.
+-- One fixed layout per destination.
 local Endpoint = require("extend.endpoint")
-local Publisher = require("extend.publisher")
+local Links = require("extend.button_links")
 local profiles = require("c4.keypad").profiles
 local Client = {
   kind = "keypad",
@@ -9,26 +9,42 @@ local Client = {
 }
 Client.__index = Client
 
--- Press and Release are independent Programming events. Only classified
--- gestures drive the link, so a double tap cannot also operate it twice.
-local gestures = {
-  { "down", "Press" },
-  { "up", "Release" },
-  { "press_1", "Single Tap", 2 },
-  { "press_2", "Double Tap", 3 },
-  { "press_3", "Triple Tap", 4 },
-  { "hold_start", "Hold", 1 },
-  { "release", "Release after hold", 0 },
+-- The proxy supplies the same Programming events as the original keypad, so
+-- this driver declares none. A hold has no native event and only ends a link.
+-- The proxy fires tap events from CLICK_COUNT. It ignores the click values
+-- that KEYPAD_BUTTON_ACTION also documents.
+local native = {
+  down = { "KEYPAD_BUTTON_ACTION", "ACTION", 1 },
+  up = { "KEYPAD_BUTTON_ACTION", "ACTION", 0 },
+  press_1 = { "CLICK_COUNT", "COUNT", 1 },
+  press_2 = { "CLICK_COUNT", "COUNT", 2 },
+  press_3 = { "CLICK_COUNT", "COUNT", 3 },
 }
 
+local function layoutFor(key)
+  return profiles[key:match("^[^/]+")]
+end
+
 function Client.new()
-  local endpoint = Endpoint.new()
-  return setmetatable({ endpoint = endpoint, publisher = Publisher.new(endpoint, "Keypad"), actions = {} }, Client)
+  local endpoint, publisher = Endpoint.new(), {}
+  function publisher:publish(session, sequence)
+    return endpoint:acceptOccurrence(session, sequence)
+  end
+  return setmetatable({ endpoint = endpoint, publisher = publisher, actions = {}, links = Links.new() }, Client)
 end
 
 function Client:accepts(key)
-  local layout = profiles[key:match("^[^/]+")]
+  local layout = layoutFor(key)
   return layout and (not self.layout or self.layout == layout)
+end
+
+-- Links keep the original driver's IDs and names, so wiring carries over.
+function Client:addLinks(key)
+  if self:accepts(key) then
+    for button, source in ipairs(layoutFor(key)) do
+      self.links:add(source.link, "Button " .. button .. " Link")
+    end
+  end
 end
 
 function Client:configure(key)
@@ -38,9 +54,10 @@ function Client:configure(key)
   if self.layout then
     return true
   end
-  self.layout = profiles[key:match("^[^/]+")]
+  self.layout = layoutFor(key)
   -- Native keypad buttons occupy contiguous slots, starting at zero.
   -- Source event and link IDs are deliberately independent of those slots.
+  self:addLinks(key)
   local slots = 6 / #self.layout
   for button in ipairs(self.layout) do
     local id = (button - 1) * slots
@@ -55,12 +72,11 @@ function Client:configure(key)
       OFF_COLOR = "000000",
       LOCK_COLORS = true,
     }, "NOTIFY")
-    for _, gesture in ipairs(gestures) do
-      local event = "Button" .. button .. "/" .. gesture[1]
-      self.publisher:declare(event, name .. " " .. gesture[2])
-      if gesture[3] then
-        self.actions[event] = { BUTTON_ID = id, ACTION = gesture[3] }
-      end
+    for gesture, action in pairs(native) do
+      self.actions["Button" .. button .. "/" .. gesture] = {
+        command = action[1],
+        args = { BUTTON_ID = id, [action[2]] = action[3] },
+      }
     end
   end
   return true
@@ -69,12 +85,22 @@ end
 function Client:buttonAction(event)
   local action = self.actions[event]
   if action then
-    C4:SendToProxy(5001, "KEYPAD_BUTTON_ACTION", action, "NOTIFY")
+    C4:SendToProxy(5001, action.command, action.args, "NOTIFY")
+  end
+  self:link(event)
+end
+
+function Client:link(event)
+  local button, gesture = event:match("^Button(%d)/([%w_]+)$")
+  local source = button and self.layout[tonumber(button)]
+  if source then
+    self.links:event(source.link, gesture)
   end
 end
 
 function Client:connect(key)
   assert(self:configure(key))
+  self.links:release()
   return self.endpoint:select(key)
 end
 
@@ -84,6 +110,7 @@ function Client:feedback(session, sequence, value)
 end
 
 function Client:disconnect()
+  self.links:release()
   self.endpoint:disconnect()
 end
 

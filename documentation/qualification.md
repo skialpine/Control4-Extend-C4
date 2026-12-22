@@ -1328,8 +1328,8 @@ definition omits the six tap choices.
 
 The adapter uses native taps for this model. With both edges and simulated tap
 callbacks, the event link delivered each tap once. Edges still support hold and
-release. The physical observer subscribed only to press and release, so physical
-delivery of the six native tap events still needs verification.
+release. Physical delivery of all six was later
+[confirmed on a linked keypad](#physical-kpz-11-taps-on-2026-12-22).
 
 A physical KPZ-11 with both existing links in place reported top press and
 release as 1 and 2 in the same clock tick. Bottom press and release arrived as 5
@@ -1710,3 +1710,228 @@ The preview uses a six-slot layout and requests equal button heights. The
 simulation verifies outgoing notifications only. Native layout, link behavior,
 physical LED feedback and additional tap IDs still require observation.
 Discovery remains disabled.
+
+## Native keypad tap IDs on 2026-12-21
+
+Unbound KPZ-31 and KPZ-61 examples on OS 3.4.3 supplied saved Programming IDs.
+Comments saved in the native editor were read back from each keypad with their
+event IDs. No script ran and no button was pressed.
+
+| Button | Press | Release | Single Tap | Double Tap | Triple Tap |
+| ------ | ----: | ------: | ---------: | ---------: | ---------: |
+| 1      |     1 |       2 |       5001 |       5002 |       5003 |
+| 2      |     3 |       4 |       5101 |       5102 |       5103 |
+| 3      |     5 |       6 |       5201 |       5202 |       5203 |
+| 4      |     7 |       8 |       5301 |       5302 |       5303 |
+| 5      |     9 |      10 |       5401 |       5402 |       5403 |
+| 6      |    11 |      12 |       5501 |       5502 |       5503 |
+
+The KPZ-31 uses the first three rows and the KPZ-61 uses all six. Every press
+and triple tap was saved in the editor on both models, as were release, single
+and double tap on the first KPZ-31 button.
+
+The other events were derived from that sequence. Labelled comments were written
+to the derived IDs through the automation interface. The installer then
+confirmed in the native editor that every comment on both keypads appeared under
+the matching button and event. No tap was unavailable.
+
+Button links 200 through 202 on the KPZ-31 and 200 through 205 on the KPZ-61
+match the same positions. The KPZ-31 also declares events 7 through 12. They
+have no name or button link and are excluded.
+
+IDs follow the physical position. Event 5203 is the second button on a KPZ-11
+and the third on a KPZ-31. All three models now use native taps in the preview.
+Simulated input delivered each tap once on every position, with native taps and
+with the timing fallback. Physical delivery is confirmed on the KPZ-11 only and
+discovery stays disabled.
+
+### Extend Keypad on the lab controller
+
+A lab-only fixture assigned sample KPZ-31 and KPZ-61 sources to two Extend
+Keypads on OS 3.4.3.
+
+The preview had declared its keypad connection with class `KEYPAD_PROXY`. The
+native proxy uses `KEYPAD`, so Director left them unbound and the proxy had no
+buttons. With the class corrected, newly added devices bound automatically and
+showed three two-slot and six one-slot buttons. Updating the driver did not bind
+devices added before the correction.
+
+The first version also declared seven events per button. Composer then showed a
+separate list of 42 events under the native keypad panel, where the tap choices
+were disabled. The driver now declares click and multiple click support and no
+events of its own, so the native panel is the only source. Hold and release
+after hold were removed because the original keypads do not offer them.
+
+The installer confirmed in Composer that the native tap choices are enabled and
+the separate list is gone.
+
+The native proxy numbers Programming events by slot, unlike the original
+drivers: 5000 + 100 x slot, plus 0 for Release, 1 for Press, 2 for Single Tap, 3
+for Double Tap and 4 for Triple Tap. The six-button keypad uses slots 0 through
+5 and the three-button keypad uses 0, 2 and 4. Comments that the installer saved
+under button 4 Double Tap (5303) and button 2 Single Tap (5202) confirmed two of
+these. Programming saved under the derived IDs for button 4 Press and Release
+also ran. The remaining IDs follow the formula.
+
+Temporary counters under four events observed the resulting Programming. Press
+and Release each ran once from KEYPAD_BUTTON_ACTION. Taps sent the same way ran
+nothing. After the driver changed to CLICK_COUNT, the double tap on the
+six-button keypad and the single tap on the three-button keypad each ran once.
+Five other taps, on the same buttons and on neighboring ones, ran neither. Input
+was simulated, so physical delivery remains unverified.
+
+The counters and both original keypad examples were removed afterward.
+
+The native proxy does not create button links, so the driver now adds one per
+button. Names and IDs match the original definition, which three installed
+KPZ-11 keypads on OS 3.3.0 confirmed: Button 1 Link (200) and Button 2 Link
+(202), both `BUTTON_LINK` inputs. The larger models use 200 through 202 and 200
+through 205. The driver sends a push on press, then a click, or a release once
+the hold threshold passes. Losing the source during a press sends the release.
+
+A temporary link joined button 4 to the toggle input of a virtual dimmer. A
+short press toggled it once. A hold started its ramp and the release did not
+toggle it. The link stayed connected and worked after a driver reload. The
+virtual dimmer changes level at once, so stopping a ramp partway was not
+observed. Physical input, a Director restart and LED feedback remain unverified.
+The test devices and drivers were removed.
+
+## Physical KPZ-11 taps on 2026-12-22
+
+A listen-only observer subscribed to all ten events of a KPZ-11 on OS 3.3.0
+while both buttons stayed linked to a dimmer. A lab rehearsal first delivered
+all ten simulated events once each, in order.
+
+| Gesture | Button 1                | Button 2                |
+| ------- | ----------------------- | ----------------------- |
+| Single  | One press pair, 5001    | One press pair, 5201    |
+| Double  | Two press pairs, 5002   | Two press pairs, 5202   |
+| Triple  | Three press pairs, 5003 | Three press pairs, 5203 |
+| Hold    | One press pair, no tap  | One press pair, no tap  |
+
+Every press was followed by its release. Each completed gesture produced exactly
+one tap event, after the last release. The delay from that release was 1135 to
+1142 ms across seven taps.
+
+The button 1 double and triple taps needed a second run. In the first, the
+pauses between gestures were 1117 and 1016 ms. The keypad treated the double,
+the triple and the following hold as one sequence and sent no tap event. The
+second run left longer pauses after both gestures. Holds lasted 1.8 to 2.6
+seconds and the original keypad sent no separate hold event. These are observer
+callback times, not physical press durations.
+
+An earlier run recorded no keypad events because the dimmer was pressed instead.
+The keypad LED variables still followed the light in that run.
+
+The observer and its driver file were removed. Both button links were intact and
+no scripts were added. Director retained ten empty event entries on the keypad.
+Extend was not connected during these runs, so physical input through the
+project link and the Extend Keypad remains unverified for native taps.
+
+## Physical KPZ-11 through Extend on 2026-12-22
+
+Extend Connector shared a KPZ-11 on OS 3.3.0 with a second project on OS 3.4.3
+over an automatically paired, encrypted connection. The source was updated in
+place from version 20261216 without a Director restart. Quick Setup listed three
+keypads and 19 lights together. Only one keypad was added. The original stayed
+linked to its dimmer.
+
+The Director event logs on both controllers were compared after two sets of
+physical presses:
+
+| Run    | Original events | Extend Keypad events | Order |
+| ------ | --------------- | -------------------- | ----- |
+| First  | 33              | 33                   | Same  |
+| Second | 22              | 22                   | Same  |
+
+All ten event types crossed: press, release, single, double and triple tap on
+both buttons. Nothing was lost, repeated or added. Each event was logged 16 to
+19 ms later on the destination. The two clocks were not compared, so this shows
+steady delivery and does not measure latency.
+
+The original sends no tap event after a slightly long press. Extend matched it.
+
+| Single press duration        | Tap event |
+| ---------------------------- | --------- |
+| 147 to 235 ms, seven presses | Sent      |
+| 320 to 647 ms, six presses   | None      |
+
+Durations come from logged event times and include presses from the earlier
+observer run. A tap was sent whether or not the light changed: one press with
+the light already on sent it. The 320 and 339 ms presses dimmed the linked light
+to 93 percent instead of turning it off, which is a hold.
+
+Extend had waited 600 ms before treating a press as a hold. Its links would have
+clicked where the original ramped. The threshold became 250 ms, between the
+longest tap and the shortest hold observed. The link test below raised it. Only
+links use this timing. The keypad fallback that derived taps from timing was
+removed because all three models send tap events. The link test below followed.
+
+The pairing was removed on both projects and the copied keypad was deleted. The
+original's links and Programming were unchanged. The updated Connector remains
+installed on the source. The KPZ-31 and KPZ-61, LED feedback and links after a
+Director restart remain unverified.
+
+### Button link rehearsal on the lab controller
+
+A lab-only fixture replayed eleven presses with the durations above through a
+paired, encrypted connection on one controller running OS 3.4.3. Both links of
+the resulting Extend Keypad went to a virtual dimmer with a five second ramp.
+
+| Press duration    | Link messages    | Dimmer                          |
+| ----------------- | ---------------- | ------------------------------- |
+| 172 to 235 ms, 7  | Push and click   | Turned on or off                |
+| 320 to 1800 ms, 4 | Push and release | Ramped, then stopped at release |
+
+Four runs classified all eleven presses correctly. The ramp and stop were
+checked in the last run because the first dimmer fixtures did not fade. Ramps
+began about 250 ms after the push. This confirms that stopping a ramp partway
+works on a virtual dimmer. Input was simulated.
+
+### Physical KPZ-11 button links through Extend
+
+The owner then pressed the same KPZ-11 with its Extend Keypad linked to the
+virtual dimmer. The original stayed linked to its own light. The Connector used
+the 250 ms threshold.
+
+| Press           | Original's tap event | Link message | Result    |
+| --------------- | -------------------- | ------------ | --------- |
+| Top, 55 ms      | Sent                 | Click        | Same      |
+| Bottom, 255 ms  | Sent                 | Release      | Different |
+| Bottom, 231 ms  | Sent                 | Click        | Same      |
+| Top, 181 ms     | Sent                 | Click        | Same      |
+| Bottom, 393 ms  | None                 | Release      | Same      |
+| Top, 163 ms     | Sent                 | Click        | Same      |
+| Bottom, 1623 ms | None                 | Release      | Same      |
+| Top, 2933 ms    | None                 | Release      | Same      |
+| Bottom, 193 ms  | Sent                 | Click        | Same      |
+
+All 24 keypad events crossed in the same order. The 255 ms press turned the
+original's light off and left the virtual dimmer on. The 1623 ms hold stopped
+the original's light at 66 percent and the virtual dimmer at 73 percent. The two
+dimmers have their own ramp rates.
+
+The threshold is now 290 ms, between the 255 ms click and the 320 ms hold. The
+original's exact limit in that range is unknown. The new value has simulated
+tests only and has not been tested with physical presses.
+
+### Button links after a controller restart
+
+A paired Extend Keypad with both buttons linked to the virtual dimmer was tested
+through two full restarts of the lab controller, one per version. Pairing and
+keypad events recovered without help both times.
+
+| Version | Links after the restart | Replayed presses |
+| ------- | ----------------------- | ---------------- |
+| Before  | Present but unconnected | Not run          |
+| Fixed   | Both still connected    | 11 of 11 correct |
+
+The keypad had added its links in OnDriverLateInit. Director had dropped their
+saved connections by then. It now adds them in OnDriverInit from the saved
+source. The package check covers this order. Connections lost with an earlier
+version must be made again. Other drivers declare their connections in
+`driver.xml`. LED feedback and the larger keypads remain unverified.
+
+The link code then moved into Extend Template v0.0.5. With that version, both
+links stayed connected through a driver update and another full controller
+restart. All 11 replayed presses were correct after each.

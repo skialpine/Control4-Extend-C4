@@ -24,7 +24,7 @@ for name in ("connector", "receiver"):
             'local Link = require("bench.source")',
         )
         s = s.replace(
-            "Connected. Sharing all supported lights", "Connected to simulated devices"
+            "Connected. Sharing all supported devices", "Connected to simulated devices"
         )
         s = s.replace(
             'require("c4.wireless_io").discover(Link.discover(profiles))',

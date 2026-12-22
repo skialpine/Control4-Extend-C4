@@ -4,6 +4,7 @@ local Pairing = require("c4.pairing")
 local Peer = require("c4.peer")
 local peer
 local Receiver = require("c4.receiver")
+local Keypad = require("c4.keypad")
 local Catalog = require("c4.catalog")
 local inventory
 local Setup = require("c4.setup")
@@ -69,11 +70,12 @@ local function subscribe()
   local catalog = Exports.new(channels)
   local grant = selected and { [selected] = true } or {}
   inventory = Catalog.server(function()
-    return require("c4.wireless_io").discover(Link.discover(profiles))
+    local found = require("c4.wireless_io").discover(Link.discover(profiles))
+    return Peer.keypads(peer) and Keypad.discover(found) or found
   end, stream, send, selected)
   source = Server.open(catalog, grant, stream, send, grant)
   source.offer()
-  status("Connected. Sharing all supported lights")
+  status("Connected. Sharing all supported devices")
 end
 local function clear()
   CancelTimer("CustomExpiry")

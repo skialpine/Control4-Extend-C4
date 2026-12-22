@@ -57,3 +57,9 @@ and runs with `make verify`.
 The extension now tests against Finite Labs v0.10.25. Copier changed only the
 extension version in the answers file. The generated modules, tests and Finite
 Labs base are unchanged. The example light has no changes to import.
+
+## Extend Template v0.0.5
+
+The keypad's button link code moved into `extend.button_links`. The keypad now
+adds its links in the new `init` phase of `extend.foundation.install`. Keypad
+models, link IDs and the 290 ms hold limit stay in `src/c4/keypad.lua`.

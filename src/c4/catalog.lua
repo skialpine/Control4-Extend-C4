@@ -95,7 +95,7 @@ function Catalog.key(row)
     and type(row[3]) == "string"
     and type(row[4]) == "boolean"
     and type(row[5]) == "boolean"
-    and (row[6] == nil or row[6] == "relay" or row[6] == "extender")
+    and (row[6] == nil or row[6] == "relay" or row[6] == "extender" or row[6] == "keypad")
   then
     return row[1]
   end

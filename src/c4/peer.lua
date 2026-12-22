@@ -1,7 +1,9 @@
 -- Exchange display information once per authenticated project session. Older
 -- connectors ignore this optional frame and continue with the usual catalog.
 local json = require("JSON")
-local Peer = {}
+-- Protocol 2 accepts keypads in the catalog. Earlier receivers reject a list
+-- that contains a kind they do not know.
+local Peer = { protocol = 2 }
 
 local function projectName()
   local locations = C4:GetProjectItems("LOCATIONS", "LIMIT_DEVICE_DATA", "NO_ROOT_TAGS")
@@ -21,7 +23,7 @@ function Peer.frame(stream)
     device = C4:GetDeviceID(),
     os = C4:GetVersionInfo().version,
     driver = Properties["Driver Version"],
-    protocol = 1,
+    protocol = Peer.protocol,
   }
   return "info " .. stream .. " " .. json:encode(details) .. "\n"
 end
@@ -34,6 +36,10 @@ function Peer.read(stream, frame)
       return { name = info.name, device = info.device, os = info.os, driver = info.driver, protocol = info.protocol }
     end
   end
+end
+
+function Peer.keypads(info)
+  return info ~= nil and type(info.protocol) == "number" and info.protocol >= 2
 end
 
 return Peer

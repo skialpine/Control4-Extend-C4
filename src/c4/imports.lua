@@ -1,6 +1,7 @@
 -- One authenticated project session. The existing first light can continue
 -- hosting its saved link. New projects host the link on Extend Connector.
 local Catalog = require("c4.catalog")
+local Keypad = require("c4.keypad")
 local Link = require("c4.light_link")
 local Source = require("extend.source")
 local Pages = require("extend.catalog")
@@ -78,6 +79,7 @@ local function missing()
       local file = key:match("^[^/]+")
       local profile = Catalog.profiles[file]
       local kind = profile and (profile.dims and "dimmer" or "switch")
+        or (Keypad.profiles[file] and "keypad")
         or (file == require("c4.wireless_io").extender and "extender" or "relay")
       local row = device(id, { [6] = kind })
       if row then
@@ -237,6 +239,7 @@ function EC.ExtendWrite(p)
       and frame:match("^[^\r\n]+\n$")
       and (
         ((route.kind == "relay" or route.kind == "extender") and frame:match("^relay "))
+        or (route.kind == "keypad" and frame:match("^subscribe "))
         or (
           not route.kind
           and (frame:match("^subscribe ") or frame:match("^read ") or frame:match("^set ") or frame:match("^stop "))
