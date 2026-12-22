@@ -13,7 +13,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 1.4a Observe both single taps on a linked physical KPZ-11 and replay the callback timing through the event link.
 - [x] 1.4b Capture double taps, triple taps and holds on both KPZ-11 buttons. Replay recorded timing and verify independent, classified events.
 - [x] 1.4c Map saved single, double and triple tap Programming IDs for both KPZ-11 buttons. Verify that simulated native events and edges together produce one tap per gesture.
-- [ ] 1.4d Verify physical delivery and ordering of the six native KPZ-11 taps with existing links intact.
+- [x] 1.4d Verify physical delivery and ordering of the six native KPZ-11 taps with existing links intact.
 - [x] 1.4e At the next lab connection, use unbound standard KPZ-31 and KPZ-61 examples. Compare each physical position with the native Programming editor. Have the installer save distinct comment-only scripts for every offered Single, Double and Triple Tap (9 and 18 possible mappings). Read back the event owner and ID for each. Record unavailable gestures explicitly. Verify Press, Release and button links, including the unused KPZ-31 positions. Do not execute scripts or infer missing IDs.
 - [x] 1.4f Compare the verified originals and the Extend Keypad runtime events in both the Programming UI and automation interface. Correct any missing or mislabelled events, exclude unused positions, and verify saved scripts reopen on the correct button. Remove temporary examples and confirm cleanup after collecting all mappings.
 - [ ] 1.4 Verify all gestures on the KPZ-31 and KPZ-61. Document event ordering, timing and LED support separately. Require evidence for every paddle model before signing off gesture support.

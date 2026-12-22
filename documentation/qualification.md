@@ -1328,8 +1328,8 @@ definition omits the six tap choices.
 
 The adapter uses native taps for this model. With both edges and simulated tap
 callbacks, the event link delivered each tap once. Edges still support hold and
-release. The physical observer subscribed only to press and release, so physical
-delivery of the six native tap events still needs verification.
+release. Physical delivery of all six was later
+[confirmed on a linked keypad](#physical-kpz-11-taps-on-2026-12-22).
 
 A physical KPZ-11 with both existing links in place reported top press and
 release as 1 and 2 in the same clock tick. Bottom press and release arrived as 5
@@ -1742,8 +1742,8 @@ have no name or button link and are excluded.
 IDs follow the physical position. Event 5203 is the second button on a KPZ-11
 and the third on a KPZ-31. All three models now use native taps in the preview.
 Simulated input delivered each tap once on every position, with native taps and
-with the timing fallback. Physical delivery remains unverified and discovery
-stays disabled.
+with the timing fallback. Physical delivery is confirmed on the KPZ-11 only and
+discovery stays disabled.
 
 ### Extend Keypad on the lab controller
 
@@ -1795,3 +1795,35 @@ toggle it. The link stayed connected and worked after a driver reload. The
 virtual dimmer changes level at once, so stopping a ramp partway was not
 observed. Physical input, a Director restart and LED feedback remain unverified.
 The test devices and drivers were removed.
+
+## Physical KPZ-11 taps on 2026-12-22
+
+A listen-only observer subscribed to all ten events of a KPZ-11 on OS 3.3.0
+while both buttons stayed linked to a dimmer. A lab rehearsal first delivered
+all ten simulated events once each, in order.
+
+| Gesture | Button 1                | Button 2                |
+| ------- | ----------------------- | ----------------------- |
+| Single  | One press pair, 5001    | One press pair, 5201    |
+| Double  | Two press pairs, 5002   | Two press pairs, 5202   |
+| Triple  | Three press pairs, 5003 | Three press pairs, 5203 |
+| Hold    | One press pair, no tap  | One press pair, no tap  |
+
+Every press was followed by its release. Each completed gesture produced exactly
+one tap event, after the last release. The delay from that release was 1135 to
+1142 ms across seven taps.
+
+The button 1 double and triple taps needed a second run. In the first, the
+pauses between gestures were 1117 and 1016 ms. The keypad treated the double,
+the triple and the following hold as one sequence and sent no tap event. The
+second run left longer pauses after both gestures. Holds lasted 1.8 to 2.6
+seconds and the original keypad sent no separate hold event. These are observer
+callback times, not physical press durations.
+
+An earlier run recorded no keypad events because the dimmer was pressed instead.
+The keypad LED variables still followed the light in that run.
+
+The observer and its driver file were removed. Both button links were intact and
+no scripts were added. Director retained ten empty event entries on the keypad.
+Extend was not connected during these runs, so physical input through the
+project link and the Extend Keypad remains unverified for native taps.
