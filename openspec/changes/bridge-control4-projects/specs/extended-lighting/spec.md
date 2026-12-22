@@ -21,7 +21,7 @@ Physical keypad and paddle events SHALL remain distinct from commands, scene cha
 - **THEN** feedback updates without a physical tap
 
 ### Requirement: Keypad behavior
-The bridge SHALL support standard first- and second-generation two-, three- and six-button keypads. Each physical button SHALL expose independent tap counts through three, hold, release, button links and available LED feedback.
+The bridge SHALL support standard first- and second-generation two-, three- and six-button keypads. Each physical button SHALL expose the same Programming events as the original through the native keypad proxy: press, release and independent tap counts through three. It SHALL NOT add events the original lacks. Each button SHALL also expose button links and available LED feedback.
 
 #### Scenario: Match the physical keypad
 - **WHEN** an installer extends a keypad

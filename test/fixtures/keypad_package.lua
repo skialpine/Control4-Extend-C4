@@ -23,6 +23,15 @@ local names = {}
 function C4:FireEventByID(id)
   names[#names + 1] = ShimEvents()[id].name
 end
+local send = C4.SendToProxy
+function C4:SendToProxy(binding, command, p, ...)
+  if command == "KEYPAD_BUTTON_ACTION" then
+    names[#names + 1] = p.BUTTON_ID .. ":" .. p.ACTION
+  elseif command == "CLICK_COUNT" then
+    names[#names + 1] = p.BUTTON_ID .. ":x" .. p.COUNT
+  end
+  return send(self, binding, command, p, ...)
+end
 OnDriverInit()
 OnDriverLateInit()
 assert(Properties["Driver Status"] == "Unassigned keypad. Preview only.", tostring(Properties["Driver Status"]))
@@ -39,15 +48,18 @@ frame("event stream 1 Button2/down")
 frame("event stream 2 Button2/up")
 frame("event stream 3 Button2/press_2")
 frame("event stream 3 Button2/press_2")
-assert(table.concat(names, ",") == "Button 2 Press,Button 2 Release,Button 2 Double Tap", table.concat(names, ","))
+frame("event stream 4 Button2/hold_start")
+local slot = 6 / count
+local expected = ("%d:1,%d:0,%d:x2"):format(slot, slot, slot)
+assert(table.concat(names, ",") == expected, table.concat(names, ","))
 assert(Properties["Driver Status"] == "Receiving keypad events")
 EC.ExtendOffline(a)
-frame("event stream 4 Button2/press_3")
+frame("event stream 5 Button2/press_3")
 assert(#names == 3 and Properties["Source Room"] == "Study" and Properties["Source Device"] == "Entry")
 local n = 0
 for _, e in pairs(ShimEvents()) do
   n = n + 1
 end
-assert(n == 7 * count, n)
+assert(n == 0, n)
 print(count, n, Properties["Driver Status"])
 OnDriverDestroyed()

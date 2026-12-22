@@ -26,6 +26,10 @@ class DriverDefinitions(unittest.TestCase):
             for i in range(4)
         })
 
+    def test_keypad_binding(self):
+        # Director leaves the proxy unbound, without buttons, unless this class matches its own.
+        self.check_ports("keypad", {5001: ("Keypad", "KEYPAD", "False")})
+
     def test_proxy_or_combo(self):
         for folder in (Path(__file__).resolve().parents[1] / "drivers").iterdir():
             if not folder.is_dir():

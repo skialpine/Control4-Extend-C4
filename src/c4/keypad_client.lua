@@ -1,6 +1,5 @@
--- One fixed layout per destination. The proxy owns the native button links.
+-- One fixed layout per destination.
 local Endpoint = require("extend.endpoint")
-local Publisher = require("extend.publisher")
 local profiles = require("c4.keypad").profiles
 local Client = {
   kind = "keypad",
@@ -9,21 +8,24 @@ local Client = {
 }
 Client.__index = Client
 
--- Press and Release are independent Programming events. Only classified
--- gestures drive the link, so a double tap cannot also operate it twice.
-local gestures = {
-  { "down", "Press" },
-  { "up", "Release" },
-  { "press_1", "Single Tap", 2 },
-  { "press_2", "Double Tap", 3 },
-  { "press_3", "Triple Tap", 4 },
-  { "hold_start", "Hold", 1 },
-  { "release", "Release after hold", 0 },
+-- The proxy supplies the same Programming events as the original keypad, so
+-- this driver declares none. A hold has no native event and only ends a link.
+-- The proxy fires tap events from CLICK_COUNT. It ignores the click values
+-- that KEYPAD_BUTTON_ACTION also documents.
+local native = {
+  down = { "KEYPAD_BUTTON_ACTION", "ACTION", 1 },
+  up = { "KEYPAD_BUTTON_ACTION", "ACTION", 0 },
+  press_1 = { "CLICK_COUNT", "COUNT", 1 },
+  press_2 = { "CLICK_COUNT", "COUNT", 2 },
+  press_3 = { "CLICK_COUNT", "COUNT", 3 },
 }
 
 function Client.new()
-  local endpoint = Endpoint.new()
-  return setmetatable({ endpoint = endpoint, publisher = Publisher.new(endpoint, "Keypad"), actions = {} }, Client)
+  local endpoint, publisher = Endpoint.new(), {}
+  function publisher:publish(session, sequence)
+    return endpoint:acceptOccurrence(session, sequence)
+  end
+  return setmetatable({ endpoint = endpoint, publisher = publisher, actions = {}, held = {} }, Client)
 end
 
 function Client:accepts(key)
@@ -41,8 +43,9 @@ function Client:configure(key)
   self.layout = profiles[key:match("^[^/]+")]
   -- Native keypad buttons occupy contiguous slots, starting at zero.
   -- Source event and link IDs are deliberately independent of those slots.
+  -- Links keep the original driver's IDs and names, so wiring carries over.
   local slots = 6 / #self.layout
-  for button in ipairs(self.layout) do
+  for button, source in ipairs(self.layout) do
     local id = (button - 1) * slots
     local name = "Button " .. button
     C4:SendToProxy(5001, "NEW_KEYPAD_BUTTON", {
@@ -55,12 +58,14 @@ function Client:configure(key)
       OFF_COLOR = "000000",
       LOCK_COLORS = true,
     }, "NOTIFY")
-    for _, gesture in ipairs(gestures) do
-      local event = "Button" .. button .. "/" .. gesture[1]
-      self.publisher:declare(event, name .. " " .. gesture[2])
-      if gesture[3] then
-        self.actions[event] = { BUTTON_ID = id, ACTION = gesture[3] }
-      end
+    -- The proxy leaves button links to the driver. Adding a link again after a
+    -- restart keeps its connection.
+    C4:AddDynamicBinding(source.link, "CONTROL", false, name .. " Link", "BUTTON_LINK", false, false)
+    for gesture, action in pairs(native) do
+      self.actions["Button" .. button .. "/" .. gesture] = {
+        command = action[1],
+        args = { BUTTON_ID = id, [action[2]] = action[3] },
+      }
     end
   end
   return true
@@ -69,12 +74,41 @@ end
 function Client:buttonAction(event)
   local action = self.actions[event]
   if action then
-    C4:SendToProxy(5001, "KEYPAD_BUTTON_ACTION", action, "NOTIFY")
+    C4:SendToProxy(5001, action.command, action.args, "NOTIFY")
   end
+  self:link(event)
+end
+
+-- A linked device expects a push, then a click, or a release after a hold.
+function Client:link(event)
+  local button, gesture = event:match("^Button(%d)/([%w_]+)$")
+  local source = button and self.layout[tonumber(button)]
+  if not source then
+    return
+  end
+  local binding = source.link
+  if gesture == "down" then
+    self.held[binding] = "DO_CLICK"
+    C4:SendToProxy(binding, "DO_PUSH", {}, "COMMAND")
+  elseif gesture == "hold_start" and self.held[binding] then
+    self.held[binding] = "DO_RELEASE"
+  elseif gesture == "up" and self.held[binding] then
+    C4:SendToProxy(binding, self.held[binding], {}, "COMMAND")
+    self.held[binding] = nil
+  end
+end
+
+-- A lost source must not leave a linked light ramping.
+function Client:releaseLinks()
+  for binding in pairs(self.held) do
+    C4:SendToProxy(binding, "DO_RELEASE", {}, "COMMAND")
+  end
+  self.held = {}
 end
 
 function Client:connect(key)
   assert(self:configure(key))
+  self:releaseLinks()
   return self.endpoint:select(key)
 end
 
@@ -84,6 +118,7 @@ function Client:feedback(session, sequence, value)
 end
 
 function Client:disconnect()
+  self:releaseLinks()
   self.endpoint:disconnect()
 end
 

@@ -1710,3 +1710,88 @@ The preview uses a six-slot layout and requests equal button heights. The
 simulation verifies outgoing notifications only. Native layout, link behavior,
 physical LED feedback and additional tap IDs still require observation.
 Discovery remains disabled.
+
+## Native keypad tap IDs on 2026-12-21
+
+Unbound KPZ-31 and KPZ-61 examples on OS 3.4.3 supplied saved Programming IDs.
+Comments saved in the native editor were read back from each keypad with their
+event IDs. No script ran and no button was pressed.
+
+| Button | Press | Release | Single Tap | Double Tap | Triple Tap |
+| ------ | ----: | ------: | ---------: | ---------: | ---------: |
+| 1      |     1 |       2 |       5001 |       5002 |       5003 |
+| 2      |     3 |       4 |       5101 |       5102 |       5103 |
+| 3      |     5 |       6 |       5201 |       5202 |       5203 |
+| 4      |     7 |       8 |       5301 |       5302 |       5303 |
+| 5      |     9 |      10 |       5401 |       5402 |       5403 |
+| 6      |    11 |      12 |       5501 |       5502 |       5503 |
+
+The KPZ-31 uses the first three rows and the KPZ-61 uses all six. Every press
+and triple tap was saved in the editor on both models, as were release, single
+and double tap on the first KPZ-31 button.
+
+The other events were derived from that sequence. Labelled comments were written
+to the derived IDs through the automation interface. The installer then
+confirmed in the native editor that every comment on both keypads appeared under
+the matching button and event. No tap was unavailable.
+
+Button links 200 through 202 on the KPZ-31 and 200 through 205 on the KPZ-61
+match the same positions. The KPZ-31 also declares events 7 through 12. They
+have no name or button link and are excluded.
+
+IDs follow the physical position. Event 5203 is the second button on a KPZ-11
+and the third on a KPZ-31. All three models now use native taps in the preview.
+Simulated input delivered each tap once on every position, with native taps and
+with the timing fallback. Physical delivery remains unverified and discovery
+stays disabled.
+
+### Extend Keypad on the lab controller
+
+A lab-only fixture assigned sample KPZ-31 and KPZ-61 sources to two Extend
+Keypads on OS 3.4.3.
+
+The preview had declared its keypad connection with class `KEYPAD_PROXY`. The
+native proxy uses `KEYPAD`, so Director left them unbound and the proxy had no
+buttons. With the class corrected, newly added devices bound automatically and
+showed three two-slot and six one-slot buttons. Updating the driver did not bind
+devices added before the correction.
+
+The first version also declared seven events per button. Composer then showed a
+separate list of 42 events under the native keypad panel, where the tap choices
+were disabled. The driver now declares click and multiple click support and no
+events of its own, so the native panel is the only source. Hold and release
+after hold were removed because the original keypads do not offer them.
+
+The installer confirmed in Composer that the native tap choices are enabled and
+the separate list is gone.
+
+The native proxy numbers Programming events by slot, unlike the original
+drivers: 5000 + 100 x slot, plus 0 for Release, 1 for Press, 2 for Single Tap, 3
+for Double Tap and 4 for Triple Tap. The six-button keypad uses slots 0 through
+5 and the three-button keypad uses 0, 2 and 4. Comments that the installer saved
+under button 4 Double Tap (5303) and button 2 Single Tap (5202) confirmed two of
+these. Programming saved under the derived IDs for button 4 Press and Release
+also ran. The remaining IDs follow the formula.
+
+Temporary counters under four events observed the resulting Programming. Press
+and Release each ran once from KEYPAD_BUTTON_ACTION. Taps sent the same way ran
+nothing. After the driver changed to CLICK_COUNT, the double tap on the
+six-button keypad and the single tap on the three-button keypad each ran once.
+Five other taps, on the same buttons and on neighboring ones, ran neither. Input
+was simulated, so physical delivery remains unverified.
+
+The counters and both original keypad examples were removed afterward.
+
+The native proxy does not create button links, so the driver now adds one per
+button. Names and IDs match the original definition, which three installed
+KPZ-11 keypads on OS 3.3.0 confirmed: Button 1 Link (200) and Button 2 Link
+(202), both `BUTTON_LINK` inputs. The larger models use 200 through 202 and 200
+through 205. The driver sends a push on press, then a click, or a release once
+the hold threshold passes. Losing the source during a press sends the release.
+
+A temporary link joined button 4 to the toggle input of a virtual dimmer. A
+short press toggled it once. A hold started its ramp and the release did not
+toggle it. The link stayed connected and worked after a driver reload. The
+virtual dimmer changes level at once, so stopping a ramp partway was not
+observed. Physical input, a Director restart and LED feedback remain unverified.
+The test devices and drivers were removed.

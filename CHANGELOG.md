@@ -24,6 +24,14 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 - Added a keypad preview to the Connector package, with discovery disabled
   pending hardware checks.
+- Added native tap events for three- and six-button keypads to the preview.
+- Changed the keypad preview to use only the native keypad events, matching the
+  original keypad. This removes its separate event list, including hold.
+- Added button links to the keypad preview, with the original keypad's names.
+- Fixed single, double and triple taps in the keypad preview, which did not run
+  Programming.
+- Fixed the keypad preview's connection to the native keypad proxy, which left
+  it without buttons.
 - Added a backup preview for device replacements and conflicting assignments.
 - Added the paired project, encryption status and connected client count to
   Quick Setup.

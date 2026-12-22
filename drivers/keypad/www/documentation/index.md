@@ -7,11 +7,16 @@ Leave the original keypad, its links and its Programming in place.
 names remain visible if the connection drops. Check **Driver Status** and the
 paired project in Extend Connector.
 
-In Programming, choose the button number from top to bottom. **Press** and
-**Release** correspond to each physical stroke when the original supplies those
-events. Choose **Button 2 Double Tap** to run an action once for the whole
-double tap. Single and triple taps have their own events. **Hold** begins once
-the button has been held long enough. **Release after hold** ends that hold.
+In Programming, choose the button under **Keypad Events**, counting from top to
+bottom. **Pressed** and **Released** follow each physical stroke when the
+original supplies those events. **Double Tap** runs an action once for the whole
+double tap. Single and triple taps have their own choices. These are the same
+events the original keypad offers.
 
-Physical button links and indicator feedback still require verification. This
-preview does not change the original keypad's colors.
+Each button has a link in Composer's Connections, named as on the original
+keypad, such as **Button 1 Link**. Connect it to a light or another device that
+accepts button links. A short press clicks. Holding a dimmer's button ramps it
+until you let go.
+
+Indicator feedback still requires verification. This preview does not change the
+original keypad's colors.

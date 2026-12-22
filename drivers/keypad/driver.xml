@@ -125,7 +125,22 @@
       </action>
     </actions>
   </config>
-  <capabilities/>
+  <capabilities>
+    <push_release_support>True</push_release_support>
+    <click_support>True</click_support>
+    <multi_click_support>True</multi_click_support>
+    <has_leds>True</has_leds>
+    <leds_have_color>True</leds_have_color>
+    <led_behavior>False</led_behavior>
+    <button_behavior>False</button_behavior>
+    <fully_customizable>False</fully_customizable>
+    <engravable>False</engravable>
+    <custom_finishes>False</custom_finishes>
+    <has_load>False</has_load>
+    <columns>1</columns>
+    <rows>6</rows>
+    <flow_top_down>True</flow_top_down>
+  </capabilities>
   <proxies>
     <proxy proxybindingid="5001" primary="True" name="Extend Keypad">keypad_proxy</proxy>
   </proxies>
@@ -141,7 +156,7 @@
       <linelevel>False</linelevel>
       <classes>
         <class>
-          <classname>KEYPAD_PROXY</classname>
+          <classname>KEYPAD</classname>
         </class>
       </classes>
     </connection>

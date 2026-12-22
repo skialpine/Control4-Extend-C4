@@ -10,10 +10,8 @@ local Exports = require("extend.exports")
 local Link = require("c4.light_link")
 local Server = require("c4.light_server")
 local Client = require("c4.keypad_client")
-local events, strokes, down, up = {}, {}
-function C4:FireEventByID(id)
-  local list = (id == down or id == up) and strokes or events
-  list[#list + 1] = id
+function C4:FireEventByID()
+  error("the proxy owns every keypad event")
 end
 
 -- Press and release offsets in ms, relative to each first press. Some
@@ -27,15 +25,27 @@ local synthetic = { { 0, 40 }, { 0, 40, 120, 160 }, { 0, 40, 120, 160, 240, 280 
 local function exercise(layout, target, window)
   local channel = { origin = "local", name = "Entry", watch = keypad.watch(77, layout, window) }
   local client = Client.new()
-  local registered, actions = {}, {}
+  local registered, taps, strokes, links, bindings = {}, {}, {}, {}, {}
+  function C4:AddDynamicBinding(id, kind, provider, name, class)
+    assert(kind == "CONTROL" and provider == false and class == "BUTTON_LINK")
+    bindings[#bindings + 1] = id .. name
+  end
   function C4:SendToProxy(binding, command, p, kind)
+    if binding < 1000 then
+      assert(kind == "COMMAND")
+      links[#links + 1] = binding .. command
+      return
+    end
     assert(binding == 5001 and kind == "NOTIFY")
     if command == "NEW_KEYPAD_BUTTON" then
       assert(p.BUTTON_ID == #registered * 6 / #layout and p.SLOTS == 6 / #layout)
       registered[#registered + 1] = p.NAME
+    elseif command == "CLICK_COUNT" then
+      assert(p.ACTION == nil)
+      taps[#taps + 1] = p
     else
-      assert(command == "KEYPAD_BUTTON_ACTION")
-      actions[#actions + 1] = p
+      assert(command == "KEYPAD_BUTTON_ACTION" and p.ACTION < 2)
+      strokes[#strokes + 1] = p
     end
   end
   assert(not client:accepts("unknown/1/2"))
@@ -51,13 +61,12 @@ local function exercise(layout, target, window)
     end
   end)
   peer.offer()
-  assert(#events == 0 and #registered == #layout and #actions == 0)
-  local idsByKey = client.publisher.ids
+  assert(#registered == #layout and #taps == 0 and #strokes == 0)
   for button, ids in ipairs(layout) do
     assert(registered[button] == "Button " .. button)
+    local link = ids.link
+    assert(bindings[button] == link .. "Button " .. button .. " Link")
     local prefix = "Button" .. button .. "/"
-    down, up = idsByKey[prefix .. "down"], idsByKey[prefix .. "up"]
-    assert(down and up and down ~= up)
     local sample = #layout == 2 and recorded[button] or synthetic
     local timer = "Extend.Button.77." .. button
     for count, offsets in ipairs(sample) do
@@ -67,35 +76,50 @@ local function exercise(layout, target, window)
         OnDeviceEvent(77, i % 2 == 1 and ids.down or ids.up)
       end
       if ids.taps and not window then
-        assert(#events == count - 1)
-        OnDeviceEvent(77, (button == 1 and 5000 or 5200) + count)
-        assert(#events == count)
+        assert(#taps == count - 1)
+        OnDeviceEvent(77, ids.taps[count])
+        assert(#taps == count)
       else
-        assert(#events == (count == 3 and 3 or count - 1), prefix .. "tap timing")
+        assert(#taps == (count == 3 and 3 or count - 1), prefix .. "tap timing")
       end
       now = now + 400
       ShimFireTimers(timer)
-      assert(#events == count and events[count] == idsByKey[prefix .. "press_" .. count], prefix .. count)
+      assert(#taps == count and taps[count].COUNT == count, prefix .. count)
     end
     OnDeviceEvent(77, ids.down)
     now = now + 600
     ShimFireTimers(timer)
-    assert(#events == 4 and events[4] == idsByKey[prefix .. "hold_start"])
+    assert(#taps == 3)
     now = now + sample.hold - 600
     OnDeviceEvent(77, ids.up)
-    assert(#events == 5 and events[5] == idsByKey[prefix .. "release"])
-    assert(#actions == 5)
-    for index, code in ipairs({ 2, 3, 4, 1, 0 }) do
-      assert(actions[index].BUTTON_ID == (button - 1) * 6 / #layout and actions[index].ACTION == code)
+    assert(#taps == 3 and #strokes == 14)
+    for i, stroke in ipairs(strokes) do
+      assert(stroke.ACTION == i % 2)
     end
-    assert(#strokes == 14)
-    for i, event in ipairs(strokes) do
-      assert(event == (i % 2 == 1 and down or up))
+    for _, list in ipairs({ taps, strokes }) do
+      for _, action in ipairs(list) do
+        assert(action.BUTTON_ID == (button - 1) * 6 / #layout)
+      end
     end
-    events, actions, strokes = {}, {}, {}
+    -- Six short presses click. The hold ends in a release instead.
+    assert(#links == 14)
+    for i, command in ipairs(links) do
+      assert(command == link .. (i == 14 and "DO_RELEASE" or i % 2 == 1 and "DO_PUSH" or "DO_CLICK"), command)
+    end
+    taps, strokes, links = {}, {}, {}
   end
+  assert(#bindings == #layout)
+  -- Losing the source ends a press once. Its late release then does nothing.
+  client:buttonAction("Button1/down")
+  client:disconnect()
+  client:disconnect()
+  client:link("Button1/up")
+  assert(table.concat(links, ",") == "200DO_PUSH,200DO_RELEASE", table.concat(links, ","))
   peer.close()
 end
+
+-- Triple tap IDs saved in the native Programming editor, by button link.
+local triples = { [200] = 5003, [201] = 5103, [202] = 5203, [203] = 5303, [204] = 5403, [205] = 5503 }
 
 -- Compare against the physical links from the standard driver definitions.
 for model, links in pairs({ [11] = { 200, 202 }, [31] = { 200, 201, 202 }, [61] = { 200, 201, 202, 203, 204, 205 } }) do
@@ -106,9 +130,9 @@ for model, links in pairs({ [11] = { 200, 202 }, [31] = { 200, 201, 202 }, [61] 
   for button, link in ipairs(links) do
     local key = layout[button]
     assert(key.link == link and key.down == 2 * (link - 200) + 1 and key.up == key.down + 1)
+    local triple = triples[link]
+    assert(#key.taps == 3 and key.taps[3] == triple and key.taps[2] == triple - 1 and key.taps[1] == triple - 2)
   end
   exercise(layout, target)
-  if model == 11 then
-    exercise(layout, target, 400)
-  end
+  exercise(layout, target, 400)
 end
