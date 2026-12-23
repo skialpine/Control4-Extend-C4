@@ -2275,5 +2275,29 @@ for RSA and 1.3 seconds for P-256, during which other drivers could wait.
 
 An OS before 3.4.1 cannot issue the automatic certificates, so it can share
 devices but not add them from another project. That comes from the code and was
-not tested. OS 4.3.0 and a controller restart with custom certificates were not
-tested.
+not tested. OS 4.3.0 was not tested.
+
+### Receiving controller restart with custom certificates on 2026-12-23
+
+The owner restarted the destination under Mutual TLS with one copied dimmer. The
+original stayed on. Both returned to Connected by themselves, without entering
+the certificates again. The copy received events again 68 seconds after the
+outage began, and its line of Programming remained. Until then the original
+reported the link as offline.
+
+After the restart, an expired set was refused on the destination while the link
+stayed up. Returning both to Automatic reconnected in about three seconds. The
+light was off throughout and was not operated.
+
+### Original controller restart with custom certificates on 2026-12-23
+
+The owner then restarted the original, on OS 3.3.0, in the same setup. Both
+Connectors returned to Connected by themselves about 110 seconds after the
+outage began. The copy received events again at 246 seconds. It waits until its
+light has rejoined the original and stayed online for 30 seconds. Its line of
+Programming remained.
+
+After the restart, an expired set was refused on the original while the link
+stayed up, and returning to Automatic worked. The light was off throughout and
+was not operated. Certificates that expire or are revoked while a controller is
+off were not tested.
