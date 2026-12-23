@@ -36,6 +36,45 @@ def handshake(work, *, required=False, client=None, ca="root"):
     raise AssertionError("Handshake did not complete")
 
 
+class WithoutOpenSSL(unittest.TestCase):
+    """The checks a driver makes before OS 3.4.1, against certificates OpenSSL issued."""
+
+    def test_checks(self):
+        with tempfile.TemporaryDirectory() as folder:
+
+            def openssl(*command):
+                subprocess.run(
+                    ["openssl", *command], cwd=folder, check=True, capture_output=True
+                )
+
+            new = ["-newkey", "rsa:2048", "-nodes"]
+            for name in ("ca", "other"):
+                openssl(
+                    *["req", "-x509", *new, "-subj", f"/CN={name}", "-days", "2"],
+                    *["-keyout", f"{name}.key", "-out", f"{name}.pem"],
+                )
+            for name, use in (("server", "serverAuth"), ("client", "clientAuth")):
+                Path(folder, "extensions").write_text(
+                    f"extendedKeyUsage={use}\nsubjectAltName=IP:192.0.2.2\n"
+                )
+                openssl(
+                    *["req", "-new", *new, "-subj", f"/CN={name}"],
+                    *["-keyout", f"{name}.key", "-out", "request"],
+                )
+                openssl(
+                    *["x509", "-req", "-in", "request", "-days", "1"],
+                    *["-CA", "ca.pem", "-CAkey", "ca.key", "-CAcreateserial"],
+                    *["-extfile", "extensions", "-out", f"{name}.pem"],
+                )
+            paths = [str(ROOT / part / "?.lua") for part in ("test", "src", "vendor")]
+            subprocess.run(
+                ["luajit", ISSUE.with_name("certificates_without_openssl.lua")],
+                cwd=folder,
+                check=True,
+                env=dict(os.environ, LUA_PATH=";".join(paths) + ";;"),
+            )
+
+
 class ManagedIdentity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

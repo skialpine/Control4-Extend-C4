@@ -79,7 +79,10 @@ function Commands.Enroll(p)
   end
   local ok, new = pcall(issue, p.LOCAL_ADDRESS)
   if not ok then
-    status("Could not create certificate")
+    -- Issuing needs the OpenSSL interface that drivers get in OS 3.4.1.
+    status(
+      pcall(require, "openssl") and "Could not create certificate" or "Adding devices here needs OS 3.4.1 or later"
+    )
     return
   end
   identity = new

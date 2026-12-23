@@ -95,6 +95,7 @@ local function forget(share)
   function page.send(_, data)
     response = data
   end
+  local decode = C4.Base64Decode
   function C4:Base64Decode()
     return JSON:encode(request)
   end
@@ -118,6 +119,7 @@ local function forget(share)
     assert(not C4:FileExists(field.file) and not persist:get(field.key, nil, true), kind)
   end
   connector.destroy()
+  C4.Base64Decode = decode
 end
 local verifyMode, reject, listening
 function C4:CreateTLSServer(port, delim, options, verify, _, cert, key, _, ca)

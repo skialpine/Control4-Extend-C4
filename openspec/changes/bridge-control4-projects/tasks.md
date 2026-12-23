@@ -19,7 +19,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [ ] 1.4 Verify all gestures on the KPZ-31 and KPZ-61. Document event ordering, timing and LED support separately. Require evidence for every paddle model before signing off gesture support.
 - [ ] 1.5 Verify WCS10-R port addressing, feedback, contact and temperature semantics using isolated loads. Record reported units and unavailable states.
 - [ ] 1.6 Prove automatic encrypted pairing without installer-supplied certificates on OS 3.3.0 and 4.3.0. Test first use, incorrect secrets, revocation, restart and resource use before choosing transport.
-- [ ] 1.7 Qualify optional server verification, custom CA trust and mutual authentication separately. Test invalid credentials and rejection without downgrade in both directions.
+- [x] 1.7 Qualify optional server verification, custom CA trust and mutual authentication separately. Test invalid credentials and rejection without downgrade in both directions.
 - [x] 1.8 Record native paddle event IDs and observed tap sequences on sampled legacy lights. Compare unchanged output and remote commands in the qualification record.
 - [x] 1.9 Rehearse automatic TLS pairing, persistence across independent driver reloads, revocation and late listener recovery. Record the tested OS combinations separately.
 

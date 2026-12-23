@@ -1,5 +1,6 @@
 -- A custom profile is applied only to an already authorized project pair.
 local credentials = require("extend.credentials")
+local reader = require("extend.certificate")
 local fields = {
   ca = { key = "Extend.Authority", file = "extend-authority.pem", label = "CA Certificate" },
   cert = { key = "Extend.Certificate", file = "extend-local.pem", label = "Local Certificate" },
@@ -25,40 +26,37 @@ function M.input(value, kind)
   end
 end
 
+local reasons = {
+  dates = "A certificate has expired or isn't valid yet. Check its dates and the controller clock.",
+  ca = "Enter a CA certificate in CA Certificate.",
+  authority = "The local certificate must be signed by the selected CA.",
+  purpose = "Enter a %s certificate. This one is for another purpose.",
+  key = "Enter the private key matching the local certificate.",
+  address = "The server certificate must include the destination IP address.",
+}
+
 local function check(profile, address)
-  local ssl = require("openssl")
-  -- The binding's get() passes UTC through local mktime. Compare ASN.1
-  -- timestamps directly so changing the project time zone cannot extend trust.
-  local function timestamp(value)
-    local new = value:type() == ssl.asn1.UTCTIME and ssl.asn1.new_utctime or ssl.asn1.new_generalizedtime
-    local epoch = 946684800
-    local days, seconds = new(epoch):diff(value)
-    return epoch + days * 86400 + seconds
+  local role = address and "server" or "client"
+  local problem, expiry = reader.problem({
+    ca = profile.ca,
+    cert = profile.cert,
+    key = profile.key,
+    role = role,
+    address = address,
+  }, os.time())
+  if problem then
+    return nil, reasons[problem]:format(role)
   end
-  local authority = assert(ssl.x509.read(profile.ca))
-  local start, expiry = timestamp(authority:notbefore()), timestamp(authority:notafter())
-  local cert = profile.cert and assert(ssl.x509.read(profile.cert))
-  if cert then
-    start = math.max(start, timestamp(cert:notbefore()))
-    expiry = math.min(expiry, timestamp(cert:notafter()))
-  end
-  -- Before the chain, which also fails for an expired certificate but can't say why.
-  if start > os.time() or expiry <= os.time() then
-    return nil, "A certificate has expired or isn't valid yet. Check its dates and the controller clock."
-  end
-  if cert then
-    local trust = ssl.x509.store.new()
-    assert(trust:add(authority))
-    local role = address and "server" or "client"
+  -- Before OS 3.4.1 a driver has no OpenSSL. The connection then checks the signature.
+  local available, ssl = pcall(require, "openssl")
+  if available and profile.cert then
+    local cert, trust = assert(ssl.x509.read(profile.cert)), ssl.x509.store.new()
+    assert(trust:add(assert(ssl.x509.read(profile.ca))))
     if not cert:check(trust, nil, "ssl" .. role) then
       return nil, "Enter a valid " .. role .. " certificate signed by the selected CA."
     end
-    if address and not cert:check_ip_asc(address) then
-      return nil, "The server certificate must include the destination IP address."
-    end
-    local key = assert(ssl.pkey.read(profile.key, true))
-    if not cert:check(key) then
-      return nil, "Enter the private key matching the local certificate."
+    if not cert:check(assert(ssl.pkey.read(profile.key, true))) then
+      return nil, reasons.key
     end
   end
   return expiry
