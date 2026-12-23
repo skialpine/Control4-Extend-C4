@@ -22,6 +22,8 @@ Catalog.profiles = {
   ["light_ip_control4_ldz-101-w.c4i"] = { proxy = "light.c4i", dims = true, stop = "position" },
   ["light_ip_control4_ldz-102-w.c4i"] = { proxy = "light.c4i", dims = true, stop = "position" },
   ["light_ip_control4_ldz-5s1-w.c4i"] = { proxy = "light.c4i", dims = false },
+  -- One load of an LDZ-5D1. The outlet module holds the wireless address.
+  ["outlet_dimmable_light.c4i"] = { proxy = "light_v2.c4i", dims = true, stop = "position", module = 5555 },
 }
 
 function Catalog.server(discover, stream, write, primary)
