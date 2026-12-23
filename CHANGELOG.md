@@ -26,9 +26,9 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   what its copy is linked to, with Follow Bound Color, On Color and Off Color
   settings per button. The original's own settings return when the link is
   removed. Update both Connectors.
-- Added a keypad preview to the Connector package. Quick Setup lists two-button
-  KPZ-11 keypads once both Connectors are updated. Other models stay unlisted
-  pending hardware checks.
+- Added a keypad preview to the Connector package. Quick Setup lists two-,
+  three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61) once both Connectors
+  are updated. Only the KPZ-11 has been tested with real presses.
 - Added native tap events for three- and six-button keypads to the preview.
 - Changed the keypad preview to use only the native keypad events, matching the
   original keypad. This removes its separate event list, including hold.

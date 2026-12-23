@@ -1,8 +1,10 @@
 # Extend Keypad
 
-Add this preview from Quick Setup in Extend Connector. Quick Setup lists
-two-button KPZ-11 keypads. Other models are not offered yet. Leave the original
-keypad, its links and its Programming in place.
+Add this preview from Quick Setup in Extend Connector. Quick Setup lists two-,
+three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61). Only the two-button
+keypad has been tested with real presses. Check every button on a three- or
+six-button keypad before you rely on it. Leave the original keypad, its links
+and its Programming in place.
 
 **Source Room** and **Source Device** identify the original. The last known
 names remain visible if the connection drops. Check **Driver Status** and the

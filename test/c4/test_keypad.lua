@@ -142,13 +142,15 @@ for model, links in pairs({ [11] = { 200, 202 }, [31] = { 200, 201, 202 }, [61] 
   exercise(layout, target)
 end
 
--- Only the proven model is listed, without any way to press it.
+-- All three models are listed, without any way to press them.
 local query
 function C4:GetDevices(p)
   query = p.C4iNames
   return {
     ["70"] = { driverFileName = "control4_keypad_kpz-11-w.c4i", deviceName = "Entry", roomName = "Hall" },
-    ["71"] = { driverFileName = "control4_keypad_kpz-61-w.c4i", deviceName = "Other", roomName = "Hall" },
+    ["71"] = { driverFileName = "control4_keypad_kpz-61-w.c4i", deviceName = "Six", roomName = "Hall" },
+    ["72"] = { driverFileName = "control4_keypad_kpz-31-w.c4i", deviceName = "Three", roomName = "Hall" },
+    ["73"] = { driverFileName = "control4_keypad_other.c4i", deviceName = "Other", roomName = "Hall" },
   }
 end
 C4.GetRoomID = nil
@@ -158,7 +160,10 @@ local listed = 0
 for _ in pairs(channels) do
   listed = listed + 1
 end
-assert(listed == 2 and channels.existing and query == "control4_keypad_kpz-11-w.c4i")
+assert(listed == 4 and channels.existing)
+for _, model in ipairs({ "11", "31", "61" }) do
+  assert(query:find("control4_keypad_kpz-" .. model .. "-w.c4i", 1, true), query)
+end
 local Peer = require("c4.peer")
 assert(Peer.keypads({ protocol = Peer.protocol }))
 assert(not Peer.keypads(nil) and not Peer.keypads({}) and not Peer.keypads({ protocol = 1 }))
@@ -175,6 +180,25 @@ OnDeviceEvent(70, 5201)
 stop()
 OnDeviceEvent(70, 5202)
 assert(table.concat(seen, ",") == "Button2/down,Button2/up,Button2/press_1", table.concat(seen, ","))
+-- The same event is the third button on the larger models. The three-button
+-- model declares events for buttons that it does not have.
+for key, expected in pairs({
+  ["control4_keypad_kpz-31-w.c4i/72"] = "Button2/press_2,Button3/press_1",
+  ["control4_keypad_kpz-61-w.c4i/71"] = "Button2/press_2,Button3/press_1,Button6/press_3",
+}) do
+  local id = tonumber(key:match("%d+$"))
+  local larger = channels[key]
+  assert(larger.kind == "keypad" and not larger.command and larger.indicate)
+  seen = {}
+  local halt = larger.watch(function(_, name)
+    seen[#seen + 1] = name
+  end)
+  for _, event in ipairs({ 5102, 5201, 5503 }) do
+    OnDeviceEvent(id, event)
+  end
+  halt()
+  assert(table.concat(seen, ",") == expected, key .. table.concat(seen, ","))
+end
 
 -- A light linked in the new project sets the original's button light, from the
 -- link through both Connectors. The bottom button is the driver's number 2.

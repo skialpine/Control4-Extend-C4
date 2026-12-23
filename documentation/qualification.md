@@ -2301,3 +2301,15 @@ After the restart, an expired set was refused on the original while the link
 stayed up, and returning to Automatic worked. The light was off throughout and
 was not operated. Certificates that expire or are revoked while a controller is
 off were not tested.
+
+### Three- and six-button keypads listed on 2026-12-23
+
+On a lab controller running OS 3.4.3, Quick Setup listed sample KPZ-11, KPZ-31
+and KPZ-61 devices. Copies of the KPZ-31 and KPZ-61 were created with three and
+six buttons, with links 200 to 202 and 200 to 205. Both reported that they were
+receiving events. The samples and their copies were then removed.
+
+The samples were project devices without hardware, so no button was pressed.
+Control4's definitions for the three models name the same built-in keypad driver
+and version. The event order and button lights of the KPZ-31 and KPZ-61 rest on
+those definitions and on simulated events, not on real presses.

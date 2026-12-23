@@ -46,9 +46,6 @@ function M.watch(device, layout)
   end
 end
 
--- Only models proven with physical presses are shared.
-local shared = "control4_keypad_kpz-11-w.c4i"
-
 -- The peer names a button by position, and only its light. Without a value the
 -- original gets its own settings back.
 function M.indicate(device, layout)
@@ -69,9 +66,13 @@ end
 
 -- The peer may subscribe to a listed keypad and set its lights. It never presses it.
 function M.discover(channels)
-  for raw, device in pairs(C4:GetDevices({ C4iNames = shared }) or {}) do
+  local files = {}
+  for file in pairs(M.profiles) do
+    files[#files + 1] = file
+  end
+  for raw, device in pairs(C4:GetDevices({ C4iNames = table.concat(files, ",") }) or {}) do
     local id, layout = tonumber(raw), M.profiles[device.driverFileName]
-    if id and layout and device.driverFileName == shared then
+    if id and layout then
       channels[device.driverFileName .. "/" .. id] = {
         origin = "local",
         kind = "keypad",

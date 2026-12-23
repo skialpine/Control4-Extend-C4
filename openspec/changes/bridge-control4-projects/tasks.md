@@ -59,7 +59,8 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 3.9a Bundle the keypad preview with the Connector. Simulate two, three and six buttons, verify independent Programming and proxy actions, reject repeated frames and retain the original names offline.
 - [x] 3.9b Adopt Extend Template v0.0.3 and require each Press and Release in the keypad replay.
 - [x] 3.9c Set an original keypad's button lights from its copy's links. Rehearse colors, a competing link, unlinking, disconnection, restart and deletion on the lab controller.
-- [ ] 3.9 Verify the native keypad layout, physical button identity, independent gestures, links, LEDs and replacement before enabling discovery.
+- [x] 3.9d List the KPZ-31 and KPZ-61 in Quick Setup at the owner's request, before physical presses. State in the documentation that only the KPZ-11 has been pressed.
+- [ ] 3.9 Verify the native keypad layout, physical button identity, independent gestures, links, LEDs and replacement on each model.
 
 ## 4. Migrate and qualify
 
