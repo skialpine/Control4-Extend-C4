@@ -51,6 +51,12 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Fixed changing the certificate mode on the original project, which kept using
   the previous certificates and was refused.
 - Changed the message for an expired certificate to say that it has expired.
+- Fixed custom certificates being refused on controllers before OS 3.4.1, which
+  give drivers no OpenSSL.
+- Added separate messages for a certificate from another authority or for
+  another purpose.
+- Changed the pairing status before OS 3.4.1 to say that adding devices from
+  another project needs a later OS. Sharing devices works.
 - Added latency measurements for Connector startup, device lists, package
   installation and device creation.
 

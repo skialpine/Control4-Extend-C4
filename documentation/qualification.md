@@ -2240,3 +2240,40 @@ A controller restart with custom certificates, and mapped devices and
 Programming through a mode change were not tested here. Continuous integration
 skips the certificate suite because it lacks the Lua OpenSSL module. The suite
 passed locally with the module installed.
+
+## Custom certificates on OS 3.3.0 on 2026-12-22
+
+The original project ran OS 3.3.0 and the destination OS 3.4.3, each on its own
+controller. Automatic pairing worked and Quick Setup listed 22 devices. The
+first change to a custom certificate failed on the original with valid files.
+Drivers get OpenSSL in OS 3.4.1, so the certificate check could not run.
+
+The Connector now reads certificates itself. It reports dates, authority,
+purpose, address and a key that does not match. It does not check signatures.
+The TLS connection does, and OS 3.4.1 and later also check them before applying.
+The reader agreed with OpenSSL on 38 combinations of RSA and elliptic curve
+certificates.
+
+| Check on the original, OS 3.3.0                 | Result                                    |
+| ----------------------------------------------- | ----------------------------------------- |
+| Expired, other authority, wrong purpose or key  | Refused with that reason, link stayed up  |
+| Automatic, Custom server, Mutual TLS, Automatic | Connected about three seconds after each  |
+| Client from an authority the destination lacks  | Offline until the saved settings returned |
+| New authority on both                           | Connected                                 |
+| Driver reinstall under Mutual TLS               | Same mode, connected                      |
+| Expiry on an active link                        | Disconnected within four seconds          |
+
+A copied dimmer, a copied switch and a line of Programming remained and the
+copies reconnected after each mode change. No source light was operated.
+
+A private key entered as a file path was accepted on the destination and did not
+appear in its log. Keys pasted there did. The original's log had none of the
+test keys at its own logging level.
+
+A pure Lua signature check was measured and not used. On OS 3.3.0 it took 130 ms
+for RSA and 1.3 seconds for P-256, during which other drivers could wait.
+
+An OS before 3.4.1 cannot issue the automatic certificates, so it can share
+devices but not add them from another project. That comes from the code and was
+not tested. OS 4.3.0 and a controller restart with custom certificates were not
+tested.
