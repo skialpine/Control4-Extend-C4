@@ -98,6 +98,15 @@ local function command(proxy, profile)
   end
 end
 
+-- The device with the wireless address. A load connected to no module has none and can't work.
+local function radio(owner, profile)
+  if not profile.module then
+    return owner
+  end
+  local module = tonumber(C4:GetBoundProviderDevice(owner, profile.module)) or 0
+  return module > 0 and module or nil
+end
+
 -- Profiles come from the local adapter, never from the peer. A proxy type
 -- alone cannot distinguish an original light from an imported companion.
 function Link.discover(profiles)
@@ -108,10 +117,11 @@ function Link.discover(profiles)
     local owners = device.protocol or {}
     local owner, driver = next(owners)
     local profile = driver and profiles[driver.driverFileName]
+    local address = profile and tonumber(owner) and radio(tonumber(owner), profile)
     if
       proxy
       and profile
-      and tonumber(owner)
+      and address
       and not next(owners, owner)
       and profile.proxy == device.driverFileName
       and type(profile.dims) == "boolean"
@@ -123,7 +133,7 @@ function Link.discover(profiles)
         dims = profile.dims,
         labels = Source.describe(proxy, device),
         command = command(proxy, profile),
-        watch = watch(tonumber(owner), proxy, profile.dims, profile.proxy == "light.c4i"),
+        watch = watch(address, proxy, profile.dims, profile.proxy == "light.c4i"),
       }
     end
   end

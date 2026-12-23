@@ -2313,3 +2313,17 @@ The samples were project devices without hardware, so no button was pressed.
 Control4's definitions for the three models name the same built-in keypad driver
 and version. The event order and button lights of the KPZ-31 and KPZ-61 rest on
 those definitions and on simulated events, not on real presses.
+
+### Outlet dimmer on 2026-12-23
+
+With the owner's permission, one load of a physical LDZ-5D1 on OS 3.3.0 was
+copied to a lab controller on OS 3.4.3. Quick Setup listed every dimmable outlet
+load in the original project, each as its own light, and nothing else new.
+
+On, off, a level of 35% and a three-second fade to 90% from the copy reached the
+original. On, off and a level of 60% on the original reached the copy. A stop
+four seconds into a ten-second fade held both at 42%. The other load on the same
+outlet module did not change. The load began and ended off.
+
+After a controller restart the copy is meant to wait for the outlet module to
+come online. That was tested in simulation only.

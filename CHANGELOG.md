@@ -22,6 +22,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Added
 
+- Added sharing for LDZ-5D1 outlet dimmers. Each dimmable load is listed as its
+  own light. Update both Connectors.
 - Added button lights to the keypad preview. An original button's light follows
   what its copy is linked to, with Follow Bound Color, On Color and Off Color
   settings per button. The original's own settings return when the link is
