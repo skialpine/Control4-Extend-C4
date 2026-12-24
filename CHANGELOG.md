@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122418 - 2026-12-24
+
 ### Changed
 
 - Renamed Extend Connector to **C4 Extend Connector**. A copy already in a
