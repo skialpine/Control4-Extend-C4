@@ -120,18 +120,27 @@ local function label(id)
   return C4:GetDeviceDisplayName(id) or ("Device " .. id)
 end
 
+-- Scenes and groups of these lights. The project data can lag an edit by minutes, so ask the scene
+-- agent for every scene.
+local function readLighting(proxies)
+  return Scenes.read(proxies, nil, {}, true)
+end
+
 -- What the project holds now. A script can act on several legacy devices, so scripts are compared
 -- with all of them and their replacements in mind.
 function Migration:snapshots(legacy)
-  local records, all = self:records(), {}
+  local records, all, lights = self:records(), {}, {}
   for _, row in ipairs(legacy) do
+    if row.proxy then
+      lights[row.proxy] = true
+    end
     local record = records[tostring(row.device)]
     for original, new in pairs(replacements({ device = row.device, proxy = row.proxy, new = record and record.new })) do
       all[original] = new
     end
   end
   local programs = Programming.snapshot()
-  return { programs = programs, scripts = Programming.read(all, programs), lighting = Scenes.snapshot() }
+  return { programs = programs, scripts = Programming.read(all, programs), lighting = readLighting(lights) }
 end
 
 -- What still uses the old device: its own scripts that aren't on the new one, and whatever acts on
@@ -181,7 +190,7 @@ function Migration:remaining(record, snapshots)
     rows[#rows + 1] = { kind = "link", name = link.name, device = label(link.peer) }
   end
   if record.proxy then
-    local lighting = Scenes.read({ [record.proxy] = true }, snapshots.lighting)
+    local lighting = snapshots.lighting
     if not Scenes.complete(lighting) then
       return nil, "Lighting scenes could not be read. Refresh and try again."
     end
@@ -293,7 +302,7 @@ function Migration:begin(p)
   if not Programming.read(replacements(record)) then
     return nil, "Programming could not be read, so nothing was changed. Refresh and try again."
   end
-  if record.proxy and not Scenes.complete(Scenes.read({ [record.proxy] = true })) then
+  if record.proxy and not Scenes.complete(readLighting({ [record.proxy] = true })) then
     return nil, "Lighting scenes could not be read, so nothing was changed. Refresh and try again."
   end
   self:save(record)
@@ -303,7 +312,7 @@ end
 function Migration:moveScenes(record, done)
   -- Keep the first reading only once the scenes may have changed. Until then, others can edit them.
   if not record.lighting then
-    local lighting = Scenes.read({ [record.proxy] = true })
+    local lighting = readLighting({ [record.proxy] = true })
     if not Scenes.complete(lighting) then
       return done("Lighting scenes could not be read. Refresh and try again.")
     end

@@ -2379,3 +2379,24 @@ names, properties and links, but none of its code.
 
 A second light in one of the scenes was not changed. No light was operated. The
 real legacy driver and an installation in use remain untested.
+
+### Replacing legacy devices after a code review on 2026-12-23
+
+A review of the code found cases that the first rehearsal had missed. They were
+fixed, and new stand-ins were replaced on the same pair of controllers:
+
+| Check                                                      | Result                                                    |
+| ---------------------------------------------------------- | --------------------------------------------------------- |
+| One light started, then another in the same scene replaced | Both finished with their own levels and fades             |
+| One scene with two actions for the light                   | Left on the list. The light's other scenes moved          |
+| One script that acts on two old lights                     | Each light was done once its line used the new one        |
+| Two keypad buttons with the same script                    | Removal refused until both scripts were copied            |
+| A scene edited after the replacement                       | Listed at once, when the light was added and when removed |
+| An original already added in another room                  | Refused, then finished after that device was moved        |
+| The new device deleted after the replacement               | The old light could be replaced again under its own name  |
+
+The scene check first used Director's project data, which was still out of date
+several minutes after an edit. It now asks the scene agent. No light was
+operated. Other fixes from the review, such as an interrupted connection, an add
+that Director never confirmed and an existing Experience Button, have only
+simulated tests.

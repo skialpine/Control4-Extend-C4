@@ -108,10 +108,8 @@ function C4:GetAllCodeItems()
 end
 
 local member, outcome, moves, adopted, reads, plannedWith = 101, { moved = true }, 0, nil, 0, nil
-function Scenes.snapshot()
-  return {}
-end
-function Scenes.read(members)
+function Scenes.read(members, snapshot, saved, every)
+  assert(not snapshot and saved and every, "the scene agent answers, not the lagging project data")
   local scenes = {}
   reads = reads + 1
   if members[member] then
