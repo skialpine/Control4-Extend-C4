@@ -27,7 +27,7 @@ local function connect(tag)
   local server
   local receive = child.connectPorts(tag, function(frame)
     assert(server.receive(frame))
-  end)
+  end, true)
   server = Relay.open(channel, tag, receive)
   server.offer()
   return server
@@ -51,3 +51,44 @@ server = connect("two")
 assert(#writes == 2 and #sent == 8 and not server.receive("relay one 101 close\n"))
 child.disconnect()
 server.close()
+
+-- An original without commands keeps its outputs read only.
+local shown
+function UpdateProperty(_, value)
+  shown = value
+end
+local reader = child.connectPorts("three", error, false)
+assert(reader("base three 100 0 1\n") and shown == "Connected. Outputs are read only")
+assert(not RFP[100](100, "OPEN") and #writes == 2)
+child.disconnect()
+
+-- A relay that reports late can be switched once its state is known.
+local value, verified
+local late = {
+  watch = function(port, _, refresh)
+    if port ~= 100 then
+      return nil
+    end
+    verified = refresh
+    return function() end, function()
+      return value
+    end
+  end,
+  command = channel.command,
+}
+local peer
+local deliver = child.connectPorts("four", function(frame)
+  assert(peer.receive(frame))
+end, true)
+peer = Relay.open(late, "four", function(frame)
+  assert(deliver(frame))
+end)
+peer.offer()
+assert(shown == "Connected" and not RFP[100](100, "OPEN") and #writes == 2)
+value = true
+local before = #sent
+verified()
+assert(#sent == before + 1 and sent[#sent] == "100 STATE_CLOSED" and #writes == 2)
+assert(RFP[100](100, "OPEN") and writes[3] == "100 open")
+child.disconnect()
+peer.close()

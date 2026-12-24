@@ -67,7 +67,10 @@ function C4:SendToDevice(id, command, p)
   end
   if command == "ExtendAttach" then
     currentKey = p.KEY
-    assert((p.KEY == "b" or p.KEY == "d" or p.KIND == "extender" or p.KIND == "keypad") and p.DIMS == "no")
+    assert(
+      (p.KEY == "b" or p.KEY == "d" or p.KIND == "extender" or p.KIND == "relay" or p.KIND == "keypad")
+        and p.DIMS == "no"
+    )
     send("open " .. p.TAG .. " " .. p.KEY .. "\n")
   elseif command == "ExtendFrame" then
     frames[#frames + 1] = p.DATA
@@ -289,37 +292,42 @@ assert(emit.b and emit.d and not unfinished() and request(add).error)
 Imports.close()
 server.close()
 
--- The module keeps the same catalog identity when its contact is rewired.
+-- Each module keeps the same catalog identity when its contact is rewired.
 local ioAdapter = require("c4.wireless_io")
-local module = ioAdapter.extender .. "/60"
-devices[5] = { driverFileName = Catalog.packageFor("extender"), deviceName = "Inputs", roomName = "Study" }
-require("lib.persist"):set("ImportedLights/abcd", { [module] = 5 })
-local function bind(id)
-  function C4:GetBoundConsumerDevices()
-    return { [id] = "Contact" }
-  end
-  channels[module] = ioAdapter.channel(ioAdapter.extender, 60, { room = "Office", device = "Inputs" }, {
-    [200] = { id = id, driver = "contactsingle_contactswitch_c4.c4i" },
-  })
-  channels[module].command = nil
-end
 function C4:GetVariable(_, variable)
   return variable == 1002 and "1" or "0"
 end
-bind(81)
-frames = {}
-open()
-assert(#frames == 1 and frames[1]:match("^base %S+ 200 0 0"))
-bind(91)
-OnDeviceEvent(81, 2)
-assert(#frames == 1, "The previous consumer is no longer bound")
-request({ refresh = true })
-assert(#frames == 2 and frames[2]:match("^base %S+ 200 0 0"))
-OnDeviceEvent(81, 2)
-OnDeviceEvent(91, 1)
-assert(#frames == 3 and frames[3]:match("^live %S+ 200 1 0"))
-Imports.close()
-server.close()
+for file, contact in pairs({ [ioAdapter.extender] = 200, ["cardaccess_wirelessrelay.c4i"] = 202 }) do
+  local module = file .. "/60"
+  local kind = file == ioAdapter.extender and "extender" or "relay"
+  devices[5] = { driverFileName = Catalog.packageFor(kind), deviceName = "Inputs", roomName = "Study" }
+  require("lib.persist"):set("ImportedLights/abcd", { [module] = 5 })
+  local function bind(id)
+    function C4:GetBoundConsumerDevices()
+      return { [id] = "Contact" }
+    end
+    channels = {
+      [module] = ioAdapter.channel(file, 60, { room = "Office", device = "Inputs" }, {
+        [contact] = { id = id, driver = "contactsingle_contactswitch_c4.c4i" },
+      }),
+    }
+    channels[module].command = nil
+  end
+  bind(81)
+  frames = {}
+  open()
+  assert(#frames == 1 and frames[1]:match("^base %S+ " .. contact .. " 0 0"))
+  bind(91)
+  OnDeviceEvent(81, 2)
+  assert(#frames == 1, "The previous consumer is no longer bound")
+  request({ refresh = true })
+  assert(#frames == 2 and frames[2]:match("^base %S+ " .. contact .. " 0 0"))
+  OnDeviceEvent(81, 2)
+  OnDeviceEvent(91, 1)
+  assert(#frames == 3 and frames[3]:match("^live %S+ " .. contact .. " 1 0"))
+  Imports.close()
+  server.close()
+end
 
 -- A listed keypad delivers its events and accepts nothing but a subscription.
 local pad = "control4_keypad_kpz-11-w.c4i/70"

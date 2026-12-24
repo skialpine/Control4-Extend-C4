@@ -25,6 +25,9 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Added **Replace legacy devices** to Quick Setup. It adds each replacement with
   the same name and room, moves a light's scenes and button links, lists the
   Programming left to move and removes old devices that nothing uses.
+- Added switching for WCS10-R and CXZ-RCR1-B relays. Commands go through the
+  device on the original relay port. Existing pairings cover relays too. Update
+  both Connectors.
 - Added sharing for LDZ-5D1 outlet dimmers. Each dimmable load is listed as its
   own light. Update both Connectors.
 - Added button lights to the keypad preview. An original button's light follows

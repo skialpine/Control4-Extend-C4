@@ -17,7 +17,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 1.4e At the next lab connection, use unbound standard KPZ-31 and KPZ-61 examples. Compare each physical position with the native Programming editor. Have the installer save distinct comment-only scripts for every offered Single, Double and Triple Tap (9 and 18 possible mappings). Read back the event owner and ID for each. Record unavailable gestures explicitly. Verify Press, Release and button links, including the unused KPZ-31 positions. Do not execute scripts or infer missing IDs.
 - [x] 1.4f Compare the verified originals and the Extend Keypad runtime events in both the Programming UI and automation interface. Correct any missing or mislabelled events, exclude unused positions, and verify saved scripts reopen on the correct button. Remove temporary examples and confirm cleanup after collecting all mappings.
 - [x] 1.4g Press all six buttons of a physical KPZ-61. Compare every event with its copy and set each button light from the copy.
-- [ ] 1.4 Verify all gestures on the KPZ-31, and double and triple taps on every KPZ-61 button. Document event ordering, timing and LED support separately. Require evidence for every paddle model before signing off gesture support.
+- [ ] 1.4 Verify all gestures on the KPZ-31. The KPZ-61 is covered by 1.4g, where the owner made every gesture on all six buttons. Document event ordering, timing and LED support separately. Require evidence for every paddle model before signing off gesture support.
 - [ ] 1.5 Verify WCS10-R port addressing, feedback, contact and temperature semantics using isolated loads. Record reported units and unavailable states.
 - [ ] 1.6 Prove automatic encrypted pairing without installer-supplied certificates on OS 3.3.0 and 4.3.0. Test first use, incorrect secrets, revocation, restart and resource use before choosing transport.
 - [x] 1.7 Qualify optional server verification, custom CA trust and mutual authentication separately. Test invalid credentials and rejection without downgrade in both directions.
@@ -48,6 +48,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 
 - [x] 3.0 Verify CXZ-RCR1-B read-only discovery, embedded package installation, duplicate prevention and all eight port definitions. Exercise independent feedback with simulated consumers.
 - [ ] 3.0a Qualify bound CXZ-RCR1-B consumers, physical relay commands with isolated loads, contact transitions, repair and latency.
+- [x] 3.1a Share the WCS10-R and enable outputs on both modules through their source consumers. Simulate a refused command, a late first state, reconnect without commands and a read-only source.
 - [ ] 3.1 Qualify physical relay, contact and temperature channels independently on isolated loads. Verify units, Programming, bindings, isolation and no output commands at startup or reconnect.
 - [x] 3.2 Complete missing-target repair in Quick Setup. Have an independent reviewer repeat discovery, room assignment and missing-target recovery at normal and constrained sizes.
 - [x] 3.3a Simulate missing packages, load refusal with a stored package, repeat setup, interrupted adds across Connector restart, preserved edits and reassignment. Recheck the destination before resuming.

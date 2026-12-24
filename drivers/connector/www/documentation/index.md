@@ -10,7 +10,7 @@ Keep the original devices, bindings and Programming in place.
    pairing**.
 1. In the original project choose **Share original lights**. Enter the
    destination controller address. Pairing allows control of all supported
-   lights. Choose **Request pairing**.
+   lights and relays. Choose **Request pairing**.
 1. Refresh both pages. Compare the full codes. If they match, approve the
    destination first and then the original. Certificates are exchanged
    automatically. If the codes differ, choose **Cancel pairing** on both
@@ -116,17 +116,35 @@ driver and restored after updates. To return to managed renewal, select
 removes custom credentials. A connection failure never selects Automatic for
 you.
 
-## Isolated relay preview
+## Relays
 
-The destination Connector includes **Extend Contact/Relay Extender** for the
-CXZ-RCR1-B. Select **Relays** to add the module once. Match its four relay
-outputs and four contact inputs by number in Connections. This preview is read
-only. A port without a supported bound consumer has no feedback.
+Quick Setup lists two relay modules from the original project. Select **Relays**
+and add each module once:
 
-The Connector also includes **Extend Relay** for the test catalog. Select
-**Relays** and add the module once. In Connections, bind one consumer to each
-SPST relay port you use. The internal magnetic contact is separate. Use the
-consumers for Programming. This preview has no physical outputs.
+- Card Access WCS10-R as **Extend Relay**, with two relay ports and the internal
+  magnetic contact. Its temperature is not shared.
+- Control4 CXZ-RCR1-B as **Extend Contact/Relay Extender**, with four relay
+  ports and four contact inputs.
+
+**These relays switch real equipment.** An existing pairing covers them too,
+once both Connectors are updated. In the original project, each relay port you
+share needs its own **Generic Gas Fireplace** device, and each contact a
+**Contact Switch**. Other devices on a port are not supported yet, so that port
+shows no state and can't be switched. In the destination project, connect your
+own device to the port with the same number and use it for Programming.
+
+Commands go through the device in the original project, so its events, timers
+and Programming still run. Keep a shut-off timer there for heaters and similar
+equipment. While the Connector shows the other project as offline, a command
+from the destination, including Off, is not sent and not repeated later. If the
+network fails without the Connector noticing, a command can be lost or arrive
+late.
+
+Reconnecting restores each relay's state without switching it. A port accepts
+commands only after the original has reported its state.
+
+While that state is unknown or the link is down, your own device keeps showing
+the last one.
 
 Under Advanced, Latency Diagnostics records local work when enabled. Use Actions
 to print a summary to Lua or reset the samples. Turn diagnostics off after

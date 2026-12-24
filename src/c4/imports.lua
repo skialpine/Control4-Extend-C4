@@ -67,6 +67,7 @@ local function attach(key, id)
     NAME = row[3],
     KIND = row[6],
     DIMS = row[4] and "yes" or "no",
+    CONTROL = row[5] and "yes" or "no",
   })
 end
 
@@ -173,8 +174,9 @@ local function browse(done, all)
     end
     snapshot, reading = fresh, nil
     for key, id in pairs(assigned) do
-      -- An extender's port bindings can change without changing its catalog row.
-      if not routes[key] or routes[key].kind == "extender" then
+      -- A relay module's port bindings can change without changing its catalog row.
+      local kind = routes[key] and routes[key].kind
+      if not routes[key] or kind == "extender" or kind == "relay" then
         attach(key, id)
       end
     end

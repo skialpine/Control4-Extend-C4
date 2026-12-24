@@ -46,7 +46,7 @@ local function connect(binding, stream)
     end,
     Link.sender(stream, binding, function(frame)
       assert(receive(frame))
-      assert(not receive(frame))
+      assert(frame:match("^base") or not receive(frame))
       last = frame
     end)
   )
@@ -56,6 +56,7 @@ assert(not receive("live first 999 1 1\n"))
 local first = connect(100, "first")
 local second = connect(101, "first")
 local contact = connect(202, "first")
+-- Each opening snapshot starts its sequence.
 assert(#sent == 2)
 assert(sent[1][1] == 100 and sent[1][2] == "STATE_CLOSED")
 assert(sent[2][1] == 101 and sent[2][2] == "STATE_OPENED")
@@ -132,7 +133,7 @@ local child = Relay.new(channel.kind)
 local server
 local deliver = child.connectPorts("module", function(frame)
   assert(server.receive(frame))
-end)
+end, true)
 server = Relay.open(channel, "module", deliver)
 server.offer()
 assert(#outputs == 3)
@@ -142,8 +143,7 @@ for port, input in pairs(inputs) do
   assert(states[port] == "CLOSED")
   if port < 200 then
     local before = #outputs
-    assert(not RFP[port](port, "OPEN"))
-    assert(server.receive("relay module " .. port .. " open\n"))
+    assert(RFP[port](port, "OPEN"))
     assert(#outputs == before + 1 and outputs[#outputs] == input.id .. " OPEN")
   else
     assert(not RFP[port] and not server.receive("relay module " .. port .. " close\n"))
@@ -153,22 +153,127 @@ assert(#outputs == 7)
 child.disconnect()
 server.close()
 
--- A discovered physical provider is read only, including with a known consumer.
+-- Both physical modules are found, and commands go to the consumer on each port.
+local wireless = "cardaccess_wirelessrelay.c4i"
+local modules = { [60] = extender, [61] = wireless }
 function C4:GetDevices(query)
-  if query.C4iNames == extender then
-    return { [60] = { driverFileName = extender, deviceName = "Module", roomName = "Studio" } }
+  if query.C4iNames then
+    assert(query.C4iNames == wireless .. "," .. extender)
+    local found = { [62] = { driverFileName = "other.c4i" } }
+    for id, file in pairs(modules) do
+      found[id] = { driverFileName = file, deviceName = "Module", roomName = "Studio" }
+    end
+    return found
   end
   local id = tonumber(query.DeviceIds)
   return { [id] = { driverFileName = id < 80 and consumers[100].driver or consumers[202].driver } }
 end
+function C4:GetBoundConsumerDevices(provider, binding)
+  -- Nothing is connected to the wireless module's contact.
+  if provider == 61 and binding == 202 then
+    return nil
+  end
+  return { [inputs[binding].id] = "Fixture" }
+end
 C4.GetRoomID = nil
-local physical = ioAdapter.discover({})[extender .. "/60"]
-assert(physical.kind == "extender" and not physical.command)
-local snapshots = 0
-server = Relay.open(physical, "safe", function(frame)
-  assert(frame:match("^base safe %d+ 0 0\n$"))
-  snapshots = snapshots + 1
+local physical = ioAdapter.discover({})
+assert(physical["other.c4i/62"] == nil)
+for id, file in pairs(modules) do
+  local item = physical[file .. "/" .. id]
+  assert(item.kind == (id == 60 and "extender" or "relay"))
+  local first = 0
+  server = Relay.open(item, "safe", function(frame)
+    assert(frame:match("^base safe %d+ 0 0\n$"))
+    first = first + 1
+  end)
+  -- Connecting reads each state and commands nothing.
+  local count = #outputs
+  server.offer()
+  assert(first == (id == 60 and 8 or 2) and #outputs == count)
+  assert(server.receive("relay safe 100 close\n") and outputs[#outputs] == "71 CLOSE")
+  assert(not server.receive("relay safe 202 close\n") and #outputs == count + 1)
+  server.close()
+  assert(not server.receive("relay safe 100 close\n") and #outputs == count + 1)
+end
+
+-- A consumer without a verified state is never commanded. A state that changes
+-- without an event is corrected after the variables settle.
+local listeners, verifiedState, relayState = {}, "0", "1"
+function RegisterVariableListener(device, variable, callback)
+  listeners[device .. "/" .. variable] = callback
+end
+function UnregisterVariableListener(device, variable)
+  listeners[device .. "/" .. variable] = nil
+end
+function C4:GetVariable(_, variable)
+  return variable == 1002 and verifiedState or relayState
+end
+local written = {}
+server = Relay.open(physical[wireless .. "/61"], "late", function(frame)
+  written[#written + 1] = frame
 end)
 server.offer()
-assert(snapshots == 8 and not server.receive("relay safe 100 close\n") and #outputs == 7)
+assert(#written == 2 and written[1]:match(" %?\n$") and written[2]:match(" %?\n$"))
+local count = #outputs
+assert(not server.receive("relay late 100 open\n") and #outputs == count)
+local function set(verified, state)
+  local before = #written
+  if state ~= relayState then
+    relayState = state
+    listeners["71/1000"]()
+  end
+  if verified ~= verifiedState then
+    verifiedState = verified
+    listeners["71/1002"]()
+  end
+  assert(#written == before)
+end
+local function settled(expected)
+  local before = #written
+  ShimFireTimers("Relay.Settle.71")
+  assert(#written == before + (expected and 1 or 0) and (not expected or written[#written] == expected))
+end
+set("1", "1")
+settled("base late 100 0 1\n")
+settled()
+assert(server.receive("relay late 100 open\n") and #outputs == count + 1)
+-- An event for the same change goes first, so nothing is sent twice.
+set("1", "0")
+OnDeviceEvent(71, 1)
+assert(written[#written] == "live late 100 1 0\n")
+settled()
+-- The state turns out different after verification was lost.
+set("0", "0")
+settled("base late 100 1 ?\n")
+assert(not server.receive("relay late 100 open\n") and #outputs == count + 1)
+set("1", "1")
+settled("base late 100 1 1\n")
+set("1", "0")
 server.close()
+assert(not next(listeners))
+settled()
+
+-- A consumer moved to another shared module keeps reporting when the old one closes.
+local bound = 61
+function C4:GetBoundConsumerDevices(provider)
+  return provider == bound and { [71] = "Fixture" } or nil
+end
+verifiedState, relayState = "1", "0"
+local function moved(provider, tag)
+  local item = ioAdapter.channel(wireless, provider, { room = "Workshop", device = "Module" }, { [100] = inputs[100] })
+  local session = Relay.open(item, tag, function(frame)
+    written[#written + 1] = frame
+  end)
+  session.offer()
+  return session
+end
+local before = moved(61, "old")
+bound = 62
+local after = moved(62, "new")
+before.close()
+OnDeviceEvent(71, 2)
+assert(written[#written] == "live new 100 1 1\n")
+set("0", "0")
+settled("base new 100 1 ?\n")
+after.close()
+assert(not next(listeners))

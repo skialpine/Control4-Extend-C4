@@ -98,10 +98,11 @@ light's state as unknown after a controller restart until the light has
 reported. `extend.foundation` now passes on Director's reason for the start,
 which `extend.settle` needs.
 
-## Extend Template v0.0.12 through v0.0.15
+## Extend Template v0.0.12 through v0.0.16
 
 The Connector uses `extend.scenes` to move a light's scenes to its replacement
 and `extend.programming` to list the Programming left to move. Version 0.0.13
 lets an interrupted scene move continue when this driver created the
 replacement. Version 0.0.14 counts a keypad press that follows a lost release.
 Version 0.0.15 lets a light's ordinary scenes move when others can't be copied.
+Version 0.0.16 sends a relay state that changes without an event.

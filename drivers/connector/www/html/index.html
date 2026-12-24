@@ -177,7 +177,7 @@
     } else if (el("step").hidden) {
       message(state + ". Refresh after the other project responds.");
     } else {
-      message(view.share ? "Start on the destination first. Pairing allows control of all supported lights." : "Start here, then request pairing in the original project.");
+      message(view.share ? "Start on the destination first. Pairing allows control of all supported lights and relays." : "Start here, then request pairing in the original project.");
       button(view.share ? "request" : "enroll", view.share ? "Request pairing" : "Start pairing");
     }
   }
@@ -208,8 +208,8 @@
       seen[light.id] = {
         recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" ? ["switch","experience"] : [family],
         originFamily:family === "extender" ? "relay" : family,
-        description:family === "extender" ? "4 relay outputs · 4 contact inputs · Read only" :
-          family === "relay" ? "2 relay outputs · 1 magnetic contact" : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
+        description:family === "extender" ? "4 relay outputs · 4 contact inputs" + (light.control ? "" : " · Read only") :
+          family === "relay" ? "2 relay outputs · 1 magnetic contact" + (light.control ? "" : " · Read only") : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
         existing:!!light.destination, locked:!!light.destination, status:light.status,
         mapping:light.destination && label(light.localRoom, light.destination)
       };
@@ -295,7 +295,7 @@
     const items = picker.selected;
     show("preview");
     text("review-detail", items.some(item => item.family === "relay" || item.family === "extender")
-      ? "Physical relay outputs are disabled. Bind each port separately in Connections."
+      ? "These relays switch real equipment. Bind each port separately in Connections."
       : "Check the original and destination before adding devices.");
     text("preview-rows","");
     text("apply-status","");

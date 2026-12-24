@@ -2400,3 +2400,33 @@ several minutes after an edit. It now asks the scene agent. No light was
 operated. Other fixes from the review, such as an interrupted connection, an add
 that Director never confirmed and an existing Experience Button, have only
 simulated tests.
+
+### Switching relays on 2026-12-24
+
+A lab controller on OS 3.4.3 switched both relays of a real WCS10-R in a project
+on OS 3.3.0. Each relay drove an electric heater through its own Generic Gas
+Fireplace device. The owner confirmed that both heaters came on and went off.
+Times run from the command on the copy until the original reported its new
+state.
+
+| Action              | Relay 1            | Relay 2            |
+| ------------------- | ------------------ | ------------------ |
+| Close from the copy | 0.7 seconds        | 0.4 seconds        |
+| Open from the copy  | 0.4 seconds        | 0.4 seconds        |
+| Original and copy   | Matched throughout | Matched throughout |
+
+The original project keeps its own shut-off timer for these heaters. Afterwards
+the copy and its consumers were removed and the two Connectors were unpaired.
+Both relays stayed open.
+
+A code review afterwards found that a relay changing without an event could
+leave the copy showing the wrong state. After that fix, both heaters were
+switched again from new copies on the same controllers. Both relays closed in
+0.6 seconds or less and opened in 0.4 seconds or less, and each copy matched its
+original at every check. The owner saw both heaters come on. The fix itself has
+only simulated tests, because no relay changed without an event.
+
+Not tested: losing the connection while a relay is closed, a module that
+restarts, the internal contact on real hardware, temperature, and the physical
+outputs of a CXZ-RCR1-B. The Connector sends no regular check over the link, so
+a network failure can go unnoticed until the connection closes.

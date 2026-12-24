@@ -10,7 +10,7 @@ with zipfile.ZipFile(sys.argv[1]) as package:
 
 mock = """
 const fixture = [
-  {id:"ext",name:"Workshop I/O",room:"Workshop",kind:"extender",dims:false,control:false},
+  {id:"ext",name:"Workshop I/O",room:"Workshop",kind:"extender",dims:false,control:true},
   {id:"module",name:"Test module",room:"Workshop",kind:"relay",dims:false,control:true},
   {id:"pad",name:"Entry",room:"Porch",kind:"keypad",dims:false,control:false},
   {id:"b", name:"Reading lamp", room:"Office", dims:false, control:true},
@@ -83,7 +83,7 @@ with sync_playwright() as pl:
         snap("ports")
         page.click("#review")
         assert "4 relay outputs · 4 contact inputs" in page.inner_text("#preview-rows")
-        assert "Physical relay outputs are disabled" in page.inner_text("#review-detail")
+        assert "These relays switch real equipment" in page.inner_text("#review-detail")
         assert "Workshop · Test module → Study · Test module · Relay" in page.inner_text("#preview-rows")
         snap("relay")
         page.click("#edit")
@@ -95,7 +95,7 @@ with sync_playwright() as pl:
         snap("keypad")
         page.click("#review")
         assert "Porch · Entry → Study · Entry · Keypad" in page.inner_text("#preview-rows")
-        assert "Physical relay outputs" not in page.inner_text("#review-detail")
+        assert "These relays" not in page.inner_text("#review-detail")
         snap("keypad-review")
         page.click("#edit")
         page.click("#clear")
