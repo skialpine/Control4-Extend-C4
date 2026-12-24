@@ -177,7 +177,7 @@
     } else if (el("step").hidden) {
       message(state + ". Refresh after the other project responds.");
     } else {
-      message(view.share ? "Start on the destination first. Pairing allows control of all supported lights." : "Start here, then request pairing in the original project.");
+      message(view.share ? "Start on the destination first. Pairing allows control of all supported lights and relays." : "Start here, then request pairing in the original project.");
       button(view.share ? "request" : "enroll", view.share ? "Request pairing" : "Start pairing");
     }
   }

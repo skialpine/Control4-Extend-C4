@@ -10,7 +10,7 @@ Keep the original devices, bindings and Programming in place.
    pairing**.
 1. In the original project choose **Share original lights**. Enter the
    destination controller address. Pairing allows control of all supported
-   lights. Choose **Request pairing**.
+   lights and relays. Choose **Request pairing**.
 1. Refresh both pages. Compare the full codes. If they match, approve the
    destination first and then the original. Certificates are exchanged
    automatically. If the codes differ, choose **Cancel pairing** on both
@@ -126,8 +126,9 @@ and add each module once:
 - Control4 CXZ-RCR1-B as **Extend Contact/Relay Extender**, with four relay
   ports and four contact inputs.
 
-**These relays switch real equipment.** In the original project, each relay port
-you share needs its own **Generic Gas Fireplace** device, and each contact a
+**These relays switch real equipment.** An existing pairing covers them too,
+once both Connectors are updated. In the original project, each relay port you
+share needs its own **Generic Gas Fireplace** device, and each contact a
 **Contact Switch**. Other devices on a port are not supported yet, so that port
 shows no state and can't be switched. In the destination project, connect your
 own device to the port with the same number and use it for Programming.
