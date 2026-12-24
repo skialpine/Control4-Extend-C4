@@ -9,7 +9,7 @@ extra_required_checks: ''
 github_org: skialpine
 icon_source: sketch
 icon_style: shaped
-numbered_releases: false
+numbered_releases: true
 primary_color: '#109EFF'
 project_description: Control4 Extend Connector and Light
 project_name: Control4-Extend-C4
