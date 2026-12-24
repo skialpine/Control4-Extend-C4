@@ -2420,8 +2420,11 @@ the copy and its consumers were removed and the two Connectors were unpaired.
 Both relays stayed open.
 
 A code review afterwards found that a relay changing without an event could
-leave the copy showing the wrong state. That is fixed, with simulated tests
-only. The fix has not run on a controller.
+leave the copy showing the wrong state. After that fix, both heaters were
+switched again from new copies on the same controllers. Both relays closed in
+0.6 seconds or less and opened in 0.4 seconds or less, and each copy matched its
+original at every check. The owner saw both heaters come on. The fix itself has
+only simulated tests, because no relay changed without an event.
 
 Not tested: losing the connection while a relay is closed, a module that
 restarts, the internal contact on real hardware, temperature, and the physical
