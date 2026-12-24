@@ -34,7 +34,7 @@ end
 
 local function read(device)
   local ok, properties = pcall(GetDeviceProperties, device)
-  return ok and type(properties) == "table" and properties or {}
+  return ok and type(properties) == "table" and next(properties) and properties or nil
 end
 
 function Legacy.count()
@@ -52,23 +52,28 @@ end
 --   "renamed"    the original's name differs, so its ID may now belong to another device
 --   "duplicate"  another device copies the same original
 --   "keypad"     the installer chooses its original          "unknown" an unexpected driver
+--   "unreadable" its settings could not be read, so what it copies isn't known
 function Legacy.review(rows)
   local originals, result, used = sources(rows), {}, {}
   for raw, device in pairs(C4:GetDevices({ C4iNames = LIGHT .. "," .. KEYPAD }) or {}) do
     local own = id(raw)
     if own and (device.driverFileName == LIGHT or device.driverFileName == KEYPAD) then
       local properties = read(own)
-      local source = id(properties["Device ID"])
+      local source = id(properties and properties["Device ID"])
       local row = { device = own, name = device.deviceName, room = device.roomName, roomId = id(device.roomId) }
       result[#result + 1] = row
       if device.driverFileName == KEYPAD then
-        row.issue = source and "keypad" or "unselected"
+        row.issue = not properties and "unreadable" or source and "keypad" or "unselected"
       else
         row.proxy = proxyOf(device)
         -- Rooms, scenes and Programming show the proxy's name, not the driver's.
         row.name = row.proxy and C4:GetDeviceDisplayName(row.proxy) or row.name
         local original = source and originals[source]
-        row.issue = not source and "unselected" or not row.proxy and "unknown" or not original and "unlisted" or nil
+        row.issue = not properties and "unreadable"
+          or not source and "unselected"
+          or not row.proxy and "unknown"
+          or not original and "unlisted"
+          or nil
         if original then
           row.id, row.original, row.dims = original[1], original[3], original[4]
           local chosen = tostring(properties["Device ID Selected"] or ""):match("^%[%d+%]%s*(.-)%s*$")
@@ -83,7 +88,7 @@ function Legacy.review(rows)
   end
   for _, copies in pairs(used) do
     for _, row in ipairs(#copies > 1 and copies or {}) do
-      row.issue = row.issue or "duplicate"
+      row.issue = (not row.issue or row.issue == "renamed") and "duplicate" or row.issue
     end
   end
   table.sort(result, function(a, b)

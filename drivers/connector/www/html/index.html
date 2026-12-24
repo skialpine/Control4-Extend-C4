@@ -386,18 +386,19 @@
     unselected:"It copies nothing. Choose its device in the old driver, or delete it in Composer.",
     unlisted:"Its original is not shared by the other project, or is a type Extend does not support.",
     duplicate:"Another old device copies the same original. Delete one in Composer, then refresh.",
+    unreadable:"Its settings could not be read. Choose Refresh to try again.",
     unknown:"This version of the old driver is not recognized. Add its replacement from the device list."
   };
   const left = {
-    copy: "copy the script to the new device",
+    copy: "copy the script to the new device, or delete it if you don’t need it",
     action: "change the script to use the new device",
-    changed: "check the script, which changed during the move"
+    changed: "the new device has a different script for this event. Check it, then delete the old one"
   };
   // The events that have scripts are bold in Composer, which shows no event numbers.
   function tasks(rows) {
     const counts = new Map();
     for (const row of rows) {
-      const task = row.kind === "programming" ? "Programming on " + row.device + (row.todo === "copy" ? " (old)" : "") + ": " + left[row.todo] :
+      const task = row.kind === "programming" ? "Programming on " + row.device + (row.todo === "action" ? "" : " (old)") + ": " + left[row.todo] :
         row.kind === "link" ? "Connections: move " + row.name + " (" + row.device + ") to the new device" :
           (row.kind === "scene" ? "Lighting scene " : "Lighting group ") + row.name + ": replace the old device with the new one";
       counts.set(task,(counts.get(task) || 0) + 1);
@@ -405,6 +406,8 @@
     return Array.from(counts, ([task,count]) => task + (count > 1 ? " (" + count + " times)" : ""));
   }
   let plan;
+  // The installer's own choices, by device. Every refresh rebuilds the list.
+  const choices = {};
   const removable = row => row.stage === "moved" && row.online && Array.isArray(row.remaining) && !row.remaining.length;
   // The page has the controller session that Composer opened it with. A driver can't delete devices.
   function session() {
@@ -449,7 +452,9 @@
       pick.type = "checkbox";
       pick.dataset.device = row.device;
       // A name that no longer matches needs the installer's own choice.
-      pick.checked = !row.issue;
+      const choice = choices[row.device] || {picked:!row.issue};
+      const choose = () => { choices[row.device] = {picked:pick.checked,id:row.id}; migrateControls(); };
+      pick.checked = choice.picked;
       name.append(pick," " + title);
       item.append(name);
       if (keypad) {
@@ -457,12 +462,15 @@
         source.setAttribute("aria-label","Original keypad for " + title);
         source.add(new Option("Choose the original keypad",""));
         for (const pad of plan.keypads) source.add(new Option(label(pad.room,pad.name),pad.id));
-        source.onchange = () => { row.id = source.value; pick.checked = !!source.value; migrateControls(); };
-        pick.onchange = () => { if (!source.value) pick.checked = false; migrateControls(); };
+        source.value = choice.id || "";
+        if (source.value) row.id = source.value;
+        else { source.value = ""; pick.checked = false; }
+        source.onchange = () => { row.id = source.value; pick.checked = !!source.value; choose(); };
+        pick.onchange = () => { if (!source.value) pick.checked = false; choose(); };
         item.append(source);
         note("Reconnect its buttons in Composer after it is replaced.");
       } else {
-        pick.onchange = migrateControls;
+        pick.onchange = choose;
         note("Copies " + row.original + (row.stage === "started" ? ". Not finished. Replace it again to continue." : ""));
         if (row.issue === "renamed") note("The old driver knew it as " + row.previous + ". Select it only if this is the same device.");
       }

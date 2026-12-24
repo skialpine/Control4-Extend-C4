@@ -26,7 +26,7 @@ add(140, LIGHT, "", "")
 add(150, LIGHT, "60", "[60] Keypad")
 add(160, LIGHT, "31", "[31] Lamp", {})
 add(170, KEYPAD, "1950", "[1950] Keypad", {})
-add(180, KEYPAD, nil, nil, {})
+add(180, KEYPAD, "", "", {})
 function C4:GetDevices(p)
   assert(p.C4iNames == LIGHT .. "," .. KEYPAD)
   return devices
@@ -61,8 +61,12 @@ add(100, LIGHT, "31", "[31] Lamp")
 add(190, LIGHT, "31", "[31] Lamp")
 add(200, LIGHT, "41", "[41] Fan", {})
 assert(issues() == "100 duplicate, 190 duplicate, 200 unknown", issues())
--- An unreadable device is never matched.
+-- Even when the original was renamed since.
+add(100, LIGHT, "31", "[31] Before")
+add(190, LIGHT, "31", "[31] Before")
+assert(issues() == "100 duplicate, 190 duplicate, 200 unknown", issues())
+-- An unreadable device is never matched, nor said to copy nothing.
 GetDeviceProperties = function()
   error("busy")
 end
-assert(issues() == "100 unselected, 190 unselected, 200 unselected", issues())
+assert(issues() == "100 unreadable, 190 unreadable, 200 unreadable", issues())

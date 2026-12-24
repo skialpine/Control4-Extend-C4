@@ -441,20 +441,29 @@ end
 -- One migration per link, so a new pairing never continues an old one's work.
 local function migration()
   if not link.migration then
+    local owner = link
     local host = {
       origin = link.origin,
+      -- A reconnection makes a new link, with its own migration.
+      current = function()
+        return link == owner
+      end,
       assigned = function(key)
         local id = key == link.primary and C4:GetDeviceID() or assigned[key]
         return device(id, snapshot.byId[key] or {}) and id
       end,
       online = function(id, key)
         local ok, props = pcall(GetDeviceProperties, id)
-        return link ~= nil and ok and selected(id, key) and connected[props["Driver Status"]] == true
+        -- A light that hosts the connection has no other Connector to ask it for its source.
+        return link == owner
+          and ok
+          and (id == C4:GetDeviceID() and key == link.primary or selected(id, key))
+          and connected[props["Driver Status"]] == true
       end,
       add = function(p, done)
-        -- Finish an interrupted add only when its device was found.
+        -- Replacing again confirms the retry of an interrupted add, whose device is used if found.
         local review = Recovery.review(Recovery.slot(link.origin, p.id), assigned)
-        p.recover = review and review.id and review.id > 0 and review.id or nil
+        p.recover = review and review.id
         add(p, done)
       end,
     }

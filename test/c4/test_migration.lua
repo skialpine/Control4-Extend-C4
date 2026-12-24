@@ -21,9 +21,14 @@ local properties = {
   [100] = { ["Device ID"] = "31", ["Device ID Selected"] = "[31] Lamp" },
   [110] = { ["Device ID"] = "1950", ["Device ID Selected"] = "[1950] Pad" },
 }
+local created = {
+  ["200"] = { driverFileName = "Extend.Light.c4z", roomName = "Den", roomId = 9 },
+  ["210"] = { driverFileName = "Extend.Light.c4z", roomName = "Den", roomId = 9 },
+  ["300"] = { driverFileName = "Extend.Keypad.c4z", roomName = "Den", roomId = 9 },
+}
 function C4:GetDevices(p)
   if p.DeviceIds then
-    return { [p.DeviceIds] = devices[p.DeviceIds] }
+    return { [p.DeviceIds] = devices[p.DeviceIds] or created[p.DeviceIds] }
   end
   return devices
 end
@@ -102,23 +107,28 @@ function C4:GetAllCodeItems()
   return programs
 end
 
-local member, outcome, moves, adopted = 101, { moved = true }, 0, nil
+local member, outcome, moves, adopted, reads, plannedWith = 101, { moved = true }, 0, nil, 0, nil
 function Scenes.snapshot()
   return {}
 end
 function Scenes.read(members)
   local scenes = {}
+  reads = reads + 1
   if members[member] then
     scenes[member] = { [0] = { id = 0, name = "Evening", saved = "{}" } }
   end
   return { version = 2, scenes = scenes, groups = {}, members = { scenes = {}, groups = {} } }
 end
-function Scenes.directScenePlan(saved, proxy)
-  assert(saved.scenes[tostring(proxy)]["0"].name == "Evening")
+function Scenes.directScenePlan(saved, proxy, approved, partial)
+  assert(partial, "scenes that can't be copied stay on the list")
+  plannedWith = approved
+  if not saved.scenes[tostring(proxy)] then
+    return nil
+  end
   return { {} }
 end
 function Scenes.moveDirectScenes(_, old, new, active, adopt, _, mayRemove)
-  assert(old == 101 and new == 201 and active() and adopt and mayRemove())
+  assert(active() and adopt and mayRemove())
   moves, adopted = moves + 1, adopt
   if outcome.moved then
     member = new
@@ -128,12 +138,15 @@ function Scenes.moveDirectScenes(_, old, new, active, adopt, _, mayRemove)
   return d
 end
 
-local assigned, online, added = {}, true, {}
+local assigned, online, added, current = {}, true, {}, true
 local Migration = require("c4.migration")
 local host = {
   rows = { { lamp, "Den", "Lamp", true, true }, { pad, "Hall", "Entry", false, false, "keypad" } },
   revision = "r1",
   origin = "abcd",
+  current = function()
+    return current
+  end,
   assigned = function(key)
     return assigned[key]
   end,
@@ -256,3 +269,120 @@ assert(#call({ action = "migration" }).rows == 1 and not migration:records()["10
 -- A light that was here before may have scenes of its own.
 devices["100"], member = old, 101
 assert(migrate(100, lamp).stage == "moved" and adopted == true)
+
+-- What follows starts from two lights and a keypad that nothing replaced yet.
+local lamp2 = "light_ip_control4_ldz-102-w.c4i/40/41"
+local function reset()
+  require("lib.persist"):set(migration:slot(), {})
+  devices["100"] = {
+    driverFileName = LIGHT,
+    deviceName = "Link Client",
+    roomName = "Den",
+    roomId = 9,
+    proxies = { ["101"] = { driverFileName = "light_v2.c4i" } },
+  }
+  devices["120"] = {
+    driverFileName = LIGHT,
+    deviceName = "Link Client 2",
+    roomName = "Den",
+    roomId = 9,
+    proxies = { ["121"] = { driverFileName = "light_v2.c4i" } },
+  }
+  properties[120] = { ["Device ID"] = "41", ["Device ID Selected"] = "[41] Spot" }
+  names[101], names[121], names[211], proxies[210] = "Lamp", "Spot", "New spot", 211
+  host.rows = {
+    { lamp, "Den", "Lamp", true, true },
+    { lamp2, "Den", "Spot", true, true },
+    { pad, "Hall", "Entry", false, false, "keypad" },
+  }
+  assigned, member, wires, programs = {}, 101, {}, { event_mgr = {} }
+  outcome, online, current = { moved = true }, true, true
+  migration = Migration.new(host)
+end
+function host.add(p, done)
+  assigned[p.id] = p.id == lamp and 200 or p.id == lamp2 and 210 or 300
+  done({ added = true })
+end
+local function replace(device, key)
+  assert(migrate(device, key).stage == "added")
+  return migrate(device, key)
+end
+
+-- One script that acts on both lights is done once it acts on both new ones, whatever else changed.
+reset()
+local function both(first, second, extra)
+  local entry = script(500, 1, first)
+  entry.codeitem.subitems[2] = { type = 1, device = second, cmdcond = { xml = "off" } }
+  entry.codeitem.subitems[3] = extra
+  return entry
+end
+programs = { event_mgr = { both(101, 121) } }
+assert(replace(100, lamp).stage == "moved" and replace(120, lamp2).stage == "moved")
+assert(plannedWith[101] == 201, "a light replaced earlier counts as the same scene member")
+programs = { event_mgr = { both(201, 121) } }
+assert(#row(100).remaining == 0 and #row(120).remaining == 1)
+programs = { event_mgr = { both(201, 211, { type = 1, device = 500 }) } }
+assert(retire(100).ready and retire(120).ready)
+-- A light's own script counts as copied when its copy uses the other new light.
+programs = { event_mgr = { script(101, 5004, 121), script(201, 5004, 211) } }
+assert(retire(100).ready)
+-- A different script there is reported. Deleting the old one settles it.
+programs = { event_mgr = { script(101, 5004, 500), script(201, 5004, 211) } }
+assert(row(100).remaining[1].todo == "changed")
+programs = { event_mgr = { script(201, 5004, 211) } }
+assert(retire(100).ready)
+
+-- Two buttons with the same script need two copies.
+reset()
+assert(replace(110, pad).stage == "moved")
+programs = { event_mgr = { script(110, 11302, 500), script(110, 11312, 500), script(301, 5002, 500) } }
+assert(#row(110).remaining == 1 and row(110).remaining[1].todo == "copy" and retire(110).error)
+programs.event_mgr[4] = script(301, 5102, 500)
+assert(retire(110).ready)
+
+-- Scenes are read again until this move may have changed them.
+reset()
+assert(migrate(100, lamp).stage == "added")
+outcome = { moved = false, originalScenesVerified = true }
+assert(migrate(100, lamp).error and not migration:records()["100"].lighting)
+outcome = { moved = false, originalScenesVerified = true, stagedAddition = true }
+assert(migrate(100, lamp).error and migration:records()["100"].lighting)
+local before = reads
+outcome = { moved = true }
+assert(migrate(100, lamp).stage == "moved" and reads == before, "a started scene keeps its first reading")
+
+-- Deleting the new device starts over, under the first name.
+created["200"], assigned[lamp] = nil, nil
+assert(names[101] == "Lamp (old)" and row(100).stage == nil)
+created["200"] = { driverFileName = "Extend.Light.c4z", roomName = "Den", roomId = 9 }
+member = 101
+assert(replace(100, lamp).stage == "moved" and names[101] == "Lamp (old)" and names[201] == "Lamp")
+
+-- An original that was added before must be a light in the same room.
+reset()
+assigned[lamp] = 200
+created["200"].roomId, created["200"].roomName = 12, "Test"
+assert(migrate(100, lamp).error:match("already added in Test") and not migration:records()["100"])
+created["200"].roomId, created["200"].driverFileName = 9, "Extend.Switch.c4z"
+assert(migrate(100, lamp).error:match("Experience Button") and not migration:records()["100"])
+created["200"].driverFileName = "Extend.Light.c4z"
+
+-- A lost connection records nothing, and an error leaves the next replacement possible.
+assert(migrate(100, lamp).stage == "moved")
+reset()
+assert(migrate(100, lamp).stage == "added")
+local transfer = Scenes.moveDirectScenes
+function Scenes.moveDirectScenes(...)
+  local result = transfer(...)
+  current = false
+  return result
+end
+assert(migrate(100, lamp).error:match("interrupted") and row(100).stage == "started" and names[101] == "Lamp")
+Scenes.moveDirectScenes, current = transfer, true
+local bindings = C4.GetBindingsByDevice
+function C4:GetBindingsByDevice()
+  error("not now")
+end
+assert(migrate(100, lamp).error:match("unexpectedly") and not migration.busy)
+C4.GetBindingsByDevice = bindings
+assert(migrate(100, lamp).stage == "moved")

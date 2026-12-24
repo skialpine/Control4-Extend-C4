@@ -51,10 +51,12 @@ device list instead, at any time.
    device takes the old one's name and room. A light also takes its scenes and
    its On, Off and Toggle button links. The old device stays with "(old)" after
    its name.
-1. In Composer, finish what the page lists. Move the old device's Programming to
-   the new one, change scripts that act on the old one and reconnect a keypad's
-   buttons. Lighting groups and scenes with several actions for one light are
-   also listed. Choose **Refresh** to update the list.
+1. In Composer, finish what the page lists. Copy the old device's Programming to
+   the new one, or delete a script you no longer need. Change scripts that act
+   on the old device and reconnect a keypad's buttons. The list also has
+   lighting groups, and scenes that have several actions for the light, flash
+   it, delay it or don't set its level. Replace the old light in those yourself.
+   Choose **Refresh** to update the list.
 1. Choose **Remove old devices** when it appears. The page offers only devices
    that no Programming, connection or lighting scene uses. Check favorites,
    schedules and apps such as HomeKit yourself.

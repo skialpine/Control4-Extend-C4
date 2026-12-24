@@ -146,13 +146,19 @@ with sync_playwright() as pl:
         assert page.is_disabled("#migrate-apply")
         assert "The old driver knew it as Fan" in page.inner_text("#migrate-rows")
         page.select_option("#migrate-rows select", "pad")
+        page.uncheck("#migrate-rows input >> nth=0")
+        page.click("#migrate-refresh")
+        page.wait_for_function("!document.querySelector('#migrate-refresh').disabled")
+        assert [box.is_checked() for box in picks.all()] == [False, True, False], "a refresh keeps the installer's choices"
+        assert page.input_value("#migrate-rows select") == "pad"
+        page.check("#migrate-rows input >> nth=0")
         page.check("#migrate-backup")
         snap("migrate")
         assert page.is_hidden("#migrate-remove")
         page.click("#migrate-apply")
         page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Replaced 2 of 2.')")
         assert page.evaluate("steps") == ["100 x", "100 x", "110 pad", "110 pad"]
-        assert "Programming on Pad (old): copy the script to the new device (2 times)" in page.inner_text("#migrate-rows")
+        assert "Programming on Pad (old): copy the script to the new device, or delete it if you don’t need it (2 times)" in page.inner_text("#migrate-rows")
         # Without the controller's session the installer deletes the old device in Composer.
         assert page.is_hidden("#migrate-remove") and "Lamp (old)” in Composer" in page.inner_text("#migrate-rows")
         snap("migrated")

@@ -5,6 +5,7 @@ local Legacy = require("c4.legacy")
 local Programming = require("extend.programming")
 local Scenes = require("extend.scenes")
 local codec = require("extend.codec")
+local log = require("lib.logging")
 local persist = require("lib.persist")
 local Migration = {}
 Migration.__index = Migration
@@ -12,10 +13,10 @@ Migration.__index = Migration
 -- A light's button links, from the legacy driver's IDs to ours. It also has color links, which
 -- a Control4 dimmer or switch has no use for.
 local links = { [86] = 300, [91] = 301, [81] = 302 }
-local LINK, OLD = "BUTTON_LINK", " (old)"
+local LINK, OLD, LIGHT = "BUTTON_LINK", " (old)", require("c4.catalog").packageFor("light")
 local CHECKS, INTERVAL = 10, 300
 
--- `host` answers for the paired project: rows, revision, origin, assigned(key),
+-- `host` answers for the paired project: rows, revision, origin, current(), assigned(key),
 -- add(request, done) and online(device, key).
 function Migration.new(host)
   return setmetatable({ host = host }, Migration)
@@ -37,6 +38,27 @@ end
 
 local function proxyOf(id)
   return tointeger((C4:GetProxyDevicesById(id))) or id
+end
+
+-- Whether a device is still in the project. A failed lookup isn't an answer.
+local function find(id)
+  local found = C4:GetDevices({ DeviceIds = tostring(id) })
+  if type(found) == "table" then
+    return found[id] or found[tostring(id)], next(found) == nil
+  end
+end
+
+-- The record of a move. One whose new device was deleted is over, so the old device can be
+-- replaced again.
+function Migration:record(device)
+  local records = self:records()
+  local record = records[tostring(device)]
+  if record and record.stage == "moved" and select(2, find(record.new)) then
+    records[tostring(device)] = nil
+    persist:set(self:slot(), records)
+    return nil
+  end
+  return record
 end
 
 local function replacements(record)
@@ -98,29 +120,51 @@ local function label(id)
   return C4:GetDeviceDisplayName(id) or ("Device " .. id)
 end
 
--- What still uses the old device. Returns nil and a reason when that can't be read, which is never
--- the same as nothing.
+-- What the project holds now. A script can act on several legacy devices, so scripts are compared
+-- with all of them and their replacements in mind.
+function Migration:snapshots(legacy)
+  local records, all = self:records(), {}
+  for _, row in ipairs(legacy) do
+    local record = records[tostring(row.device)]
+    for original, new in pairs(replacements({ device = row.device, proxy = row.proxy, new = record and record.new })) do
+      all[original] = new
+    end
+  end
+  local programs = Programming.snapshot()
+  return { programs = programs, scripts = Programming.read(all, programs), lighting = Scenes.snapshot() }
+end
+
+-- What still uses the old device: its own scripts that aren't on the new one, and whatever acts on
+-- it. The installer can also delete a script from the old device to be done with it. Returns nil and
+-- a reason when that can't be read, which is never the same as nothing.
 function Migration:remaining(record, snapshots)
-  local rows = {}
-  local scripts = Programming.read(replacements(record), snapshots.programs)
+  local rows, map = {}, replacements(record)
+  local scripts = snapshots.scripts and Programming.read(map, snapshots.programs)
   if not scripts then
     return nil, "Programming could not be read. Refresh and try again."
   end
-  local map = replacements(record)
+  for key, row in pairs(scripts) do
+    row.script = assert(snapshots.scripts[key]).script
+  end
   -- The old keypad numbers its events differently, so its script is looked for on any event of
-  -- the new one.
+  -- the new one. Two buttons can have the same script, so each copy counts once.
+  local claimed = {}
   local function eventFor(device, event)
     if record.proxy then
       return event
     end
-    local saved = record.scripts[device .. ":" .. event] or scripts[device .. ":" .. event]
-    for _, row in pairs(scripts) do
-      if row.device == map[record.device] and saved and row.script == saved.script then
+    for key, row in pairs(scripts) do
+      if
+        row.device == map[record.device]
+        and not claimed[key]
+        and row.script == scripts[device .. ":" .. event].script
+      then
+        claimed[key] = true
         return row.event
       end
     end
   end
-  for _, row in ipairs(Programming.remaining(record.scripts, scripts, map, eventFor)) do
+  for _, row in ipairs(Programming.remaining({}, scripts, map, eventFor)) do
     local own = map[row.device] ~= nil
     rows[#rows + 1] = {
       kind = "programming",
@@ -155,19 +199,19 @@ function Migration:remaining(record, snapshots)
 end
 
 function Migration:view()
-  local records, present = self:records(), {}
+  local records, present = nil, {}
   local rows = Legacy.review(self.host.rows)
   local snapshots
   local result = { rows = rows, revision = self.host.revision, keypads = {} }
   for _, row in ipairs(rows) do
-    local record = records[tostring(row.device)]
+    local record = self:record(row.device)
     present[tostring(row.device)] = true
     if record then
       row.name, row.id, row.stage, row.issue = record.name, record.id, record.stage, nil
       row.original = record.original or row.original
       row.new = record.new and label(proxyOf(record.new))
       if record.stage == "moved" then
-        snapshots = snapshots or { programs = Programming.snapshot(), lighting = Scenes.snapshot() }
+        snapshots = snapshots or self:snapshots(rows)
         row.remaining, row.problem = self:remaining(record, snapshots)
         row.online = self.host.online(record.new, record.id)
       end
@@ -180,9 +224,9 @@ function Migration:view()
   end
   -- A removed device needs no record. One lookup by ID confirms that it is gone.
   local changed = false
+  records = self:records()
   for key in pairs(records) do
-    local found = not present[key] and C4:GetDevices({ DeviceIds = key })
-    if type(found) == "table" and not next(found) then
+    if not present[key] and select(2, find(key)) then
       records[key], changed = nil, true
     end
   end
@@ -190,6 +234,20 @@ function Migration:view()
     persist:set(self:slot(), records)
   end
   return result
+end
+
+-- An original that was already added keeps its device, which must be able to take the old one's place.
+local function unsuitable(new, light, room)
+  local device = find(new)
+  if not device then
+    return "The new device could not be read. Refresh and try again."
+  elseif light and device.driverFileName ~= LIGHT then
+    return "This original was already added as an Experience Button. Delete that button in Composer, then refresh."
+  elseif tointeger(device.roomId) ~= room then
+    return "This original was already added in "
+      .. tostring(device.roomName or "another room")
+      .. ". Move that device to the old one’s room in Composer, then refresh."
+  end
 end
 
 function Migration:begin(p)
@@ -216,45 +274,61 @@ function Migration:begin(p)
   if not reviewed.roomId then
     return nil, "Put the old device in a room in Composer, then refresh."
   end
+  local existing = self.host.assigned(p.id)
+  local problem = existing and unsuitable(existing, reviewed.proxy, reviewed.roomId)
+  if problem then
+    return nil, problem
+  end
   local record = {
     device = reviewed.device,
     proxy = reviewed.proxy,
     id = p.id,
     original = source[3],
-    name = reviewed.name,
+    -- A device that was replaced before still has the ending.
+    name = reviewed.name:sub(-#OLD) == OLD and reviewed.name:sub(1, -#OLD - 1) or reviewed.name,
     room = reviewed.roomId,
     stage = "started",
   }
-  -- Read everything before the first change.
-  record.scripts = Programming.read(replacements(record))
-  if not record.scripts then
+  -- Check that everything can be read before the first change.
+  if not Programming.read(replacements(record)) then
     return nil, "Programming could not be read, so nothing was changed. Refresh and try again."
   end
-  if record.proxy then
-    local lighting = Scenes.read({ [record.proxy] = true })
-    if not Scenes.complete(lighting) then
-      return nil, "Lighting scenes could not be read, so nothing was changed. Refresh and try again."
-    end
-    record.lighting = codec.encode(Scenes.checkpoint(lighting))
+  if record.proxy and not Scenes.complete(Scenes.read({ [record.proxy] = true })) then
+    return nil, "Lighting scenes could not be read, so nothing was changed. Refresh and try again."
   end
   self:save(record)
   return record
 end
 
 function Migration:moveScenes(record, done)
-  local saved = codec.decode(record.lighting)
-  local plans = Scenes.directScenePlan(saved, record.proxy)
-  -- Groups and scenes with several actions for one light are left on the installer's list.
+  -- Keep the first reading only once the scenes may have changed. Until then, others can edit them.
+  if not record.lighting then
+    local lighting = Scenes.read({ [record.proxy] = true })
+    if not Scenes.complete(lighting) then
+      return done("Lighting scenes could not be read. Refresh and try again.")
+    end
+    record.lighting = codec.encode(Scenes.checkpoint(lighting))
+    self:save(record)
+  end
+  -- Another light of the same scene may have been replaced since.
+  local approved = {}
+  for _, other in pairs(self:records()) do
+    if other.stage == "moved" and other.proxy then
+      approved[other.proxy] = proxyOf(other.new)
+    end
+  end
+  local plans = Scenes.directScenePlan(codec.decode(record.lighting), record.proxy, approved, true)
+  -- Groups and scenes that can't be copied are left on the installer's list.
   if not plans then
     return done()
   end
-  local origin, new = self.host.origin, record.new
+  local new = record.new
   Scenes.moveDirectScenes(
     plans,
     record.proxy,
     proxyOf(new),
     function()
-      return self.host.origin == origin
+      return self.host.current()
     end,
     -- A light added here has no scenes of its own, so an unfinished one is this move's.
     record.added and "own" or true,
@@ -265,6 +339,10 @@ function Migration:moveScenes(record, done)
   ):next(function(result)
     if result.moved then
       return done()
+    end
+    if result.originalScenesVerified and not result.stagedAddition then
+      record.lighting = nil
+      self:save(record)
     end
     done(
       "Lighting scenes were not moved"
@@ -278,7 +356,7 @@ function Migration:moveScenes(record, done)
   end)
 end
 
-function Migration:moveLinks(record, done)
+function Migration:moveLinks(record, done, guard)
   local before = connections(record)
   if not before then
     return done("Connections could not be read. Refresh and try again.")
@@ -297,6 +375,9 @@ function Migration:moveLinks(record, done)
   end
   local checks = 0
   local function check()
+    if not self.host.current() then
+      return done()
+    end
     checks = checks + 1
     local left
     for _, link in ipairs(before) do
@@ -314,14 +395,14 @@ function Migration:moveLinks(record, done)
     if checks >= CHECKS then
       return done("Button links could not be confirmed. Check them in Composer Connections.")
     end
-    SetTimer("Extend.Migration.Links", INTERVAL, check)
+    SetTimer("Extend.Migration.Links", INTERVAL, guard(check))
   end
   check()
 end
 
 -- One call does one step, so the page can show progress and an interrupted move can continue.
 function Migration:step(p, done)
-  local record = self:records()[tostring(p.device)]
+  local record = self:record(p.device)
   if not record then
     local problem
     record, problem = self:begin(p)
@@ -355,9 +436,21 @@ function Migration:step(p, done)
   if not self.host.online(record.new, record.id) then
     return done({ stage = "added", waiting = true })
   end
+  local unfit = unsuitable(record.new, record.proxy, record.room)
+  if unfit then
+    return done({ error = unfit })
+  end
   self.busy = true
+  local over = false
   local function finish(problem)
-    self.busy = false
+    if over then
+      return
+    end
+    over, self.busy = true, false
+    -- A new connection starts its own move, so an interrupted one must not record or rename.
+    if not problem and not self.host.current() then
+      problem = "The connection to the other project was interrupted. Replace this one again to continue."
+    end
     if problem then
       return done({ error = problem })
     end
@@ -367,29 +460,40 @@ function Migration:step(p, done)
     RenameDevice(proxyOf(record.new), record.name)
     done({ stage = "moved" })
   end
-  local function wire(problem)
+  -- Without this, an unexpected error would leave every later replacement waiting.
+  local function guard(run)
+    return function(...)
+      local ok, reason = pcall(run, ...)
+      if not ok then
+        log:error("Replacing a legacy device stopped: %s", tostring(reason))
+        finish("Replacing this device stopped unexpectedly. Refresh, then replace it again.")
+      end
+    end
+  end
+  local wire = guard(function(problem)
     if problem then
       return finish(problem)
     end
-    self:moveLinks(record, finish)
-  end
-  if record.proxy then
-    return self:moveScenes(record, wire)
-  end
-  wire()
+    self:moveLinks(record, finish, guard)
+  end)
+  guard(function()
+    if record.proxy then
+      return self:moveScenes(record, wire)
+    end
+    wire()
+  end)()
 end
 
 -- The page deletes the device, so check again right before it does.
 function Migration:retire(p, done)
-  local record = self:records()[tostring(p.device)]
+  local record = self:record(p.device)
   if not record or record.stage ~= "moved" or p.confirmed ~= true then
     return done({ error = "Refresh and review the old device again." })
   end
   if not self.host.online(record.new, record.id) then
     return done({ error = "The new device is not connected to its original. Check it before removing the old one." })
   end
-  local snapshots = { programs = Programming.snapshot(), lighting = Scenes.snapshot() }
-  local rows, problem = self:remaining(record, snapshots)
+  local rows, problem = self:remaining(record, self:snapshots(Legacy.review(self.host.rows)))
   if not rows then
     return done({ error = problem })
   end

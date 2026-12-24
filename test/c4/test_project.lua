@@ -366,3 +366,41 @@ local gone = request({ refresh = true })
 assert(not press and gone.missing[1].family == "keypad" and gone.missing[1].device == 6)
 Imports.close()
 server.close()
+
+-- What a migration asks of the project it runs in.
+local Migration = require("c4.migration")
+local create, host = Migration.new, nil
+Migration.new = function(given)
+  host = given
+  return create(given)
+end
+channels = { a = channel("a", "Study", true), c = channel("c", "Hall", true) }
+other, server = false, newServer()
+open()
+local revision = request({ refresh = true }).revision
+assert(not request({ action = "migration" }).error and host.current())
+-- The light that hosts the pairing is its own destination.
+GetDeviceProperties = function()
+  return { ["Driver Status"] = require("c4.keypad_client").eventStatus }
+end
+assert(host.assigned("a") == 1 and host.online(1, "a"))
+-- Replacing again retries an add that Director never confirmed.
+local sent, result = #callbacks, nil
+local function retry()
+  result = nil
+  host.add({ id = "c", name = "Desk", room = 8, revision = revision }, function(value)
+    result = value
+  end)
+end
+retry()
+ShimFireTimers("Companions.Selected." .. #callbacks)
+assert(#callbacks == sent + 1 and result.error:match("not confirmed"))
+retry()
+assert(#callbacks == sent + 2 and not result, "the retry is sent")
+-- A new connection ends the earlier migration.
+Imports.close()
+assert(not host.current() and not host.online(1, "a"))
+open()
+assert(not host.current())
+Imports.close()
+server.close()
