@@ -31,12 +31,14 @@ Subcommands:
       LICENSE and no text file that names the AGPL.
 
   package.py tag-version <tag>
-      Print DRIVER_VERSION=YYYYMMDD from a vYYYYMMDD or vYYYYMMDD-suffix tag,
-      for CI's $GITHUB_ENV. Exit 1 on any other tag.
+      Print DRIVER_VERSION=YYYYMMDDRR from a vYYYYMMDDRR or vYYYYMMDDRR-suffix
+      tag, for CI's $GITHUB_ENV. Exit 1 on any other tag.
 
   package.py next-tag [--pre-release]
       Read the repo's tags, one a line, and print the next release tag: today's
-      vYYYYMMDD, or the day after the highest tag when that is today or later.
+      vYYYYMMDD01, or one past the highest tag when that is today or later.
+      Revision 99 is an ordinary build's, so a 99th release on a date is
+      refused.
       The updater orders by the number alone, so every tag, pre-release or not,
       takes a new one. With --pre-release the tag ends -rcN, N counting the
       pre-releases since the last final.
@@ -231,7 +233,7 @@ def check_license(build: str) -> int:
 
 
 TAG_VERSION = re.compile(
-    r"v([0-9]{4}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01]))(?:-.+)?"
+    r"v([0-9]{4}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])[0-9]{2})(?:-.+)?"
 )
 
 
@@ -239,7 +241,7 @@ def tag_version(tag: str) -> int:
     match = TAG_VERSION.fullmatch(tag)
     if not match:
         print(
-            f"Error: tag {tag} is not vYYYYMMDD or vYYYYMMDD-suffix, so it cannot give the driver version",
+            f"Error: tag {tag} is not vYYYYMMDDRR or vYYYYMMDDRR-suffix, so it cannot give the driver version",
             file=sys.stderr,
         )
         return 1
@@ -255,10 +257,15 @@ def next_tag(tags: list[str], today: date, pre_release: bool = False) -> int:
         if m
     ]
     taken = [number for number, _ in parsed]
-    version = int(today.strftime("%Y%m%d"))
+    version = int(today.strftime("%Y%m%d") + "01")
     if taken and max(taken) >= version:
-        latest = date(max(taken) // 10000, max(taken) // 100 % 100, max(taken) % 100)
-        version = int((latest + timedelta(days=1)).strftime("%Y%m%d"))
+        version = max(taken) + 1
+        if version % 100 == 99:
+            print(
+                f"Error: v{version - 1} is the last release its date can take, as revision 99 is an ordinary build's",
+                file=sys.stderr,
+            )
+            return 1
     if pre_release:
         final = max((number for number, pre in parsed if not pre), default=0)
         candidates = sum(1 for number, pre in parsed if pre and number > final)

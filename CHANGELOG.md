@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122417 - 2026-12-24
+
 ### Removed
 
 - **This breaks compatibility:** Removed Extend Light's separate paddle and
