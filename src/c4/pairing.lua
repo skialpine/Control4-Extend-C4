@@ -1,8 +1,15 @@
 -- The pairing format identifies the authority profile on disk and during setup.
--- Only an explicit code comparison can replace an earlier trust relationship.
+-- Only a new pairing can replace an earlier trust relationship.
 local persist = require("lib.persist")
 local format = "pair2"
-local Pairing = { prefix = format .. " " }
+local Pairing = {
+  prefix = format .. " ",
+  -- The project that uses the devices asks the original project to send its request.
+  invite = format .. " invite\n",
+  window = 120000,
+  unanswered = "No answer. Check that Extend Connector in the other project is up to date and not paired. "
+    .. "Then choose Pair in both projects within two minutes, one to use lights and one to share",
+}
 
 function Pairing.read(slot)
   local record = persist:get(slot, nil, true)

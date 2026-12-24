@@ -1,8 +1,10 @@
--- Replaces the legacy link devices of this project with Extend devices, one at a time. The new
--- device takes the old one's name, room, scenes and button links. A driver can't edit Programming,
--- so what is left is listed for the installer. The old device stays until nothing uses it.
+-- Replaces the legacy link devices of this project with Extend devices. The new device has "(new driver)"
+-- after its name until the old one's room, scenes and button links have moved to it. Then it takes the
+-- old one's name. A driver can't edit Programming, so what is left is listed for the installer. The old
+-- device stays until nothing uses it.
 local Legacy = require("c4.legacy")
 local Programming = require("extend.programming")
+local Project = require("extend.project")
 local Scenes = require("extend.scenes")
 local codec = require("extend.codec")
 local log = require("lib.logging")
@@ -13,8 +15,8 @@ Migration.__index = Migration
 -- A light's button links, from the legacy driver's IDs to ours. It also has color links, which
 -- a Control4 dimmer or switch has no use for.
 local links = { [86] = 300, [91] = 301, [81] = 302 }
-local LINK, OLD, LIGHT = "BUTTON_LINK", " (old)", require("c4.catalog").packageFor("light")
-local CHECKS, INTERVAL = 10, 300
+local LINK, LIGHT = "BUTTON_LINK", require("c4.catalog").packageFor("light")
+local CHECKS, INTERVAL, WAITS = 10, 300, 30
 
 -- `host` answers for the paired project: rows, revision, origin, current(), assigned(key),
 -- add(request, done) and online(device, key).
@@ -219,6 +221,7 @@ function Migration:view()
       row.name, row.id, row.stage, row.issue = record.name, record.id, record.stage, nil
       row.original = record.original or row.original
       row.new = record.new and label(proxyOf(record.new))
+      row.old = label(record.proxy or record.device)
       if record.stage == "moved" then
         snapshots = snapshots or self:snapshots(rows)
         row.remaining, row.problem = self:remaining(record, snapshots)
@@ -294,7 +297,7 @@ function Migration:begin(p)
     id = p.id,
     original = source[3],
     -- A device that was replaced before still has the ending.
-    name = reviewed.name:sub(-#OLD) == OLD and reviewed.name:sub(1, -#OLD - 1) or reviewed.name,
+    name = Project.originalName(reviewed.name, reviewed.device),
     room = reviewed.roomId,
     stage = "started",
   }
@@ -353,15 +356,24 @@ function Migration:moveScenes(record, done)
       record.lighting = nil
       self:save(record)
     end
+    log:warn(
+      "Lighting scene %s of %s was not moved: %s (%s)",
+      tostring(result.scene),
+      record.name,
+      tostring(result.reason),
+      tostring(result.fields or "no settings differ")
+    )
+    -- Other devices can share a scene that is in an unknown state.
     done(
       "Lighting scenes were not moved"
         .. (result.scene and (" (" .. tostring(result.scene) .. ")") or "")
         .. (
           result.originalScenesVerified and ". The old device is still in all of them." or ". Check them in Composer."
-        )
+        ),
+      not result.originalScenesVerified
     )
   end, function()
-    done("Lighting scenes were not moved. Check them in Composer.")
+    done("Lighting scenes were not moved. Check them in Composer.", true)
   end)
 end
 
@@ -409,8 +421,8 @@ function Migration:moveLinks(record, done, guard)
   check()
 end
 
--- One call does one step, so the page can show progress and an interrupted move can continue.
-function Migration:step(p, done)
+-- One call does one step, so an interrupted move can continue. With `only`, it stops at the new device.
+function Migration:step(p, done, only)
   local record = self:record(p.device)
   if not record then
     local problem
@@ -431,7 +443,7 @@ function Migration:step(p, done)
     self:save(record)
     return self.host.add({
       id = record.id,
-      name = record.name,
+      name = Project.newName(record.name),
       room = record.room,
       revision = self.host.revision,
     }, function(result)
@@ -442,6 +454,9 @@ function Migration:step(p, done)
       done({ stage = "added" })
     end)
   end
+  if only then
+    return done({ stage = "added" })
+  end
   if not self.host.online(record.new, record.id) then
     return done({ stage = "added", waiting = true })
   end
@@ -451,7 +466,7 @@ function Migration:step(p, done)
   end
   self.busy = true
   local over = false
-  local function finish(problem)
+  local function finish(problem, stop)
     if over then
       return
     end
@@ -461,11 +476,14 @@ function Migration:step(p, done)
       problem = "The connection to the other project was interrupted. Replace this one again to continue."
     end
     if problem then
-      return done({ error = problem })
+      return done({ error = problem, stop = stop })
     end
     record.stage = "moved"
     self:save(record)
-    RenameDevice(record.proxy or record.device, record.name .. OLD)
+    RenameDevice(
+      record.proxy or record.device,
+      Project.oldName(record.name, record.device, record.proxy and "light" or "keypad")
+    )
     RenameDevice(proxyOf(record.new), record.name)
     done({ stage = "moved" })
   end
@@ -479,9 +497,9 @@ function Migration:step(p, done)
       end
     end
   end
-  local wire = guard(function(problem)
+  local wire = guard(function(problem, stop)
     if problem then
-      return finish(problem)
+      return finish(problem, stop)
     end
     self:moveLinks(record, finish, guard)
   end)
@@ -491,6 +509,39 @@ function Migration:step(p, done)
     end
     wire()
   end)()
+end
+
+-- The two steps of a batch: every new device is there before anything moves to one.
+function Migration:create(p, done)
+  local added = self:record(p.device)
+  added = added and self.host.assigned(added.id)
+  self:step(p, function(result)
+    if result.error or added then
+      return done(result.error)
+    end
+    Project:afterAdd():next(function()
+      done()
+    end)
+  end, true)
+end
+
+function Migration:finish(p, done)
+  local waits = 0
+  local function try()
+    self:step(p, function(result)
+      if not result.waiting then
+        return done(result.error, nil, result.stop)
+      end
+      waits = waits + 1
+      if waits >= WAITS then
+        return done(
+          "The new device did not connect to its original. Check it in Composer, then replace this one again."
+        )
+      end
+      SetTimer("Extend.Migration.Online", 1000, try)
+    end)
+  end
+  try()
 end
 
 -- The page deletes the device, so check again right before it does.
@@ -515,8 +566,6 @@ end
 function Migration:receive(p, done)
   if p.action == "migration" then
     return done(self:view())
-  elseif p.action == "migrate" then
-    return self:step(p, done)
   end
   self:retire(p, done)
 end

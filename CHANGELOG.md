@@ -20,14 +20,37 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Removed
+
+- **This breaks compatibility:** Removed Extend Light's separate paddle and
+  level events. Before updating, back up the project and write down the actions
+  on them. After updating, add the actions to the light's own events: under
+  **Buttons Events**, **Pressed**, **Released**, **Single Tap**, **Double Tap**
+  or **Triple Tap**, and its own level events. Composer shows the taps only
+  after the update. Extend Switch keeps its events.
+
 ### Added
 
 - Added **Replace legacy devices** to Quick Setup. It adds each replacement with
   the same name and room, moves a light's scenes and button links, lists the
-  Programming left to move and removes old devices that nothing uses.
+  Programming left to move and removes old devices that nothing uses. It says
+  how long a list takes, goes on when Composer closes the page and leaves out a
+  device that can't be replaced.
 - Added switching for WCS10-R and CXZ-RCR1-B relays. Commands go through the
   device on the original relay port. Existing pairings cover relays too. Update
   both Connectors.
+- Changed pairing to start in either project, with nothing to do in the other.
+  There are no codes to compare. Update both Connectors.
+- Added a list of the controllers found on the network when pairing. An address
+  can still be entered.
+- Added automatic updates from GitHub releases, with **Automatic Updates** and
+  **Update Channel** properties and an **Update Drivers** action on Extend
+  Connector.
+- Added **Top Control Link** and **Bottom Control Link** to Extend Light and
+  Extend Switch. A dimmer or switch with no load of its own can control another
+  light, like a keypad.
+- Changed Driver Status to show "Initializing" while a driver starts. The Lua
+  window accepts commands.
 - Added support for several Connectors in a project, each paired with a
   different controller. Quick Setup refuses a second Connector for the same
   controller. Existing pairings are unchanged. Update every Connector before
@@ -58,7 +81,10 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Added a backup preview for device replacements and conflicting assignments.
 - Added the paired project, encryption status and connected client count to
   Quick Setup.
-- Added a way to cancel pairing when the codes differ.
+- Added a way to cancel pairing.
+- Fixed adding or replacing several devices, which stopped when Composer
+  selected the first new device. The driver now goes through the whole list, and
+  Quick Setup shows its progress when you return.
 - Added a way to stop sharing while keeping mapped devices and Programming.
 - Added automatic, custom server and mutual TLS certificate options in Advanced
   with an action to apply changes.
@@ -76,8 +102,6 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Changed
 
-- Changed Extend Light to use the same paddle press, release and tap events as
-  Home Assistant lights.
 - Changed pairing to use certificates that pass strict verification, requiring
   both Connectors on earlier development builds to update and pair again.
 - Changed certificate replacement to verify the new credentials with the paired

@@ -50,25 +50,37 @@ store:set("ProjectIdentity", { trust = "old", peer = client, origin = originId }
 ShimPersistLand()
 connector.start()
 EC.Resume()
-assert(not receiver.paired() and not servers[secure] and not servers[setup] and status == "Not paired")
-local function compare()
-  commands.Enroll({ LOCAL_ADDRESS = listener, ADDRESS = client })
-  assert(servers[setup] and not servers[secure])
-  EC.Request({ ADDRESS = listener })
+assert(not receiver.paired() and not servers[secure] and servers[setup] and status == "Not paired")
+-- What Director has discovered, answered at once.
+local known = {}
+package.loaded["c4.controllers"].find = function(done)
+  done(known)
+end
+local function hello()
   OnConnectionStatusChanged(6002, setup, "ONLINE")
-  local request = frames[#frames].data
-  local raw = assert(request:match("^pair2 (%x+\n)$"))
-  assert(#raw == 65)
+  local text = frames[#frames].data
+  assert(#assert(text:match("^pair2 (%x+\n)$")) == 65)
+  return text
+end
+-- Both ends run here, so the end that answers starts with Enroll as the original does.
+local function pair()
+  commands.Enroll({ LOCAL_ADDRESS = listener, ADDRESS = client })
+  assert(servers[setup] and not servers[secure] and receiver.waiting())
+  EC.Request({ ADDRESS = listener })
+  local text = hello()
   local count = #responses
-  OnServerDataIn(1, raw, client)
-  assert(#responses == count)
+  -- Another address, or an earlier format, gets no answer.
+  OnServerDataIn(1, text, "192.0.2.77")
+  OnServerDataIn(1, text:sub(7), client)
+  assert(#responses == count and not servers[secure])
   ReceivedFromNetwork(6002, setup, "-----BEGIN CERTIFICATE-----|old|-----END CERTIFICATE-----|\n")
-  assert(status == "Waiting for approval")
-  OnServerDataIn(1, request, client)
-  local check = assert(status:match("^Compare (%x+)$"))
+  OnServerDataIn(1, text, client)
+  assert(#responses == count + 1 and servers[secure] and not receiver.waiting())
+  -- An answer that was lost is sent again.
+  OnServerDataIn(1, text, client)
+  assert(#responses == count + 2 and responses[#responses].data == responses[#responses - 1].data)
   ReceivedFromNetwork(6002, setup, responses[#responses].data)
-  assert(status == "Compare " .. check)
-  return { CHECK = check }
+  assert(status == "Pairing" and not receiver.paired())
 end
 
 local page = require("lib.ui.page")
@@ -86,32 +98,73 @@ local function cancel(share)
   return assert(response)
 end
 
-local check = compare()
-commands.Approve({ CHECK = "different" })
-EC.Approve({ CHECK = "different" })
-assert(not servers[secure] and #frames == 1 and not receiver.paired())
+pair()
 assert(cancel(false).error and servers[setup])
 assert(cancel(true).sent)
 assert(cancel(false).sent)
-commands.Approve(check)
-EC.Approve(check)
-assert(not servers[setup] and not servers[secure] and not receiver.paired())
+assert(not servers[secure] and not receiver.paired())
 
--- Let the listener expire before a peer arrives.
+-- Nothing answers.
 commands.Enroll({ LOCAL_ADDRESS = listener, ADDRESS = client })
 ShimFireTimers("Deadline")
-assert(status == "Pairing timed out" and not servers[setup] and not receiver.paired())
+assert(status:find("^No answer") and not receiver.waiting() and not receiver.paired())
 EC.Request({ ADDRESS = listener })
+local before = #frames
+hello()
+-- The request is repeated until the other project answers.
+ShimFireTimers("Dial")
+hello()
+assert(#frames == before + 2 and frames[#frames].data == frames[#frames - 1].data)
 ShimFireTimers("Deadline")
-assert(status == "Request expired")
+assert(status:find("^No answer"))
+ShimFireTimers("Dial")
 
-check = compare()
-commands.Approve(check)
-assert(servers[secure] and not servers[setup] and not receiver.paired())
+-- An unpaired Connector waits, and answers only a controller that Director has discovered.
+ShimFireTimers("Ready")
+assert(servers[setup] and not receiver.busy())
+local asked = "pair2 " .. ("ab"):rep(32) .. "\n"
 local sent = #responses
+OnServerDataIn(1, asked, client)
+assert(#responses == sent and not receiver.busy())
+known = { { address = client } }
+OnServerDataIn(1, "pair2 hello\n", client)
+assert(not receiver.busy())
+OnServerDataIn(1, asked, client)
+assert(#responses == sent + 1 and responses[#responses].data:match("^pair2 .+BEGIN CERTIFICATE") and servers[secure])
+receiver.cancel()
+assert(not servers[setup] and not servers[secure])
+
+-- Started in the project that uses the devices, it asks the original for its request.
+local function ask(params)
+  params.request = "start"
+  request = params
+  UIR.EXTEND_SETUP({})
+  return response
+end
+assert(ask({ action = "enroll", address = client, share = false }).sent)
+OnConnectionStatusChanged(6002, setup, "ONLINE")
+assert(frames[#frames].data == "pair2 invite\n")
+receiver.cancel()
+ShimFireTimers("Dial")
+-- The original answers that by starting its own request.
+known = { { address = listener } }
+ShimFireTimers("Ready")
+OnServerDataIn(1, "pair2 invite\n", "192.0.2.77")
+assert(not ask({}).pairing)
+OnServerDataIn(1, "pair2 invite\n", listener)
+assert(not servers[setup] and ask({}).pairing and response.share)
+OnConnectionStatusChanged(6002, setup, "ONLINE")
+assert(frames[#frames].data:match("^pair2 %x+\n$") and frames[#frames].binding ~= 6001)
+EC.Clear()
+
+pair()
+sent = #responses
 OnServerDataIn(2, "incorrect\n", client)
 assert(#responses == sent and not receiver.paired())
-EC.Approve(check)
+-- An earlier version of the other Connector listens only after approval there.
+OnConnectionStatusChanged(6001, secure, "OFFLINE")
+assert(status == "Pairing")
+ShimFireTimers("Dial")
 
 local project
 function C4:GetProjectItems(filter, limit, tags)

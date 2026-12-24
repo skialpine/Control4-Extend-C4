@@ -1,3 +1,5 @@
+<img alt="Extend for Control4" src="./images/header.png" width="500"/>
+
 # Extend Contact/Relay Extender
 
 This device switches the relays and reads the contacts of a CXZ-RCR1-B in

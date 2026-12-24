@@ -28,6 +28,12 @@ Quick Setup SHALL offer to replace the legacy link lights and keypads of the des
 - **THEN** its replacement is added in the same room and joins the same scenes and button links
 - **AND** the old light stays, marked as old, with a list of the Programming that still uses it
 
+#### Scenario: Replace many devices
+- **WHEN** the installer selects several old devices
+- **THEN** the page says about how long it takes and that Composer may stop responding before anything starts
+- **AND** every replacement is added first, under a name that marks it as new, with a pause after each
+- **AND** a device that cannot be replaced is reported while the others go on, unless a scene is left in an unknown state
+
 #### Scenario: Uncertain original
 - **WHEN** an old device has no original, shares one with another old device or names a different one
 - **THEN** it is not selected and the page says what to check
@@ -50,7 +56,7 @@ Setup SHALL show the paired project name, connection health, encryption status a
 
 #### Scenario: Review a new pairing
 - **WHEN** the installer starts pairing
-- **THEN** both projects identify the proposed peer and offer a matching verification step before granting access
+- **THEN** it completes without codes or approval in the other project, and both then identify the paired project
 - **AND** the drivers exchange public material directly and retain their private keys locally
 
 ### Requirement: Identify the original device from Properties

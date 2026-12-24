@@ -33,10 +33,18 @@ New links SHALL use verified TLS without installer-supplied certificates by defa
 
 #### Scenario: Pair without installer-supplied certificates
 - **WHEN** the installer pairs two new projects with valid pairing credentials and all certificate settings empty
-- **THEN** the drivers exchange public trust material directly and connect approved channels only after independent pairing confirmation
+- **THEN** the drivers exchange public trust material directly and connect channels without a step in the other project
+
+#### Scenario: Pair from either project
+- **WHEN** both projects have an unpaired Connector and the installer starts pairing in one of them
+- **THEN** both pair without codes or approval in the other project
+
+#### Scenario: Reject an unknown controller
+- **WHEN** a device that Director has not discovered as a Control4 controller asks an unpaired Connector to pair
+- **THEN** the request is ignored unless the installer started pairing with that address here
 
 #### Scenario: Reject an unknown project
-- **WHEN** an unpaired project attempts a connection
+- **WHEN** an unpaired project attempts to connect to a paired Connector
 - **THEN** it cannot read inventory, subscribe or send commands
 
 #### Scenario: Select custom server credentials later
@@ -61,7 +69,7 @@ An update SHALL retain opted-in credentials. Replacement SHALL preserve pairing,
 #### Scenario: Renew a managed server certificate
 - **WHEN** the managed server certificate approaches expiry and its authority remains trusted
 - **THEN** the issuer validates and saves a replacement before expiry and schedules its next renewal
-- **AND** the client can reconnect after the previous certificate expires without new pairing approval
+- **AND** the client can reconnect after the previous certificate expires without a new pairing
 
 #### Scenario: Independent driver updates
 - **WHEN** each driver reloads separately after pairing or renewal
@@ -69,7 +77,7 @@ An update SHALL retain opted-in credentials. Replacement SHALL preserve pairing,
 
 #### Scenario: Forget a link
 - **WHEN** a project revokes a link and reloads
-- **THEN** the revoked authorization stays removed and the former peer cannot restore access without fresh approval
+- **THEN** the revoked authorization stays removed and the former peer cannot restore access without a new pairing
 
 #### Scenario: Replace an expiring certificate
 - **WHEN** the installer supplies a replacement certificate and key for the same authorized peer

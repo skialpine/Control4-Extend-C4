@@ -64,7 +64,6 @@ local function offer(answer)
   reply, subscriptions = answer, 0
   EC.Enroll({ ADDRESS = "peer" })
   OnServerDataIn(1, "pair2 " .. token .. "\n", "peer")
-  EC.Approve({ CHECK = state:match("^Compare (.+)") })
   OnServerDataIn(2, "token", "peer")
   OnServerDataIn(2, "origin session abcd\n", "peer")
   OnServerDataIn(2, "writable session lamp/1/2\n", "peer")

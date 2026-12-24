@@ -53,6 +53,9 @@ local function reset()
 end
 
 function OPC.Certificate_Mode(value)
+  if not gInitialized then
+    return
+  end
   mode, staged = value, {}
   display()
 end
@@ -60,6 +63,10 @@ end
 for kind, field in pairs(tls.fields) do
   OPC.suppressDebug[field.label] = true
   OPC[(field.label:gsub(" ", "_"))] = function(value)
+    -- Every handler runs once at startup, when there is nothing to stage.
+    if value == "" then
+      return
+    end
     UpdateProperty(field.label, "")
     staged[kind] = tls.input(value, kind) or false
     if not staged[kind] then

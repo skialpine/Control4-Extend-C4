@@ -1497,11 +1497,12 @@ before installation signoff.
    backups reopen. Record the existing driver versions, mappings, settings,
    bindings, scene members, Programming and initial outputs privately. Confirm a
    recovery window with the installer. A package update can restart Director.
-1. Rehearse pairing and cancellation. Approve only matching codes. Verify both
-   names, encryption and one connected client. Check that browsing creates
-   nothing, add one virtual dimmer, then confirm duplicate prevention and fresh
-   state after restarting each side separately. Stop if a command or tap
-   replays, a mapping changes or the original no longer works locally.
+1. Rehearse pairing and cancellation. Check the other controller's address
+   before choosing Pair. Verify both names, encryption and one connected client.
+   Check that browsing creates nothing, add one virtual dimmer, then confirm
+   duplicate prevention and fresh state after restarting each side separately.
+   Stop if a command or tap replays, a mapping changes or the original no longer
+   works locally.
 1. Obtain separate approval before any installed project change. Pairing grants
    access to all supported original lights even if only one destination is
    added. Agree on that scope and the exact packages, operations, window and

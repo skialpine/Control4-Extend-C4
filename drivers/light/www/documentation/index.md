@@ -1,3 +1,5 @@
+<img alt="Extend for Control4" src="./images/header.png" width="500"/>
+
 # Extend Light
 
 This preview shows brightness and forwards paddle events from one light shared
@@ -16,10 +18,22 @@ brightness. Wait for “Receiving events” in Driver Status before checking
 Programming. If the status says “Waiting for light”, verify the selection on
 Extend Connector.
 
-In Programming, select this light under Device Events and choose **Top Double
-Tap** to respond to two taps on the upper paddle. Both paddles offer push,
-release, single, double and triple tap events. Level Changes is separate. The
-original driver continues to run its own Programming.
+In Programming, select this light under Device Events. Under **Buttons Events**,
+choose **Top** or **Bottom**, then **Pressed**, **Released**, **Single Tap**,
+**Double Tap** or **Triple Tap**, as on the original light. The original driver
+continues to run its own Programming.
+
+Earlier versions had separate paddle events. Updating removes them, so write
+down their actions first and add them here afterwards.
+
+### Control another light
+
+A dimmer or switch with no load of its own can control another light, like a
+keypad. Open Composer **Connections** and connect **Top Control Link** to that
+light's On Button Link and **Bottom Control Link** to its Off Button Link. A
+press turns the light on or off at once. Hold to dim, if the light can. A double
+or triple tap also runs its own Programming, as on a keypad. Remove any
+Programming that already controls the same light with these buttons.
 
 To check performance, enable **Latency Diagnostics** in Advanced, operate the
 light, then choose **Print timing summary to Lua** under Actions. Local

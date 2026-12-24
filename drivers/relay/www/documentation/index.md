@@ -1,3 +1,5 @@
+<img alt="Extend for Control4" src="./images/header.png" width="500"/>
+
 # Extend Relay
 
 This device switches the relays of a Card Access WCS10-R in another project.

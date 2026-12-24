@@ -5,6 +5,7 @@ local Keypad = require("c4.keypad")
 local Link = require("c4.light_link")
 local Source = require("extend.source")
 local Pages = require("extend.catalog")
+local Page = require("lib.ui.page")
 local Project = require("extend.project")
 local Setup = require("extend.setup")
 local persist = require("lib.persist")
@@ -12,10 +13,12 @@ local metrics = require("c4.performance")
 local Recovery = require("c4.recovery")
 local Legacy = require("c4.legacy")
 local Migration = require("c4.migration")
+local Batch = require("extend.batch")
 local Keypads = require("c4.keypad_client")
 local Imports = {}
 local link, snapshot, reading, pending, timing
 local routes, assigned, adding = {}, {}, {}
+local batch = Batch.new()
 local experience = Catalog.packageFor("experience")
 local function binary(row)
   return not row[4] and (not row[6] or row[6] == "switch")
@@ -111,7 +114,8 @@ local function view(showAll)
   local span = metrics:start("commissioning.catalog_matches")
   local result =
     { rooms = Project.rooms(), missing = missing(), lights = {}, connected = 0, revision = snapshot.revision }
-  result.legacy = legacy()
+  result.legacy, result.batch = legacy(), batch:state()
+  result.seconds = Imports.seconds()
   for _, row in ipairs(snapshot.rows) do
     local key = row[1]
     local id = key == link.primary and C4:GetDeviceID() or assigned[key]
@@ -334,7 +338,10 @@ local function add(p, done)
     local recovered = p.recover and p.recover > 0
     if not recovered then
       ShowInRoom(tointeger((C4:GetProxyDevicesById(receipt.id))) or receipt.id, room)
-      RefreshNavs()
+      -- A running list does this once, at its end.
+      if not batch:running() then
+        RefreshNavs()
+      end
     end
     done({ added = true, recovered = recovered, name = name })
   end
@@ -475,7 +482,79 @@ local function migration()
   host.rows, host.revision = snapshot.rows, snapshot.revision
   return link.migration
 end
-local migrating = { migration = true, migrate = true, retire = true }
+local migrating = { migration = true, retire = true }
+
+-- The seconds that one device usually takes, measured on a large project.
+local ADD_SECONDS, MOVE_SECONDS = 10, 10
+local steps = {
+  add = {
+    {
+      run = function(item, finish)
+        add(item, function(result)
+          if result.error or result.recovered then
+            return finish(result.error, result)
+          end
+          Project:afterAdd():next(function()
+            finish(nil, result)
+          end)
+        end)
+      end,
+      seconds = ADD_SECONDS,
+    },
+  },
+  -- Every new device is there before anything moves to one.
+  replace = {
+    {
+      run = function(item, finish)
+        migration():create(item, finish)
+      end,
+      seconds = ADD_SECONDS,
+    },
+    {
+      run = function(item, finish)
+        migration():finish(item, finish)
+      end,
+      seconds = MOVE_SECONDS,
+    },
+  },
+}
+
+-- How long one device takes, for the page to show before a list starts.
+function Imports.seconds()
+  return { add = Batch.estimate(steps.add, 1), replace = Batch.estimate(steps.replace, 1) }
+end
+
+-- Adds or replaces the confirmed devices. The driver goes on if Composer closes the page.
+local function start(p, done)
+  local items = type(p.items) == "table" and p.items or {}
+  if p.confirmed ~= true or #items == 0 or not snapshot then
+    return done({ error = "The device list changed. Refresh and review it again." })
+  end
+  for _, item in ipairs(items) do
+    if type(item) ~= "table" or item.revision ~= snapshot.revision then
+      return done({ error = "The device list changed. Refresh and review it again." })
+    end
+    item.confirmed = true
+  end
+  if not steps[p.kind] then
+    return done({ error = "Refresh and review the devices again." })
+  end
+  local owner = link
+  batch:start({
+    kind = p.kind,
+    items = items,
+    steps = steps[p.kind],
+    active = function()
+      return link == owner
+    end,
+    lost = "The connection to the other project was interrupted. Start the remaining devices again.",
+    changed = function(state)
+      Page.send("EXTEND_BATCH", { batch = state })
+    end,
+    finished = RefreshNavs,
+  })
+  done({ batch = batch:state() })
+end
 
 function Imports.install()
   UIR.EXTEND_OWNS = function(p)
@@ -493,6 +572,21 @@ function Imports.install()
   register("EXTEND_PROJECT", "EXTEND_PROJECT_RESULT", function(_, p, done)
     if link.repairing then
       return done({ error = "Wait for the source change to finish, then refresh." })
+    end
+    if p.action == "batch" then
+      return done({ batch = batch:state() })
+    end
+    if p.action == "dismiss" then
+      return done({ dismissed = batch:dismiss() })
+    end
+    if batch:running() then
+      if p.action then
+        return done({ error = "Devices are being set up. Refresh to see the progress." })
+      end
+      p.refresh = nil
+    end
+    if p.action == "start" then
+      return start(p, done)
     end
     if p.action == "repair" then
       return repair(p, done)

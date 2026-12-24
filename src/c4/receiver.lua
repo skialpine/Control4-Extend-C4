@@ -1,6 +1,7 @@
 local tls = require("c4.certificates")
 local Pairing = require("c4.pairing")
 local Links = require("c4.links")
+local Controllers = require("c4.controllers")
 local Peer = require("c4.peer")
 local peer
 -- The source project serves events over its outbound connection.
@@ -22,7 +23,7 @@ Source.register(function()
   return saved() or persist:get("ImportedTarget")
 end)
 local port, setup = Links.first, 48363
-local identity, pending, active, enrolling
+local identity, active, enrolling, idle, checking
 local companion, listener, deliver, control, access, incoming
 
 local renewalWarning, trial
@@ -58,7 +59,7 @@ local function close()
   CancelTimer("CustomExpiry")
   CancelTimer("Restore")
   retire()
-  pending, identity, renewalWarning = nil, nil, nil
+  identity, renewalWarning = nil, nil
   if enrolling then
     enrolling = false
     C4:DestroyServer(setup)
@@ -71,7 +72,7 @@ end
 
 local function timeout()
   close()
-  status("Pairing timed out")
+  status(Pairing.unanswered)
 end
 
 function Commands.Enroll(p)
@@ -95,14 +96,48 @@ function Commands.Enroll(p)
   identity.peer = p.ADDRESS
   identity.target = p.KEY
   identity.port = free
-  enrolling = C4:CreateServer(setup, "\n", false)
+  enrolling, idle = idle or C4:CreateServer(setup, "\n", false), nil
   if not enrolling then
     close()
-    status("Pairing port unavailable. Only one Connector can pair at a time.")
+    status("Another Connector here is ready to pair. Use that Connector")
     return
   end
-  SetTimer("Deadline", 150000, timeout)
-  status("Waiting for pairing request")
+  SetTimer("Deadline", Pairing.window, timeout)
+  status("Pairing")
+end
+
+-- An unpaired Connector waits here, so that pairing can start in either project. Another Connector
+-- in this project can hold the port.
+local function rest(open)
+  open = open and not (companion or active or enrolling or saved())
+  if open and not idle then
+    idle = C4:CreateServer(setup, "\n", false) or nil
+  elseif idle and not open then
+    idle = nil
+    C4:DestroyServer(setup)
+  end
+end
+
+-- Only a controller that Director has discovered can start pairing from outside. The sender repeats
+-- its message until it is answered.
+local function asked(handle, data, address)
+  local invited = data == Pairing.invite
+  if checking or not (invited or data:match("^" .. Pairing.prefix .. "%x+\n$")) then
+    return
+  end
+  checking = true
+  Controllers.find(function(list)
+    checking = nil
+    for _, controller in ipairs(idle and list or {}) do
+      if controller.address == address and not Links.problem(address) then
+        if invited then
+          return EC.Request({ ADDRESS = address })
+        end
+        Commands.Enroll({ LOCAL_ADDRESS = C4:GetControllerNetworkAddress(), ADDRESS = address })
+        return enrolling and OnServerDataIn(handle, data, address)
+      end
+    end
+  end)
 end
 
 local function digest(data)
@@ -162,6 +197,10 @@ local function accept(handle)
         else
           Pairing.save(slot, identity)
         end
+        if enrolling then
+          enrolling = false
+          C4:DestroyServer(setup)
+        end
         if fresh then
           require("c4.certificate_settings")(server)
         end
@@ -216,20 +255,23 @@ local function accept(handle)
   C4:ServerSend(handle, "confirmed " .. stream .. "\n")
 end
 
+local listen
 function OnServerDataIn(handle, data, address)
+  if idle then
+    return asked(handle, data, address)
+  end
   if not identity or address ~= identity.peer then
     return
   end
-  if enrolling and not pending then
-    local request = data:match("^" .. Pairing.prefix .. "(%x+)\n$")
-    if not request or #request ~= 64 then
-      return
+  local request = enrolling and data:match("^" .. Pairing.prefix .. "(%x+)\n$")
+  if request and #request == 64 then
+    identity.expected = request
+    if active or listen() then
+      -- Leave out the usual port, as earlier Connectors expect.
+      local root = identity.trust:gsub("\n", "|") .. (identity.port ~= Links.first and identity.port or "")
+      C4:ServerSend(handle, Pairing.prefix .. root .. "\n")
+      status("Pairing")
     end
-    -- The compared code covers the port. Leave out the usual one, as earlier Connectors expect.
-    local root = identity.trust:gsub("\n", "|") .. (identity.port ~= Links.first and identity.port or "")
-    pending = { hash = digest(data .. root), digest = request }
-    C4:ServerSend(handle, Pairing.prefix .. root .. "\n")
-    status("Compare " .. pending.hash)
   elseif active and listener == handle then
     incoming(data)
   elseif active and not listener and #data < 128 and digest(data) == identity.expected then
@@ -246,7 +288,7 @@ local function renew()
   end
 end
 
-local function listen(recovering, profile)
+function listen(recovering, profile)
   local material = profile or identity
   local verify = identity.mode == tls.mutual and 0x06 or 0x01
   port = identity.port or Links.first
@@ -281,18 +323,6 @@ local function listen(recovering, profile)
   end
   status("Waiting for connector.")
   return true
-end
-
-function Commands.Approve(p)
-  if not pending or pending.hash ~= p.CHECK then
-    return
-  end
-  identity.expected = pending.digest
-  enrolling, pending = false, nil
-  C4:DestroyServer(setup)
-  if listen() then
-    SetTimer("Deadline", 60000, timeout)
-  end
 end
 
 local function replacement(prior)
@@ -383,6 +413,7 @@ function Commands.Forget()
 end
 
 local function destroy()
+  rest(false)
   close()
 end
 
@@ -426,6 +457,11 @@ return {
     return active or enrolling
   end,
   commands = Commands,
+  rest = rest,
+  -- Whether the other project still has to be asked for its request.
+  waiting = function()
+    return enrolling and not active
+  end,
   link = function()
     local record = identity or saved()
     return record and { address = record.peer, origin = record.origin, port = record.port or Links.first }

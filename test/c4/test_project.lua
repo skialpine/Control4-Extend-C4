@@ -28,7 +28,12 @@ end
 function C4:Base64Decode(s)
   return s == "e30=" and JSON:encode(params) or s
 end
-function page.send(_, response)
+local pushes = {}
+function page.send(command, response)
+  if command == "EXTEND_BATCH" then
+    pushes[#pushes + 1] = response.batch
+    return
+  end
   reply = response
 end
 function GetDeviceProperties()
@@ -405,6 +410,39 @@ ShimFireTimers("Companions.Selected." .. #callbacks)
 assert(#callbacks == sent + 1 and result.error:match("not confirmed"))
 retry()
 assert(#callbacks == sent + 2 and not result, "the retry is sent")
+-- A confirmed list runs in the driver, whatever happens to the page.
+assert(request({ action = "start", kind = "add", items = {}, confirmed = true }).error)
+local item = { id = "c", name = "Desk", label = "Hall Desk", room = 8, revision = "old", family = "dimmer" }
+assert(request({ action = "start", kind = "add", items = { item }, confirmed = true }).error)
+item.revision = revision
+assert(request({ action = "start", kind = "add", items = { item } }).error)
+callbacks[#callbacks](0)
+sent = #callbacks
+assert(request({ action = "start", kind = "add", items = { item }, confirmed = true }).batch.running)
+assert(request({ action = "add", id = "c" }).error:find("being set up"))
+ShimFireTimers("Extend.Batch")
+assert(#callbacks == sent + 1)
+-- A page that opens now finds it, and a finished list waits until it is dismissed.
+assert(request().batch.items[1].name == "Hall Desk" and request({ refresh = true }).batch.running)
+callbacks[#callbacks](0)
+local ended = request({ action = "batch" }).batch
+assert(not ended.running and ended.items[1].problem:find("could not add") and ended.done == 0 and ended.failed == 1)
+assert(request({ action = "dismiss" }).dismissed and not request().batch)
+-- The page can say how long a list takes. The navigators are refreshed once, when it ends.
+local usual = request().seconds
+assert(usual.add > 0 and usual.replace > usual.add)
+local before, showing = refreshed, ShowInRoom
+ShowInRoom = function() end
+assert(request({ action = "start", kind = "add", items = { item }, confirmed = true }).batch.left == usual.add)
+ShimFireTimers("Extend.Batch")
+callbacks[#callbacks](4)
+assert(request({ action = "batch" }).batch.running and refreshed == before)
+ShimFireTimers("tag" .. serial)
+assert(request({ action = "batch" }).batch.done == 1 and refreshed == before + 1)
+assert(pushes[#pushes].done == 1 and not pushes[#pushes].running, "the page is told without asking")
+ShowInRoom = showing
+assert(request({ action = "dismiss" }).dismissed)
+assert(request({ action = "start", kind = "other", items = { item }, confirmed = true }).error)
 -- A new connection ends the earlier migration.
 Imports.close()
 assert(not host.current() and not host.online(1, "a"))

@@ -1,5 +1,9 @@
 -- One light and one keypad moved between synthetic devices. Scene edits have their own tests.
 require("c4_shim")
+-- Names the timer of the base's delay().
+function C4:UUID()
+  return "Pause"
+end
 require("lib.utils")
 local Scenes = require("extend.scenes")
 local deferred = require("deferred")
@@ -166,13 +170,14 @@ local function call(p)
   return answer
 end
 local function migrate(device, key, revision, confirmed)
-  return call({
-    action = "migrate",
-    device = device,
-    id = key,
-    revision = revision or "r1",
-    confirmed = confirmed ~= false,
-  })
+  local answer
+  migration:step(
+    { device = device, id = key, revision = revision or "r1", confirmed = confirmed ~= false },
+    function(value)
+      answer = value
+    end
+  )
+  return answer
 end
 local function row(device)
   for _, entry in ipairs(call({ action = "migration" }).rows) do
@@ -198,14 +203,18 @@ assert(migrate(100, lamp).error:match("nothing was changed"))
 programs = readable
 assert(#added == 0 and retire(100).error)
 
-assert(migrate(100, lamp).stage == "added" and added[1] == "Lamp@9")
+assert(migrate(100, lamp).stage == "added" and added[1] == "Lamp (new driver)@9")
 online = false
 assert(migrate(100, lamp).waiting and moves == 0)
 online = true
 
 -- A failed scene move leaves the names and links alone and can be repeated.
 outcome = { moved = false, originalScenesVerified = true }
-assert(migrate(100, lamp).error:match("still in all of them"))
+local kept = migrate(100, lamp)
+assert(kept.error:match("still in all of them") and not kept.stop, "the other devices can go on")
+outcome = { moved = false }
+assert(migrate(100, lamp).stop, "a scene in an unknown state stops the list")
+outcome = { moved = false, originalScenesVerified = true }
 assert(adopted == "own", "an unfinished scene of a light added here can be finished")
 assert(wires["400:7"][1] == 100 and names[101] == "Lamp" and row(100).stage == "started")
 outcome = { moved = true }
@@ -226,9 +235,9 @@ stuck = false
 
 assert(migrate(100, lamp).stage == "moved" and #added == 1)
 assert(wires["400:7"][1] == 200 and wires["400:7"][2] == 300, "the On link follows")
-assert(names[101] == "Lamp (old)" and names[201] == "Lamp")
+assert(names[101] == "Lamp (old driver 100)" and names[201] == "Lamp")
 local moved = row(100)
-assert(moved.name == "Lamp" and moved.online and #moved.remaining == 2)
+assert(moved.name == "Lamp" and moved.old == "Lamp (old driver 100)" and moved.online and #moved.remaining == 2)
 assert(moved.remaining[1].todo == "action" and moved.remaining[1].device == "Fan")
 assert(moved.remaining[2].todo == "copy" and moved.remaining[2].event == 5004)
 assert(retire(100).error)
@@ -351,10 +360,10 @@ assert(migrate(100, lamp).stage == "moved" and reads == before, "a started scene
 
 -- Deleting the new device starts over, under the first name.
 created["200"], assigned[lamp] = nil, nil
-assert(names[101] == "Lamp (old)" and row(100).stage == nil)
+assert(names[101] == "Lamp (old driver 100)" and row(100).stage == nil)
 created["200"] = { driverFileName = "Extend.Light.c4z", roomName = "Den", roomId = 9 }
 member = 101
-assert(replace(100, lamp).stage == "moved" and names[101] == "Lamp (old)" and names[201] == "Lamp")
+assert(replace(100, lamp).stage == "moved" and names[101] == "Lamp (old driver 100)" and names[201] == "Lamp")
 
 -- An original that was added before must be a light in the same room.
 reset()
@@ -384,3 +393,33 @@ end
 assert(migrate(100, lamp).error:match("unexpectedly") and not migration.busy)
 C4.GetBindingsByDevice = bindings
 assert(migrate(100, lamp).stage == "moved")
+
+-- A batch creates every device first. Only then does anything move, once the new device is connected.
+reset()
+local problem = "none"
+local function result(value)
+  problem = value
+end
+local first = { device = 100, id = lamp, revision = "r1", confirmed = true }
+migration:create(first, result)
+assert(problem == "none", "Director gets a pause after each add")
+ShimFireTimers("Pause")
+assert(problem == nil and names[101] == "Lamp")
+migration:create({ device = 120, id = lamp2, revision = "r1", confirmed = true }, result)
+ShimFireTimers("Pause")
+problem = "none"
+migration:create(first, result)
+assert(problem == nil and assigned[lamp2] == 210 and names[101] == "Lamp" and row(100).stage == "started")
+online, problem = false, "none"
+migration:finish(first, result)
+ShimFireTimers("Extend.Migration.Online")
+assert(problem == "none")
+online = true
+ShimFireTimers("Extend.Migration.Online")
+assert(problem == nil and row(100).stage == "moved" and names[101] == "Lamp (old driver 100)")
+online, problem = false, "none"
+migration:finish({ device = 120 }, result)
+for _ = 1, 40 do
+  ShimFireTimers("Extend.Migration.Online")
+end
+assert(problem:find("did not connect") and row(120).stage == "started")

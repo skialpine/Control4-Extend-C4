@@ -1,3 +1,5 @@
+<img alt="Extend for Control4" src="./images/header.png" width="500"/>
+
 # Extend Keypad
 
 Add this preview from Quick Setup in Extend Connector. Quick Setup lists two-,
