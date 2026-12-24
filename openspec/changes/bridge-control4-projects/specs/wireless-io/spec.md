@@ -7,7 +7,7 @@ Expose Card Access WCS10-R and Control4 CXZ-RCR1-B channels independently across
 ## ADDED Requirements
 
 ### Requirement: Contact/Relay Extender
-The CXZ-RCR1-B SHALL provide four relay outputs and four independent contact inputs on one destination device. The Connector SHALL include the matching client package. Physical outputs SHALL remain disabled during read-only qualification.
+The CXZ-RCR1-B SHALL provide four relay outputs and four independent contact inputs on one destination device. The Connector SHALL include the matching client package. A physical output SHALL accept commands only through its supported consumer in the source project, after that consumer verifies its state.
 
 #### Scenario: Add a four-port extender
 - **WHEN** the installer selects the extender in Quick Setup and confirms the addition
@@ -22,6 +22,18 @@ Both SPST ports SHALL provide separate native relay connections with confirmed f
 - **WHEN** an installer adds a relay module in Quick Setup
 - **THEN** one provider supplies SPST Relay Port 1 on 100, SPST Relay Port 2 on 101 and Internal Magnetic Contact on 202
 - **AND** each output accepts its own consumer while unused connections remain unbound
+
+#### Scenario: Source rules still apply
+- **WHEN** the destination closes a relay whose source consumer starts a shut-off timer
+- **THEN** the command reaches that consumer, its Programming runs and the later shut-off is reported to the destination
+
+#### Scenario: State verified after connecting
+- **WHEN** a source consumer verifies its state after the session starts and without an event
+- **THEN** the destination receives that state once without firing an event and can then send commands
+
+#### Scenario: State changes without an event
+- **WHEN** a source consumer's state changes, or stops being verified, without an event
+- **THEN** the destination is corrected without firing an event and sends no commands while the state is unknown
 
 #### Scenario: Recovery after a command
 - **WHEN** the session drops before port one confirms

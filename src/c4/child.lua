@@ -68,7 +68,7 @@ function EC.ExtendAttach(p)
   end
   if companion.connectPorts then
     require("extend.source").show({ room = p.ROOM, device = p.NAME })
-    receive = companion.connectPorts(session, write)
+    receive = companion.connectPorts(session, write, p.CONTROL == "yes")
   else
     companion.dims = p.DIMS == "yes"
     receive, control, refresh = Link.receiver(session, companion, target.key, write)

@@ -12,8 +12,8 @@ function M.open(channel, tag, write)
   local ports = channel.ports or IO.wireless
   local function offer()
     for port in pairs(ports) do
-      stops[port] = Binary.stream(function(emit)
-        return channel.watch(port, emit)
+      stops[port] = Binary.stream(function(emit, refresh)
+        return channel.watch(port, emit, refresh)
       end, Link.sender(tag, port, write))
     end
   end
@@ -68,13 +68,12 @@ function M.new(kind)
     end
     retire, dispatch = nil, nil
   end
-  local function connect(tag, write)
+  local function connect(tag, write, control)
     disconnect()
     local receive
     receive, retire = Link.receiver(tag, targets)
-    if kind == "extender" then
-      UpdateProperty("Driver Status", "Waiting for feedback. Outputs disabled")
-    else
+    UpdateProperty("Driver Status", "Waiting for feedback")
+    if control then
       dispatch = function(port, action)
         write(table.concat({ "relay", tag, port, action }, " ") .. "\n")
       end
@@ -84,7 +83,7 @@ function M.new(kind)
       local accepted = receive(frame)
       metrics:finish(started, accepted and "ok" or "rejected")
       if accepted then
-        UpdateProperty("Driver Status", "Connected. Physical outputs disabled")
+        UpdateProperty("Driver Status", control and "Connected" or "Connected. Outputs are read only")
       end
       return accepted
     end

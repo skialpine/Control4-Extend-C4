@@ -15,7 +15,8 @@ end
 local function route(target, remote)
   local session = target.endpoint:select(remote)
   return function(verb, sequence, value)
-    if verb == "base" and sequence == 0 and session.sequence == nil then
+    -- The first snapshot starts the sequence. Later ones correct the state in place.
+    if verb == "base" and sequence == (session.sequence or 0) then
       return target:snapshot(session, sequence, values[value])
     end
     if verb == "live" then
