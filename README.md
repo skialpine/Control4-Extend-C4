@@ -37,6 +37,32 @@ Composer before choosing **Create device**. Cancel returns to review with all
 edits intact. If several devices match, check their assignments in Composer and
 refresh after resolving the duplicate names.
 
+## Replace legacy devices
+
+If the destination project has lights or keypads that use a legacy link driver,
+Quick Setup offers **Replace legacy devices**. Pair the projects first and back
+up the destination project. Add an original that has no legacy copy from the
+device list instead, at any time.
+
+1. Choose **Replace legacy devices**. Lights with a clear match are selected.
+   Choose the original for each keypad. A light whose original has a different
+   name now is not selected. Check it before selecting it.
+1. Confirm that you have a backup and choose **Replace selected**. Each new
+   device takes the old one's name and room. A light also takes its scenes and
+   its On, Off and Toggle button links. The old device stays with "(old)" after
+   its name.
+1. In Composer, finish what the page lists. Move the old device's Programming to
+   the new one, change scripts that act on the old one and reconnect a keypad's
+   buttons. Lighting groups and scenes with several actions for one light are
+   also listed. Choose **Refresh** to update the list.
+1. Choose **Remove old devices** when it appears. The page offers only devices
+   that no Programming, connection or lighting scene uses. Check favorites,
+   schedules and apps such as HomeKit yourself.
+
+If a replacement stops, read the message and choose **Replace selected** again
+to continue. When nothing is left, delete the legacy link client in Composer.
+Then delete its server devices in the original project.
+
 ## Updating a development pairing
 
 Update Extend Connector in both projects. If Quick Setup offers **Start
