@@ -107,16 +107,24 @@ neighbors = { [900] = { address = "192.0.2.9", port = 48362 }, [901] = { address
 assert(Links.port() == 48365)
 neighbors[901] = nil
 local port = 48364
-local function pair()
+local function pair(tampered)
   receiver.commands.Enroll({ LOCAL_ADDRESS = listener, ADDRESS = client })
   assert(servers[setup], status)
   EC.Request({ ADDRESS = listener })
   OnConnectionStatusChanged(6002, setup, "ONLINE")
   OnServerDataIn(1, frames[#frames].data, client)
   local check = assert(status:match("^Compare (%x+)$"))
-  ReceivedFromNetwork(6002, setup, responses[#responses].data)
-  -- Both ends compute the same code, and it covers the port.
-  assert(status == "Compare " .. check)
+  local reply = responses[#responses].data
+  if tampered then
+    reply = reply:gsub(port .. "\n$", (port + 1) .. "\n")
+  end
+  ReceivedFromNetwork(6002, setup, reply)
+  -- Both ends show the same code only if the port arrived unchanged.
+  assert(status:match("^Compare %x+$") and (status == "Compare " .. check) == not tampered)
+  if tampered then
+    receiver.cancel()
+    return EC.Clear()
+  end
   receiver.commands.Approve({ CHECK = check })
   EC.Approve({ CHECK = check })
 end
@@ -127,6 +135,7 @@ local function authenticate()
   ReceivedFromNetwork(6001, port, responses[#responses].data)
   OnServerDataIn(2, frames[#frames].data, client)
 end
+pair(true)
 pair()
 assert(servers[port] and not servers[48362] and authority == pem)
 
