@@ -44,6 +44,10 @@
     <h1 id="add-title">Extend devices</h1>
     <p class="setup-detail" id="connection" role="status">Checking connection…</p>
     <button id="reload-state" class="btn btn-outline" hidden>Refresh</button>
+    <div id="outdated" hidden>
+      <p role="alert">Some Extend devices could not be updated and still run an older version.</p>
+      <button id="update-devices" class="btn btn-outline">Try again</button>
+    </div>
   </section>
   <section id="link" hidden>
     <p id="health"></p>
@@ -177,7 +181,9 @@
     } else if (el("step").hidden) {
       message(state + ". Refresh after the other project responds.");
     } else {
-      message(view.share ? "Start on the destination first. Pairing allows control of all supported lights and relays." : "Start here, then request pairing in the original project.");
+      // Say why the last attempt ended.
+      const reason = ["","Not paired","Stopped"].includes(state) ? "" : state.replace(/\.?$/, ". ");
+      message(reason + (view.share ? "Start on the destination first. Pairing allows control of all supported lights and relays." : "Start here, then request pairing in the original project."));
       button(view.share ? "request" : "enroll", view.share ? "Request pairing" : "Start pairing");
     }
   }
@@ -260,6 +266,7 @@
       enabled.forEach(field => field.disabled = false);
     }
     connection(view);
+    if (view && "outdated" in view) el("outdated").hidden = !view.outdated;
     if (data) display(data, view);
     else {
       show("pair");
@@ -580,6 +587,7 @@
   el("setup-kind").onchange = renderList;
   el("role").onchange = () => reload();
   el("reload-state").onclick = el("browse").onclick = () => reload();
+  el("update-devices").onclick = () => reload("update");
   el("pair-action").onclick = () => reload(action);
   el("forget").onclick = () => el("forget-prompt").showModal();
   el("keep").onclick = () => el("forget-prompt").close();

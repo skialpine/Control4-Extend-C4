@@ -20,6 +20,8 @@ Prefer native classified events when complete. Otherwise classify documented pre
 
 Install the same Extend Connector package on each project. Pairing authorizes the full supported original lighting inventory, including control. The destination selects which devices to add. Retain earlier light-hosted sessions and their Programming. The destination connector coordinates new imports. Physical wireless I/O remains excluded until separately qualified. Permit both roles per project, excluding imported endpoints from export. Qualify authenticated encrypted transport and persistent peer identity on OS 3.3.0 and 4.3.0 before selecting a library. Use supported template facilities. Pair explicitly, reject unknown peers and support revocation.
 
+Allow several Connectors in a project but one per remote controller. Each receiving Connector listens on its own port. The first keeps 48362, and a later one takes the lowest port no other Connector uses. The pairing reply carries a port other than 48362, and the compared code covers it. Connectors ask each other for ports and compare hashed addresses and origins before pairing. Refuse to pair if one can't answer.
+
 Discover capabilities per source channel. Subscribe only to selected endpoints. Refresh current state after reconnect before enabling control. Never replay queued commands or gestures. Measure command acceptance separately from observed feedback. Keep source and destination times separate unless their clocks are verified.
 
 ### Pair without copying certificates

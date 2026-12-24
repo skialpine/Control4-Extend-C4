@@ -3,7 +3,8 @@
 Install Extend Connector in both projects. The destination Connector includes
 Extend Light, Extend Switch, Extend Relay, Extend Contact/Relay Extender and
 Extend Keypad. Update the Connector to update older installed copies in place.
-Keep the original devices, bindings and Programming in place.
+If a copy can't be updated, Quick Setup says so and offers **Try again**. Keep
+the original devices, bindings and Programming in place.
 
 1. In the destination project open Quick Setup. Choose **Use lights from another
    project**, enter the original controller address and choose **Start
@@ -37,12 +38,29 @@ Composer before choosing **Create device**. Cancel returns to review with all
 edits intact. If several devices match, check their assignments in Composer and
 refresh after resolving the duplicate names.
 
+## More than two projects
+
+Each Connector pairs with one other controller. To link another controller, add
+another Extend Connector to this project and pair it the same way. Quick Setup
+refuses a second Connector for a controller that already has one, even to share
+in the other direction. Pair one Connector at a time. If this project is still
+paired through an Extend Light from an earlier version, forget that pairing
+before adding another Connector.
+
+A project can receive devices from several controllers. Update Extend Connector
+in every project first. An earlier version can't connect to a second receiving
+Connector.
+
+If two projects receive the same original keypad, link its buttons in only one
+of them. Both would set the same button lights.
+
 ## Replace legacy devices
 
 If the destination project has lights or keypads that use a legacy link driver,
 Quick Setup offers **Replace legacy devices**. Pair the projects first and back
-up the destination project. Add an original that has no legacy copy from the
-device list instead, at any time.
+up the destination project. With several Connectors, use the one paired with the
+project the legacy devices came from. Add an original that has no legacy copy
+from the device list instead, at any time.
 
 1. Choose **Replace legacy devices**. Lights with a clear match are selected.
    Choose the original for each keypad. A light whose original has a different

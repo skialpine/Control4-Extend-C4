@@ -57,7 +57,7 @@ function page.send(_, data)
   response = data
 end
 Properties["Driver Status"] = status
-require("c4.setup").install({
+local owner = {
   client = { paired = function() end, commands = {
     Enroll = function(p)
       sent = p
@@ -66,7 +66,8 @@ require("c4.setup").install({
   paired = function()
     return false
   end,
-})
+}
+require("c4.setup").install(owner)
 local function request(share, action, check, showAll)
   params =
     { request = "fixture", showAll = showAll, share = share, action = action, address = "192.0.2.2", check = check }
@@ -148,6 +149,60 @@ for family, file in pairs(packages) do
 end
 assert(#updates.writes == 5)
 updates.restore()
+
+-- A failed device update stays on the page until one succeeds.
+local light, attempts, failing = packages.dimmer, 0, true
+local client = C4.CreateTCPClient
+function C4:CreateTCPClient()
+  local handlers = {}
+  return {
+    OnConnect = function(self)
+      return self
+    end,
+    OnRead = function(self, callback)
+      handlers.read = callback
+      return self
+    end,
+    OnError = function(self, callback)
+      handlers.error = callback
+      return self
+    end,
+    Close = function() end,
+    Connect = function(self)
+      attempts = attempts + 1
+      if failing then
+        handlers.error(self, 61, "refused")
+      else
+        handlers.read(self)
+      end
+    end,
+  }
+end
+local function start()
+  store[light], attempts = nil, 0
+  require("c4.setup").install(owner)
+end
+start()
+assert(attempts == 1 and request(false).outdated == true)
+-- One automatic retry, then only when asked.
+store[light] = nil
+ShimFireTimers("DeviceUpdate")
+assert(attempts == 2 and request(false).outdated)
+store[light] = nil
+ShimFireTimers("DeviceUpdate")
+assert(attempts == 2)
+assert(request(false, "update").sent and attempts == 3 and request(false).outdated)
+store[light], failing = nil, false
+assert(request(false, "update").sent and attempts == 4 and not request(false).outdated)
+-- The automatic retry clears it too.
+failing = true
+start()
+assert(request(false).outdated)
+store[light], failing = nil, false
+ShimFireTimers("DeviceUpdate")
+assert(attempts == 2 and not request(false).outdated)
+C4.CreateTCPClient = client
+
 local install = metrics:report().operations["commissioning.package_install"]
 assert(install.count == 30 and install.outcomes.ok == 25 and install.outcomes.failed == 5)
 
