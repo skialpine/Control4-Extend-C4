@@ -10,6 +10,9 @@ local Setup = require("extend.setup")
 local persist = require("lib.persist")
 local metrics = require("c4.performance")
 local Recovery = require("c4.recovery")
+local Legacy = require("c4.legacy")
+local Migration = require("c4.migration")
+local Keypads = require("c4.keypad_client")
 local Imports = {}
 local link, snapshot, reading, pending, timing
 local routes, assigned, adding = {}, {}, {}
@@ -98,10 +101,16 @@ local function missing()
   return result
 end
 
+local function legacy()
+  local ok, count = pcall(Legacy.count)
+  return ok and count > 0 and count or nil
+end
+
 local function view(showAll)
   local span = metrics:start("commissioning.catalog_matches")
   local result =
     { rooms = Project.rooms(), missing = missing(), lights = {}, connected = 0, revision = snapshot.revision }
+  result.legacy = legacy()
   for _, row in ipairs(snapshot.rows) do
     local key = row[1]
     local id = key == link.primary and C4:GetDeviceID() or assigned[key]
@@ -422,6 +431,41 @@ local function repair(p, done)
   end, true)
 end
 
+local connected = { [Keypads.eventStatus] = true }
+for _, modes in ipairs({ Link.connected, Link.binary }) do
+  for _, status in pairs(modes) do
+    connected[status] = true
+  end
+end
+
+-- One migration per link, so a new pairing never continues an old one's work.
+local function migration()
+  if not link.migration then
+    local host = {
+      origin = link.origin,
+      assigned = function(key)
+        local id = key == link.primary and C4:GetDeviceID() or assigned[key]
+        return device(id, snapshot.byId[key] or {}) and id
+      end,
+      online = function(id, key)
+        local ok, props = pcall(GetDeviceProperties, id)
+        return link ~= nil and ok and selected(id, key) and connected[props["Driver Status"]] == true
+      end,
+      add = function(p, done)
+        -- Finish an interrupted add only when its device was found.
+        local review = Recovery.review(Recovery.slot(link.origin, p.id), assigned)
+        p.recover = review and review.id and review.id > 0 and review.id or nil
+        add(p, done)
+      end,
+    }
+    link.migration = Migration.new(host)
+  end
+  local host = link.migration.host
+  host.rows, host.revision = snapshot.rows, snapshot.revision
+  return link.migration
+end
+local migrating = { migration = true, migrate = true, retire = true }
+
 function Imports.install()
   UIR.EXTEND_OWNS = function(p)
     if assigned[p.KEY] and assigned[p.KEY] == tonumber(p.DEVICE) then
@@ -444,6 +488,12 @@ function Imports.install()
     end
     if p.action == "add" then
       return add(p, done)
+    end
+    if migrating[p.action] then
+      if not snapshot then
+        return done({ error = "The device list is not loaded yet. Refresh and try again." })
+      end
+      return migration():receive(p, done)
     end
     if p.refresh or not snapshot then
       return browse(done, p.showAll)

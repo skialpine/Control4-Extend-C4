@@ -22,6 +22,9 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Added
 
+- Added **Replace legacy devices** to Quick Setup. It adds each replacement with
+  the same name and room, moves a light's scenes and button links, lists the
+  Programming left to move and removes old devices that nothing uses.
 - Added sharing for LDZ-5D1 outlet dimmers. Each dimmable load is listed as its
   own light. Update both Connectors.
 - Added button lights to the keypad preview. An original button's light follows
@@ -30,7 +33,7 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   removed. Update both Connectors.
 - Added a keypad preview to the Connector package. Quick Setup lists two-,
   three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61) once both Connectors
-  are updated. Only the KPZ-11 has been tested with real presses.
+  are updated. The KPZ-11 and KPZ-61 have been tested with real presses.
 - Added native tap events for three- and six-button keypads to the preview.
 - Changed the keypad preview to use only the native keypad events, matching the
   original keypad. This removes its separate event list, including hold.

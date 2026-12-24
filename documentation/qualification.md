@@ -2327,3 +2327,55 @@ outlet module did not change. The load began and ended off.
 
 After a controller restart the copy is meant to wait for the outlet module to
 come online. That was tested in simulation only.
+
+### Physical KPZ-61 on 2026-12-23
+
+A physical KPZ-61 on OS 3.3.0, without Programming or button links, was copied
+to a lab controller on OS 3.4.3. Quick Setup listed it without a driver update.
+Its buttons are numbered down the left column, then down the right.
+
+The owner pressed all six buttons, with single, double and triple taps and a
+hold on each. Both controllers logged every event. The copy matched each press,
+its release and each tap the original reported:
+
+| Tap    | Reported by the original on |
+| ------ | --------------------------- |
+| Single | Buttons 1, 2 and 5          |
+| Double | Button 2                    |
+| Triple | Button 1                    |
+
+The original reported no tap for the other sequences, which followed each other
+closely. In one triple tap it logged two presses and four releases. The copy
+sent each release that followed a press and left out the other two.
+
+Most events reached the copy about 12 ms after the original. The first ones
+arrived up to 1.4 seconds late, in order, while Director on the lab controller
+paused. Its log shows such pauses every 30 minutes, also before this copy
+existed.
+
+The copy then set all six button lights to different colors at once. The owner
+saw all six. After the links were removed, the original's saved colors and
+Follow Bound Color settings were back, and the owner saw its own color on every
+button. No house light was linked or operated.
+
+A lost release was not seen. Its handling was tested in simulation only.
+
+### Replacing legacy devices on 2026-12-23
+
+Stand-ins for the legacy link driver, four lights and one keypad, were replaced
+on a lab controller running OS 3.4.3. It was paired with a controller on OS
+3.3.0 that supplied real originals. The stand-ins had the legacy driver's file
+names, properties and links, but none of its code.
+
+| Check                                        | Result                                            |
+| -------------------------------------------- | ------------------------------------------------- |
+| Names, rooms, scenes and light button links  | Moved, with the original levels and fades         |
+| Connector restart during a move              | Continued and finished                            |
+| Refused scene change                         | Undone in every scene, and could be repeated      |
+| Stop before a scene's settings were written  | Refused at first. Finished after the v0.0.13 fix  |
+| Removal while Programming used an old device | Refused, with the remaining work listed           |
+| Removal from the page in Composer            | Removed all five and kept the replacements in use |
+| Original without a legacy copy               | Added from the normal device list                 |
+
+A second light in one of the scenes was not changed. No light was operated. The
+real legacy driver and an installation in use remain untested.

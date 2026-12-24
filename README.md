@@ -108,8 +108,8 @@ measuring.
 
 Two-, three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61) appear under
 **Keypads** in Quick Setup when both projects run a Connector that supports
-them. Only the two-button keypad has been tested with real presses. Check every
-button on a three- or six-button keypad before you rely on it. The copy receives
+them. The two- and six-button keypads have been tested with real presses. Check
+every button on a three-button keypad before you rely on it. The copy receives
 each press, release and tap. It cannot press the original. Leave the original
 keypad, its links and its Programming in place.
 

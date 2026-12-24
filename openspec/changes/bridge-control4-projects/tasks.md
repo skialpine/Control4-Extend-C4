@@ -16,7 +16,8 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 1.4d Verify physical delivery and ordering of the six native KPZ-11 taps with existing links intact.
 - [x] 1.4e At the next lab connection, use unbound standard KPZ-31 and KPZ-61 examples. Compare each physical position with the native Programming editor. Have the installer save distinct comment-only scripts for every offered Single, Double and Triple Tap (9 and 18 possible mappings). Read back the event owner and ID for each. Record unavailable gestures explicitly. Verify Press, Release and button links, including the unused KPZ-31 positions. Do not execute scripts or infer missing IDs.
 - [x] 1.4f Compare the verified originals and the Extend Keypad runtime events in both the Programming UI and automation interface. Correct any missing or mislabelled events, exclude unused positions, and verify saved scripts reopen on the correct button. Remove temporary examples and confirm cleanup after collecting all mappings.
-- [ ] 1.4 Verify all gestures on the KPZ-31 and KPZ-61. Document event ordering, timing and LED support separately. Require evidence for every paddle model before signing off gesture support.
+- [x] 1.4g Press all six buttons of a physical KPZ-61. Compare every event with its copy and set each button light from the copy.
+- [ ] 1.4 Verify all gestures on the KPZ-31, and double and triple taps on every KPZ-61 button. Document event ordering, timing and LED support separately. Require evidence for every paddle model before signing off gesture support.
 - [ ] 1.5 Verify WCS10-R port addressing, feedback, contact and temperature semantics using isolated loads. Record reported units and unavailable states.
 - [ ] 1.6 Prove automatic encrypted pairing without installer-supplied certificates on OS 3.3.0 and 4.3.0. Test first use, incorrect secrets, revocation, restart and resource use before choosing transport.
 - [x] 1.7 Qualify optional server verification, custom CA trust and mutual authentication separately. Test invalid credentials and rejection without downgrade in both directions.
@@ -65,7 +66,9 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 ## 4. Migrate and qualify
 
 - [x] 4.1a Preview explicit staged device mappings, supported light settings, bindings, scene members and Programming in a backup. Withhold the proposal for unresolved references and verify both Light V2 parent bindings after transfer.
-- [ ] 4.1 Integrate the reviewed preview into installer-initiated migration. Require unresolved settings and target choices before any live change.
+- [x] 4.1b Replace legacy link lights and keypads from Quick Setup. Match originals, move scenes and light button links, list remaining work and remove unused old devices. Test against synthetic devices and both page widths.
+- [x] 4.1c Rehearse the replacement on the lab controller with stand-in devices, including an interrupted move, a refused scene change and removal from the page in Composer.
+- [ ] 4.1 Replace one light in an authorized installation.
 - [x] 4.2 Exercise transfer, readback and rollback against synthetic projects including a missing keypad. Verify originals remain usable on failure.
 - [ ] 4.3 Complete remaining timing coverage for source gesture classification, physical feedback, scenes, LEDs, discovery, provisioning, startup and full outage recovery. Report sample counts, distributions, clocks and logging with bounded opt-in instrumentation.
 - [ ] 4.4 Run regression checks, privacy and provenance review and final audit. Prepare a staged pilot with rollback instructions. Obtain separate authorization before changing an installation.

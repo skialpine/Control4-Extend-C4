@@ -1,0 +1,411 @@
+-- Replaces the legacy link devices of this project with Extend devices, one at a time. The new
+-- device takes the old one's name, room, scenes and button links. A driver can't edit Programming,
+-- so what is left is listed for the installer. The old device stays until nothing uses it.
+local Legacy = require("c4.legacy")
+local Programming = require("extend.programming")
+local Scenes = require("extend.scenes")
+local codec = require("extend.codec")
+local persist = require("lib.persist")
+local Migration = {}
+Migration.__index = Migration
+
+-- A light's button links, from the legacy driver's IDs to ours. It also has color links, which
+-- a Control4 dimmer or switch has no use for.
+local links = { [86] = 300, [91] = 301, [81] = 302 }
+local LINK, OLD = "BUTTON_LINK", " (old)"
+local CHECKS, INTERVAL = 10, 300
+
+-- `host` answers for the paired project: rows, revision, origin, assigned(key),
+-- add(request, done) and online(device, key).
+function Migration.new(host)
+  return setmetatable({ host = host }, Migration)
+end
+
+function Migration:slot()
+  return "Migration/" .. self.host.origin
+end
+
+function Migration:records()
+  return persist:get(self:slot(), {}) or {}
+end
+
+function Migration:save(record)
+  local records = self:records()
+  records[tostring(record.device)] = record
+  persist:set(self:slot(), records)
+end
+
+local function proxyOf(id)
+  return tointeger((C4:GetProxyDevicesById(id))) or id
+end
+
+local function replacements(record)
+  local new = record.new or true
+  local map = { [record.device] = new }
+  if record.proxy then
+    map[record.proxy] = record.new and proxyOf(record.new) or true
+  elseif record.new then
+    -- The new keypad's events belong to its proxy.
+    map[record.device] = proxyOf(record.new)
+  end
+  return map
+end
+
+-- Every connection of the old device other than its legacy link and its own proxy. Returns nil
+-- when they can't be read.
+local function connections(record)
+  local found = {}
+  for _, id in ipairs({ record.device, record.proxy }) do
+    local answer = C4:GetBindingsByDevice(id)
+    if type(answer) ~= "table" or type(answer.bindings) ~= "table" then
+      return nil
+    end
+    for _, binding in pairs(answer.bindings) do
+      local class, legacy
+      for _, entry in pairs(binding.bindingclasses or {}) do
+        class = class or entry.class
+        legacy = legacy or tostring(entry.class):match("^CHOWMAIN")
+      end
+      local peers = binding.boundconsumers or {}
+      local provides = next(peers) ~= nil
+      if not provides and type(binding.boundprovider) == "table" then
+        peers = { binding.boundprovider.bound }
+      end
+      for _, peer in pairs(legacy and {} or peers) do
+        local other = tointeger(peer.deviceid)
+        if other and other ~= record.device and other ~= record.proxy then
+          found[#found + 1] = {
+            device = id,
+            binding = tointeger(binding.bindingid),
+            name = binding.name,
+            class = class,
+            provides = provides,
+            peer = other,
+            peerBinding = tointeger(peer.bindingid),
+          }
+        end
+      end
+    end
+  end
+  return found
+end
+
+local function target(record, link)
+  return record.proxy and link.provides and link.class == LINK and link.device == record.device and links[link.binding]
+end
+
+local function label(id)
+  return C4:GetDeviceDisplayName(id) or ("Device " .. id)
+end
+
+-- What still uses the old device. Returns nil and a reason when that can't be read, which is never
+-- the same as nothing.
+function Migration:remaining(record, snapshots)
+  local rows = {}
+  local scripts = Programming.read(replacements(record), snapshots.programs)
+  if not scripts then
+    return nil, "Programming could not be read. Refresh and try again."
+  end
+  local map = replacements(record)
+  -- The old keypad numbers its events differently, so its script is looked for on any event of
+  -- the new one.
+  local function eventFor(device, event)
+    if record.proxy then
+      return event
+    end
+    local saved = record.scripts[device .. ":" .. event] or scripts[device .. ":" .. event]
+    for _, row in pairs(scripts) do
+      if row.device == map[record.device] and saved and row.script == saved.script then
+        return row.event
+      end
+    end
+  end
+  for _, row in ipairs(Programming.remaining(record.scripts, scripts, map, eventFor)) do
+    local own = map[row.device] ~= nil
+    rows[#rows + 1] = {
+      kind = "programming",
+      todo = row.todo == "event" and "copy" or row.todo,
+      device = own and record.name or label(row.device),
+      event = row.event,
+    }
+  end
+  local wired = connections(record)
+  if not wired then
+    return nil, "Connections could not be read. Refresh and try again."
+  end
+  for _, link in ipairs(wired) do
+    rows[#rows + 1] = { kind = "link", name = link.name, device = label(link.peer) }
+  end
+  if record.proxy then
+    local lighting = Scenes.read({ [record.proxy] = true }, snapshots.lighting)
+    if not Scenes.complete(lighting) then
+      return nil, "Lighting scenes could not be read. Refresh and try again."
+    end
+    for _, kind in ipairs({ "scenes", "groups" }) do
+      for _, reference in pairs(lighting[kind][record.proxy] or {}) do
+        rows[#rows + 1] = { kind = kind == "scenes" and "scene" or "group", name = reference.name }
+      end
+    end
+  end
+  table.sort(rows, function(a, b)
+    local left, right = a.kind .. (a.device or "") .. (a.name or ""), b.kind .. (b.device or "") .. (b.name or "")
+    return left == right and (a.event or 0) < (b.event or 0) or left < right
+  end)
+  return rows
+end
+
+function Migration:view()
+  local records, present = self:records(), {}
+  local rows = Legacy.review(self.host.rows)
+  local snapshots
+  local result = { rows = rows, revision = self.host.revision, keypads = {} }
+  for _, row in ipairs(rows) do
+    local record = records[tostring(row.device)]
+    present[tostring(row.device)] = true
+    if record then
+      row.name, row.id, row.stage, row.issue = record.name, record.id, record.stage, nil
+      row.original = record.original or row.original
+      row.new = record.new and label(proxyOf(record.new))
+      if record.stage == "moved" then
+        snapshots = snapshots or { programs = Programming.snapshot(), lighting = Scenes.snapshot() }
+        row.remaining, row.problem = self:remaining(record, snapshots)
+        row.online = self.host.online(record.new, record.id)
+      end
+    end
+  end
+  for _, row in ipairs(self.host.rows) do
+    if row[6] == "keypad" and not self.host.assigned(row[1]) then
+      result.keypads[#result.keypads + 1] = { id = row[1], name = row[3], room = row[2] }
+    end
+  end
+  -- A removed device needs no record. One lookup by ID confirms that it is gone.
+  local changed = false
+  for key in pairs(records) do
+    local found = not present[key] and C4:GetDevices({ DeviceIds = key })
+    if type(found) == "table" and not next(found) then
+      records[key], changed = nil, true
+    end
+  end
+  if changed then
+    persist:set(self:slot(), records)
+  end
+  return result
+end
+
+function Migration:begin(p)
+  if p.confirmed ~= true or p.revision ~= self.host.revision then
+    return nil, "The device list changed. Refresh and review it again."
+  end
+  local reviewed
+  for _, row in ipairs(Legacy.review(self.host.rows)) do
+    reviewed = row.device == p.device and row or reviewed
+  end
+  local source
+  for _, row in ipairs(self.host.rows) do
+    source = row[1] == p.id and row or source
+  end
+  if not reviewed or not source then
+    return nil, "The device list changed. Refresh and review it again."
+  end
+  local keypad = reviewed.issue == "keypad"
+  local matched = keypad and source[6] == "keypad" and not self.host.assigned(p.id)
+    or not source[6] and reviewed.id == p.id and (not reviewed.issue or reviewed.issue == "renamed")
+  if not matched then
+    return nil, "Check this device’s original and refresh."
+  end
+  if not reviewed.roomId then
+    return nil, "Put the old device in a room in Composer, then refresh."
+  end
+  local record = {
+    device = reviewed.device,
+    proxy = reviewed.proxy,
+    id = p.id,
+    original = source[3],
+    name = reviewed.name,
+    room = reviewed.roomId,
+    stage = "started",
+  }
+  -- Read everything before the first change.
+  record.scripts = Programming.read(replacements(record))
+  if not record.scripts then
+    return nil, "Programming could not be read, so nothing was changed. Refresh and try again."
+  end
+  if record.proxy then
+    local lighting = Scenes.read({ [record.proxy] = true })
+    if not Scenes.complete(lighting) then
+      return nil, "Lighting scenes could not be read, so nothing was changed. Refresh and try again."
+    end
+    record.lighting = codec.encode(Scenes.checkpoint(lighting))
+  end
+  self:save(record)
+  return record
+end
+
+function Migration:moveScenes(record, done)
+  local saved = codec.decode(record.lighting)
+  local plans = Scenes.directScenePlan(saved, record.proxy)
+  -- Groups and scenes with several actions for one light are left on the installer's list.
+  if not plans then
+    return done()
+  end
+  local origin, new = self.host.origin, record.new
+  Scenes.moveDirectScenes(
+    plans,
+    record.proxy,
+    proxyOf(new),
+    function()
+      return self.host.origin == origin
+    end,
+    -- A light added here has no scenes of its own, so an unfinished one is this move's.
+    record.added and "own" or true,
+    function() end,
+    function()
+      return self.host.online(new, record.id)
+    end
+  ):next(function(result)
+    if result.moved then
+      return done()
+    end
+    done(
+      "Lighting scenes were not moved"
+        .. (result.scene and (" (" .. tostring(result.scene) .. ")") or "")
+        .. (
+          result.originalScenesVerified and ". The old device is still in all of them." or ". Check them in Composer."
+        )
+    )
+  end, function()
+    done("Lighting scenes were not moved. Check them in Composer.")
+  end)
+end
+
+function Migration:moveLinks(record, done)
+  local before = connections(record)
+  if not before then
+    return done("Connections could not be read. Refresh and try again.")
+  end
+  local moving = false
+  for _, link in ipairs(before) do
+    local binding = target(record, link)
+    if binding then
+      -- A button has one connection, so this also takes it off the old device.
+      moving = true
+      C4:Bind(record.new, binding, link.peer, link.peerBinding, LINK)
+    end
+  end
+  if not moving then
+    return done()
+  end
+  local checks = 0
+  local function check()
+    checks = checks + 1
+    local left
+    for _, link in ipairs(before) do
+      local binding = target(record, link)
+      if binding then
+        local bound = C4:GetBoundConsumerDevices(record.new, binding)
+        left = left
+          or not (bound and bound[link.peer])
+          or tointeger(C4:GetBoundProviderDevice(link.peer, link.peerBinding)) ~= record.new
+      end
+    end
+    if not left then
+      return done()
+    end
+    if checks >= CHECKS then
+      return done("Button links could not be confirmed. Check them in Composer Connections.")
+    end
+    SetTimer("Extend.Migration.Links", INTERVAL, check)
+  end
+  check()
+end
+
+-- One call does one step, so the page can show progress and an interrupted move can continue.
+function Migration:step(p, done)
+  local record = self:records()[tostring(p.device)]
+  if not record then
+    local problem
+    record, problem = self:begin(p)
+    if not record then
+      return done({ error = problem })
+    end
+  end
+  if record.stage == "moved" then
+    return done({ stage = "moved" })
+  end
+  if self.busy then
+    return done({ error = "Another device is being moved. Wait for it to finish." })
+  end
+  record.new = self.host.assigned(record.id)
+  if not record.new then
+    self.busy, record.added = true, true
+    self:save(record)
+    return self.host.add({
+      id = record.id,
+      name = record.name,
+      room = record.room,
+      revision = self.host.revision,
+    }, function(result)
+      self.busy = false
+      if result.error then
+        return done({ error = result.error })
+      end
+      done({ stage = "added" })
+    end)
+  end
+  if not self.host.online(record.new, record.id) then
+    return done({ stage = "added", waiting = true })
+  end
+  self.busy = true
+  local function finish(problem)
+    self.busy = false
+    if problem then
+      return done({ error = problem })
+    end
+    record.stage = "moved"
+    self:save(record)
+    RenameDevice(record.proxy or record.device, record.name .. OLD)
+    RenameDevice(proxyOf(record.new), record.name)
+    done({ stage = "moved" })
+  end
+  local function wire(problem)
+    if problem then
+      return finish(problem)
+    end
+    self:moveLinks(record, finish)
+  end
+  if record.proxy then
+    return self:moveScenes(record, wire)
+  end
+  wire()
+end
+
+-- The page deletes the device, so check again right before it does.
+function Migration:retire(p, done)
+  local record = self:records()[tostring(p.device)]
+  if not record or record.stage ~= "moved" or p.confirmed ~= true then
+    return done({ error = "Refresh and review the old device again." })
+  end
+  if not self.host.online(record.new, record.id) then
+    return done({ error = "The new device is not connected to its original. Check it before removing the old one." })
+  end
+  local snapshots = { programs = Programming.snapshot(), lighting = Scenes.snapshot() }
+  local rows, problem = self:remaining(record, snapshots)
+  if not rows then
+    return done({ error = problem })
+  end
+  if #rows > 0 then
+    return done({ error = "Something still uses the old device. Refresh to see what is left." })
+  end
+  done({ ready = true })
+end
+
+function Migration:receive(p, done)
+  if p.action == "migration" then
+    return done(self:view())
+  elseif p.action == "migrate" then
+    return self:step(p, done)
+  end
+  self:retire(p, done)
+end
+
+return Migration
