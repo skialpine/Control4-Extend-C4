@@ -21,11 +21,25 @@ A missing source SHALL disable control and offer reviewed reassignment while ret
 - **THEN** setup identifies the missing target and requires confirmation before mapping another keypad
 
 ### Requirement: Guided migration
-Only an explicit migration SHALL transfer selected settings, bindings, scenes and Programming with preview, readback and rollback.
+Quick Setup SHALL offer to replace the legacy link lights and keypads of the destination project. Each replacement SHALL be selected and confirmed by the installer. It SHALL take the old device's name and room, and a light's scenes and button links, with readback. Programming, keypad links and anything else that cannot be moved SHALL be listed for the installer to finish in Composer.
 
-#### Scenario: Transfer fails
-- **WHEN** a scene reference cannot be verified
-- **THEN** the affected cutover is reversed and the result identifies what needs attention
+#### Scenario: Replace a matched light
+- **WHEN** the installer selects an old light whose original is shared and confirms a current backup
+- **THEN** its replacement is added in the same room and joins the same scenes and button links
+- **AND** the old light stays, marked as old, with a list of the Programming that still uses it
+
+#### Scenario: Uncertain original
+- **WHEN** an old device has no original, shares one with another old device or names a different one
+- **THEN** it is not selected and the page says what to check
+
+#### Scenario: Scene transfer fails
+- **WHEN** a scene change cannot be verified
+- **THEN** the replacement is taken out of the scenes unless removal of the original had begun, the names and links stay unchanged and the result says what to check
+
+#### Scenario: Remove the old device
+- **WHEN** nothing in Programming, Connections or lighting scenes uses a replaced device and its replacement is connected
+- **THEN** the installer can remove it from Quick Setup after a confirmation
+- **AND** removal is refused while any of these cannot be read
 
 ### Requirement: Link status and pairing
 Setup SHALL show the paired project name, connection health, encryption status and next action. It SHALL show connected client count and retain access to the server address, port, OS version, protocol version, device identifier and driver version in Advanced. The normal workflow SHALL require no certificate copying.

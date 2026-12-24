@@ -10,11 +10,16 @@
 #link { overflow-wrap:anywhere; margin-bottom:6px }
 #link summary { cursor:pointer; color:var(--text-muted) }
 #link-info { white-space:pre-line }
-#forget-prompt,#recover-prompt { margin:auto; max-width:min(390px,90vw); padding:16px; border:1px solid var(--border); border-radius:8px; color:inherit; background:var(--surface); overflow-wrap:anywhere }
-#forget-prompt::backdrop,#recover-prompt::backdrop { background:rgb(0 0 0 / 35%) }
+#forget-prompt,#recover-prompt,#remove-prompt { margin:auto; max-width:min(390px,90vw); padding:16px; border:1px solid var(--border); border-radius:8px; color:inherit; background:var(--surface); overflow-wrap:anywhere }
+#forget-prompt::backdrop,#recover-prompt::backdrop,#remove-prompt::backdrop { background:rgb(0 0 0 / 35%) }
 .setup h1 { font-size:17px }
 .setup h2 { font-size:15px }
 .setup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+#migrate-offer { margin:6px 0 }
+#migrate-rows label { display:block }
+#migrate-rows + label { display:block; margin-top:10px }
+#migrate-rows ul { margin:4px 0 0 18px }
+#migrate-rows select { margin-top:4px; max-width:100% }
 .setup-detail { color:var(--text-muted); margin-top:6px }
 .setup-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .setup code { display:block; white-space:normal; overflow-wrap:anywhere; user-select:all }
@@ -78,7 +83,29 @@
     </div>
   </section>
   <p id="type-help" class="setup-detail" hidden>Select a switch to add it to Lighting or use an Experience Button.</p>
+  <p id="migrate-offer" hidden><button class="btn btn-outline" id="migrate-open"></button></p>
 <!-- #embed ../../../../src/extend/picker.html -->
+  <section class="card" id="migrate" aria-labelledby="migrate-title" hidden>
+    <h2 id="migrate-title" tabindex="-1">Replace legacy devices</h2>
+    <p class="setup-detail">Each new device takes the old one’s name, room, scenes and button links. The old device stays until you remove it.</p>
+    <p class="setup-detail" id="migrate-status" role="status"></p>
+    <ul class="add-list" id="migrate-rows"></ul>
+    <label><input id="migrate-backup" type="checkbox"> I have a current backup of this project</label>
+    <div class="setup-actions">
+      <button class="btn btn-outline" id="migrate-back">Back to device list</button>
+      <button class="btn btn-outline" id="migrate-refresh">Refresh</button>
+      <button class="btn btn-primary" id="migrate-apply">Replace selected</button>
+      <button class="btn btn-outline" id="migrate-remove" hidden>Remove old devices…</button>
+    </div>
+    <dialog id="remove-prompt" aria-labelledby="remove-title" aria-describedby="remove-detail">
+      <h2 id="remove-title"></h2>
+      <p id="remove-detail">Nothing in Programming, Connections or lighting scenes uses them. Check favorites, schedules and other apps such as HomeKit yourself. Only a project backup brings them back.</p>
+      <div class="setup-actions">
+        <button class="btn btn-outline" id="remove-cancel" autofocus>Cancel</button>
+        <button class="btn btn-primary" id="remove-confirm">Remove</button>
+      </div>
+    </dialog>
+  </section>
 </main>
 <script>
 <!-- #embed ../../../../src/lib/ui/page.js -->
@@ -154,17 +181,19 @@
       button(view.share ? "request" : "enroll", view.share ? "Request pairing" : "Start pairing");
     }
   }
-  async function ask(target, command, params) {
+  async function ask(target, command, params, wait = 35000) {
     const request = String(Date.now()) + Math.random();
-    const reply = await target.call(command, {...params,request}, command === "EXTEND_SETUP" ? "EXTEND_RESULT" : command + "_RESULT", 35000);
+    const reply = await target.call(command, {...params,request}, command === "EXTEND_SETUP" ? "EXTEND_RESULT" : command + "_RESULT", wait);
     if (!reply || reply.request !== request) throw Error("No reply. Check the connection and refresh before trying again.");
     if (reply.error) throw Error(reply.error);
     return reply;
   }
   function show(panel) {
     el("type-help").hidden = panel !== "picker" || !Object.values(catalog.seen).some(row => row.originFamily === "switch" && !row.existing);
-    for (const id of ["picker","preview","results","pair"]) el(id).hidden = id !== panel;
+    for (const id of ["picker","preview","results","pair","migrate"]) el(id).hidden = id !== panel;
     el("reload-state").hidden = panel !== "pair";
+    el("migrate-offer").hidden = panel !== "picker" || !catalog.legacy;
+    text("migrate-open", "Replace legacy devices (" + (catalog && catalog.legacy) + ")");
   }
   function renderList() {
     const filter = el("setup-kind").value;
@@ -194,7 +223,7 @@
       if (!present && option) option.remove();
     }
     picker.remove(new Set(lights.filter(light => light.destination).map(light => light.id)));
-    catalog = { ready:true, missing:data.missing, revision:data.revision, scope:"lighting", rooms:data.rooms, seen };
+    catalog = { ready:true, legacy:data.legacy, missing:data.missing, revision:data.revision, scope:"lighting", rooms:data.rooms, seen };
     picker.setRooms(data);
     message((view.link && view.status) || "Connected");
     show("picker");
@@ -353,6 +382,198 @@
     show("results");
     el("results-title").focus();
   }
+  const issues = {
+    unselected:"It copies nothing. Choose its device in the old driver, or delete it in Composer.",
+    unlisted:"Its original is not shared by the other project, or is a type Extend does not support.",
+    duplicate:"Another old device copies the same original. Delete one in Composer, then refresh.",
+    unreadable:"Its settings could not be read. Choose Refresh to try again.",
+    unknown:"This version of the old driver is not recognized. Add its replacement from the device list."
+  };
+  const left = {
+    copy: "copy the script to the new device, or delete it if you don’t need it",
+    action: "change the script to use the new device",
+    changed: "the new device has a different script for this event. Check it, then delete the old one"
+  };
+  // The events that have scripts are bold in Composer, which shows no event numbers.
+  function tasks(rows) {
+    const counts = new Map();
+    for (const row of rows) {
+      const task = row.kind === "programming" ? "Programming on " + row.device + (row.todo === "action" ? "" : " (old)") + ": " + left[row.todo] :
+        row.kind === "link" ? "Connections: move " + row.name + " (" + row.device + ") to the new device" :
+          (row.kind === "scene" ? "Lighting scene " : "Lighting group ") + row.name + ": replace the old device with the new one";
+      counts.set(task,(counts.get(task) || 0) + 1);
+    }
+    return Array.from(counts, ([task,count]) => task + (count > 1 ? " (" + count + " times)" : ""));
+  }
+  let plan;
+  // The installer's own choices, by device. Every refresh rebuilds the list.
+  const choices = {};
+  const removable = row => row.stage === "moved" && row.online && Array.isArray(row.remaining) && !row.remaining.length;
+  // The page has the controller session that Composer opened it with. A driver can't delete devices.
+  function session() {
+    const token = new URLSearchParams(location.search).get("apitoken");
+    return Kit.apiHost && token ? {host:Kit.apiHost,token} : null;
+  }
+  async function removeItem(id) {
+    const {host:address,token} = session();
+    const origin = /^https?:\/\//i.test(address) ? address.replace(/\/$/,"") : "https://" + address;
+    const response = await fetch(origin + "/api/v1/items/" + Number(id),
+      {method:"DELETE",headers:{Authorization:"Bearer " + token},redirect:"error",signal:AbortSignal.timeout(15000)})
+      .catch(() => { throw Error("The controller did not confirm the removal. Refresh to check."); });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body || body.status !== "Deleted") throw Error("The controller refused the removal. Delete it in Composer.");
+  }
+  function migrateControls() {
+    const chosen = el("migrate-rows").querySelectorAll("input:checked").length;
+    const ready = plan.rows.filter(removable);
+    const backup = el("migrate-backup").checked;
+    for (const id of ["migrate-back","migrate-refresh","migrate-backup"]) el(id).disabled = busy;
+    el("migrate-rows").querySelectorAll("input,select").forEach(field => { field.disabled = busy; });
+    el("migrate-apply").disabled = busy || !backup || !chosen;
+    text("migrate-apply", chosen ? "Replace " + chosen + " selected" : "Replace selected");
+    el("migrate-remove").hidden = !ready.length || !session();
+    el("migrate-remove").disabled = busy || !backup;
+    text("migrate-remove", "Remove " + ready.length + " old device" + (ready.length === 1 ? "…" : "s…"));
+  }
+  function migrateRow(row) {
+    const item = document.createElement("li");
+    const title = label(row.room,row.name);
+    const note = value => {
+      const detail = document.createElement("div");
+      detail.className = "quick-row-detail";
+      detail.textContent = value;
+      item.append(detail);
+    };
+    const open = row.stage !== "moved" && !issues[row.issue];
+    const keypad = row.issue === "keypad";
+    if (open) {
+      const pick = document.createElement("input");
+      const name = document.createElement("label");
+      pick.type = "checkbox";
+      pick.dataset.device = row.device;
+      // A name that no longer matches needs the installer's own choice.
+      const choice = choices[row.device] || {picked:!row.issue};
+      const choose = () => { choices[row.device] = {picked:pick.checked,id:row.id}; migrateControls(); };
+      pick.checked = choice.picked;
+      name.append(pick," " + title);
+      item.append(name);
+      if (keypad) {
+        const source = document.createElement("select");
+        source.setAttribute("aria-label","Original keypad for " + title);
+        source.add(new Option("Choose the original keypad",""));
+        for (const pad of plan.keypads) source.add(new Option(label(pad.room,pad.name),pad.id));
+        source.value = choice.id || "";
+        if (source.value) row.id = source.value;
+        else { source.value = ""; pick.checked = false; }
+        source.onchange = () => { row.id = source.value; pick.checked = !!source.value; choose(); };
+        pick.onchange = () => { if (!source.value) pick.checked = false; choose(); };
+        item.append(source);
+        note("Reconnect its buttons in Composer after it is replaced.");
+      } else {
+        pick.onchange = choose;
+        note("Copies " + row.original + (row.stage === "started" ? ". Not finished. Replace it again to continue." : ""));
+        if (row.issue === "renamed") note("The old driver knew it as " + row.previous + ". Select it only if this is the same device.");
+      }
+    } else {
+      item.append(title);
+      if (row.issue) note(issues[row.issue]);
+      else if (row.problem) note(row.problem);
+      else if (!row.online) note("Replaced, but the new device is not connected to its original.");
+      else if (removable(row)) note(session() ? "Replaced. The old device can be removed." :
+        "Replaced. Delete “" + row.name + " (old)” in Composer.");
+      else {
+        note("Replaced. Still to do in Composer. The old device is named “" + row.name + " (old)”:");
+        const list = document.createElement("ul");
+        for (const task of tasks(row.remaining)) {
+          const entry = document.createElement("li");
+          entry.textContent = task;
+          list.append(entry);
+        }
+        item.append(list);
+      }
+    }
+    return item;
+  }
+  async function migrateList(result) {
+    busy = true;
+    if (plan) migrateControls();
+    try {
+      plan = await ask(host,"EXTEND_PROJECT",{action:"migration"});
+      for (const name of ["rows","keypads"]) plan[name] = Array.isArray(plan[name]) ? plan[name] : [];
+      el("migrate-rows").replaceChildren(...plan.rows.map(migrateRow));
+      text("migrate-status", result || (plan.rows.length ? "" : "No legacy devices are left."));
+    } catch (error) {
+      plan = plan || {rows:[],keypads:[]};
+      text("migrate-status", error.message);
+    }
+    busy = false;
+    show("migrate");
+    migrateControls();
+  }
+  async function migrateOne(row) {
+    for (let waits = 0; waits < 30;) {
+      const step = await ask(host,"EXTEND_PROJECT",
+        {action:"migrate",device:row.device,id:row.id,revision:plan.revision,confirmed:true},180000);
+      if (step.stage === "moved") return;
+      if (step.waiting) {
+        waits++;
+        await new Promise(resolve => setTimeout(resolve,1000));
+      }
+    }
+    throw Error("The new device did not connect to its original. Check it in Composer, then replace this one again.");
+  }
+  async function migrateApply() {
+    const chosen = Array.from(el("migrate-rows").querySelectorAll("input:checked"), field =>
+      plan.rows.find(row => String(row.device) === field.dataset.device));
+    let finished = 0, result = "";
+    busy = true;
+    migrateControls();
+    try {
+      for (const row of chosen) {
+        text("migrate-status","Replacing " + (finished + 1) + " of " + chosen.length + ": " + label(row.room,row.name) + "…");
+        const prepared = await ask(Kit,"EXTEND_SETUP",{action:"prepare",family:row.issue === "keypad" ? "keypad" : undefined});
+        if (!prepared.ready) throw Error("Update Extend Connector and retry.");
+        await migrateOne(row);
+        finished++;
+      }
+    } catch (error) {
+      result = " Stopped at " + label(chosen[finished].room,chosen[finished].name) + ": " + error.message;
+    }
+    await migrateList("Replaced " + finished + " of " + chosen.length + "." + result);
+    el("migrate-title").focus();
+  }
+  async function migrateRemove() {
+    el("remove-prompt").close();
+    const ready = plan.rows.filter(removable);
+    let removed = 0, result = "";
+    busy = true;
+    migrateControls();
+    try {
+      for (const row of ready) {
+        text("migrate-status","Removing " + (removed + 1) + " of " + ready.length + "…");
+        const checked = await ask(host,"EXTEND_PROJECT",{action:"retire",device:row.device,confirmed:true});
+        if (!checked.ready) throw Error("Refresh and review it again.");
+        await removeItem(row.device);
+        removed++;
+      }
+    } catch (error) {
+      result = " Stopped at " + label(ready[removed].room,ready[removed].name) + ": " + error.message;
+    }
+    await migrateList("Removed " + removed + " of " + ready.length + "." + result);
+    el("migrate-title").focus();
+  }
+  el("migrate-open").onclick = async () => { if (!busy) { await migrateList(); el("migrate-title").focus(); } };
+  el("migrate-refresh").onclick = () => migrateList();
+  el("migrate-back").onclick = () => reload();
+  el("migrate-backup").onchange = migrateControls;
+  el("migrate-apply").onclick = migrateApply;
+  el("migrate-remove").onclick = () => {
+    const names = plan.rows.filter(removable).map(row => row.name + " (old)");
+    text("remove-title","Remove " + names.length + " old device" + (names.length === 1 ? "?" : "s?"));
+    el("remove-prompt").showModal();
+  };
+  el("remove-cancel").onclick = () => el("remove-prompt").close();
+  el("remove-confirm").onclick = migrateRemove;
   el("setup-kind").add(new Option("All devices",""));
   el("setup-kind").add(new Option("Dimmers","dimmer"));
   el("setup-kind").add(new Option("Switches","switch"));

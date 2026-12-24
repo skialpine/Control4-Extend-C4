@@ -19,9 +19,32 @@ const fixture = [
   ...Array.from({length:12}, (_,i) => ({id:"d"+i,name:"Ceiling "+(i+1),room:"Study",dims:true}))
 ];
 window.writes = [];
+window.old = [
+  {device:100,name:"Lamp",room:"Den",id:"x",original:"Lamp"},
+  {device:110,name:"Pad",room:"Hall",issue:"keypad"},
+  {device:120,name:"Fan",room:"Den",id:"y",original:"Ceiling fan",issue:"renamed",previous:"Fan"},
+  {device:130,name:"Spare",room:"Den",issue:"unlisted"}
+];
+window.steps = [];
+window.fetch = async (url,options) => {
+  steps.push(options.method + " " + url.split("/api")[1]);
+  const id = Number(url.split("/").pop());
+  old = old.filter(row => row.device !== id);
+  return {ok:true,status:200,json:async()=>({status:"Deleted"})};
+};
 Kit.call = async (cmd,p) => {
   if (p.action==="prepare") return {request:p.request,ready:true};
   if (cmd==="EXTEND_SETUP") return {request:p.request, host:42};
+  if (p.action==="migration") return {request:p.request,revision:"first",rows:structuredClone(old),keypads:[{id:"pad",name:"Entry",room:"Porch"}]};
+  if (p.action==="retire") { steps.push("retire " + p.device); return {request:p.request,ready:true}; }
+  if (p.action==="migrate") {
+    steps.push(p.device + " " + p.id);
+    const row = old.find(row => row.device===p.device);
+    if (row.stage !== "started") { row.stage = "started"; return {request:p.request,stage:"added"}; }
+    Object.assign(row,{stage:"moved",online:true,issue:undefined,remaining:p.device===100 ? [] : [
+      {kind:"programming",todo:"copy",device:"Pad",event:11302},{kind:"programming",todo:"copy",device:"Pad",event:11303},{kind:"link",name:"Button 1",device:"Wall"},{kind:"scene",name:"Evening"}]});
+    return {request:p.request,stage:"moved"};
+  }
   if (p.action==="add") {
     writes.push(p.id);
     await new Promise(resolve=>setTimeout(resolve,80));
@@ -29,7 +52,7 @@ Kit.call = async (cmd,p) => {
     fixture.find(r=>r.id===p.id).destination=p.name;
     return {request:p.request,added:true,name:p.name};
   }
-  return {request:p.request,revision:"first",lights:fixture,rooms:[{id:1,name:"Library"},{id:2,name:"Study"}]};
+  return {request:p.request,revision:"first",legacy:old.length,lights:fixture,rooms:[{id:1,name:"Library"},{id:2,name:"Study"}]};
 };
 Kit.follow=()=>({open:async()=>true,call:Kit.call});
 """
@@ -42,7 +65,8 @@ with sync_playwright() as pl:
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.set_default_timeout(3000)
-        page.set_content(html.replace(marker, mock + marker))
+        page.route("https://page.test/*", lambda route: route.fulfill(content_type="text/html", body=html.replace(marker, mock + marker)))
+        page.goto("https://page.test/")
         page.wait_for_selector("#pick-a")
         def snap(name):
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
@@ -114,5 +138,37 @@ with sync_playwright() as pl:
         page.click("#apply")
         page.wait_for_selector("#results")
         assert page.evaluate("writes") == ["a","b","b"]
+        page.click("#back")
+        page.click("#migrate-open")
+        page.wait_for_selector("#migrate-rows li")
+        picks = page.locator("#migrate-rows input")
+        assert [box.is_checked() for box in picks.all()] == [True, False, False]
+        assert page.is_disabled("#migrate-apply")
+        assert "The old driver knew it as Fan" in page.inner_text("#migrate-rows")
+        page.select_option("#migrate-rows select", "pad")
+        page.uncheck("#migrate-rows input >> nth=0")
+        page.click("#migrate-refresh")
+        page.wait_for_function("!document.querySelector('#migrate-refresh').disabled")
+        assert [box.is_checked() for box in picks.all()] == [False, True, False], "a refresh keeps the installer's choices"
+        assert page.input_value("#migrate-rows select") == "pad"
+        page.check("#migrate-rows input >> nth=0")
+        page.check("#migrate-backup")
+        snap("migrate")
+        assert page.is_hidden("#migrate-remove")
+        page.click("#migrate-apply")
+        page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Replaced 2 of 2.')")
+        assert page.evaluate("steps") == ["100 x", "100 x", "110 pad", "110 pad"]
+        assert "Programming on Pad (old): copy the script to the new device, or delete it if you don’t need it (2 times)" in page.inner_text("#migrate-rows")
+        # Without the controller's session the installer deletes the old device in Composer.
+        assert page.is_hidden("#migrate-remove") and "Lamp (old)” in Composer" in page.inner_text("#migrate-rows")
+        snap("migrated")
+        page.evaluate("history.replaceState(null,'','?apitoken=fixture');Object.defineProperty(Kit,'apiHost',{value:'192.0.2.1'})")
+        page.click("#migrate-refresh")
+        page.click("#migrate-remove")
+        snap("migrate-remove")
+        assert "Remove 1 old device?" == page.inner_text("#remove-title")
+        page.click("#remove-confirm")
+        page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Removed 1 of 1.')")
+        assert page.evaluate("steps.slice(4)") == ["retire 100", "DELETE /v1/items/100"]
         assert not errors, errors
         page.close()

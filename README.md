@@ -37,6 +37,34 @@ Composer before choosing **Create device**. Cancel returns to review with all
 edits intact. If several devices match, check their assignments in Composer and
 refresh after resolving the duplicate names.
 
+## Replace legacy devices
+
+If the destination project has lights or keypads that use a legacy link driver,
+Quick Setup offers **Replace legacy devices**. Pair the projects first and back
+up the destination project. Add an original that has no legacy copy from the
+device list instead, at any time.
+
+1. Choose **Replace legacy devices**. Lights with a clear match are selected.
+   Choose the original for each keypad. A light whose original has a different
+   name now is not selected. Check it before selecting it.
+1. Confirm that you have a backup and choose **Replace selected**. Each new
+   device takes the old one's name and room. A light also takes its scenes and
+   its On, Off and Toggle button links. The old device stays with "(old)" after
+   its name.
+1. In Composer, finish what the page lists. Copy the old device's Programming to
+   the new one, or delete a script you no longer need. Change scripts that act
+   on the old device and reconnect a keypad's buttons. The list also has
+   lighting groups, and scenes that have several actions for the light, flash
+   it, delay it or don't set its level. Replace the old light in those yourself.
+   Choose **Refresh** to update the list.
+1. Choose **Remove old devices** when it appears. The page offers only devices
+   that no Programming, connection or lighting scene uses. Check favorites,
+   schedules and apps such as HomeKit yourself.
+
+If a replacement stops, read the message and choose **Replace selected** again
+to continue. When nothing is left, delete the legacy link client in Composer.
+Then delete its server devices in the original project.
+
 ## Updating a development pairing
 
 Update Extend Connector in both projects. If Quick Setup offers **Start
@@ -108,8 +136,8 @@ measuring.
 
 Two-, three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61) appear under
 **Keypads** in Quick Setup when both projects run a Connector that supports
-them. Only the two-button keypad has been tested with real presses. Check every
-button on a three- or six-button keypad before you rely on it. The copy receives
+them. The two- and six-button keypads have been tested with real presses. Check
+every button on a three-button keypad before you rely on it. The copy receives
 each press, release and tap. It cannot press the original. Leave the original
 keypad, its links and its Programming in place.
 
