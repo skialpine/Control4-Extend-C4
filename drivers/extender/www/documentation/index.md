@@ -3,7 +3,7 @@
 # Extend Contact/Relay Extender
 
 This device switches the relays and reads the contacts of a CXZ-RCR1-B in
-another project. Add it once through Extend Connector.
+another project. Add it once through C4 Extend Connector.
 
 In Connections, match Relay Port 1–4 and Contact Sensor 1–4 to the same numbers
 on the original module. Use the bound devices for Programming. Unbound inputs

@@ -936,12 +936,12 @@ need separate verification.
 
 ## Source connector coexistence
 
-Install Extend Connector separately. Keep the original Zigbee light driver, its
-Programming and its bindings in place. The connector serves the project’s events
-over an outbound connection to a newer peer. It opens no listening port. This
-preview grants no control and starts with no pairing or selection. Once a light
-is explicitly shared, the connector observes the existing light proxy. Keep
-destination actions isolated while a legacy route remains active to avoid
+Install C4 Extend Connector separately. Keep the original Zigbee light driver,
+its Programming and its bindings in place. The connector serves the project’s
+events over an outbound connection to a newer peer. It opens no listening port.
+This preview grants no control and starts with no pairing or selection. Once a
+light is explicitly shared, the connector observes the existing light proxy.
+Keep destination actions isolated while a legacy route remains active to avoid
 running the same automation twice.
 
 A rehearsal confirmed unpaired startup, pairing without grants, rejection of an
@@ -1270,11 +1270,11 @@ not exercise saving, keyboard focus or source repair.
 
 ### Bundled client drivers and binary presentation
 
-An installer can deploy Extend Connector alone. The build embeds Light, Switch,
-Relay and Contact/Relay Extender. A lighting switch uses the same Light V2
-package as a dimmer. An Experience Button uses the Switch package and the same
-source identity. The declared type is fixed after addition. The paired project
-does not export these imported devices.
+An installer can deploy C4 Extend Connector alone. The build embeds Light,
+Switch, Relay and Contact/Relay Extender. A lighting switch uses the same Light
+V2 package as a dimmer. An Experience Button uses the Switch package and the
+same source identity. The declared type is fixed after addition. The paired
+project does not export these imported devices.
 
 On a controller, a separately named fixture started without the child package.
 Preparing the unused package and adding the first dimmer succeeded. A duplicate
@@ -1831,11 +1831,11 @@ project link and the Extend Keypad remains unverified for native taps.
 
 ## Physical KPZ-11 through Extend on 2026-12-22
 
-Extend Connector shared a KPZ-11 on OS 3.3.0 with a second project on OS 3.4.3
-over an automatically paired, encrypted connection. The source was updated in
-place from version 20261216 without a Director restart. Quick Setup listed three
-keypads and 19 lights together. Only one keypad was added. The original stayed
-linked to its dimmer.
+C4 Extend Connector shared a KPZ-11 on OS 3.3.0 with a second project on OS
+3.4.3 over an automatically paired, encrypted connection. The source was updated
+in place from version 20261216 without a Director restart. Quick Setup listed
+three keypads and 19 lights together. Only one keypad was added. The original
+stayed linked to its dimmer.
 
 The Director event logs on both controllers were compared after two sets of
 physical presses:

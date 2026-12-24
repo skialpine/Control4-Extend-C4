@@ -7,7 +7,7 @@ local profiles = require("c4.keypad").profiles
 local Client = {
   kind = "keypad",
   eventStatus = "Receiving keypad events",
-  waiting = "Waiting for Extend Connector. Check the connection in Quick Setup.",
+  waiting = "Waiting for C4 Extend Connector. Check the connection in Quick Setup.",
 }
 Client.__index = Client
 

@@ -25,4 +25,4 @@ None.
 
 ## Impact
 
-Uses the same Extend Connector package on both projects, native endpoint packages and a pinned Control4-Extend-Template release. No Home Assistant runtime dependency. Existing projects remain operational until explicit cutover.
+Uses the same C4 Extend Connector package on both projects, native endpoint packages and a pinned Control4-Extend-Template release. No Home Assistant runtime dependency. Existing projects remain operational until explicit cutover.

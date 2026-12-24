@@ -41,7 +41,7 @@ for role in ("Origin", "Client"):
     for name in ("driver.xml", "driver.c4zproj"):
         s = (root / "drivers/connector" / name).read_text()
         s = s.replace("Extend.ProjectConnector", "Extend.Test" + role).replace(
-            "Extend Connector", "Extend Test " + role
+            "C4 Extend Connector", "Extend Test " + role
         )
         if name == "driver.xml":
             s = s[: s.index("    <tabs>")] + s[s.index("    <actions>") :]

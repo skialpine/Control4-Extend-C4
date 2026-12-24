@@ -254,7 +254,7 @@ with sync_playwright() as pl:
         snap("refused")
         page.evaluate("window.refusal = 'Not paired'")
         page.click("#reload-state")
-        page.wait_for_function("document.querySelector('#connection').textContent.startsWith('Install Extend')")
+        page.wait_for_function("document.querySelector('#connection').textContent.startsWith('Install C4 Extend')")
         page.evaluate("window.nearby = [{model:'CORE1',address:'192.0.2.3'},{model:'HC800',address:'192.0.2.4'}]")
         page.click("#reload-state")
         page.wait_for_selector("#peer-list")

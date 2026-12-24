@@ -62,7 +62,7 @@
       </property>
       <property>
         <name>Driver Status</name>
-        <description>Pair once through Extend Connector.</description>
+        <description>Pair once through C4 Extend Connector.</description>
         <type>STRING</type>
         <default/>
         <readonly>true</readonly>

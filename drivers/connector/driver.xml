@@ -1,8 +1,8 @@
 <devicedata>
-  <name>Extend Connector</name>
+  <name>C4 Extend Connector</name>
   <version/>
   <manufacturer>SkiAlpine Labs</manufacturer>
-  <model>Extend Connector</model>
+  <model>C4 Extend Connector</model>
   <creator>skialpine</creator>
   <control>lua_gen</control>
   <driver>DriverWorks</driver>

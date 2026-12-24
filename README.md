@@ -1,8 +1,8 @@
 <img alt="Extend for Control4" src="./images/header.png" width="500"/>
 
-# Extend Connector
+# C4 Extend Connector
 
-Install Extend Connector in both projects. The destination Connector includes
+Install C4 Extend Connector in both projects. The destination Connector includes
 Extend Light, Extend Switch, Extend Relay, Extend Contact/Relay Extender and
 Extend Keypad. Update the Connector to update older installed copies in place.
 If a copy can't be updated, Quick Setup says so and offers **Try again**. Keep
@@ -14,8 +14,8 @@ the original devices, bindings and Programming in place.
    project. If the controller isn't in the list, choose **Enter an address**. If
    the other project has several controllers, choose its main one. Pairing
    allows control of all supported lights and relays.
-1. If there is no answer, check that Extend Connector is installed in the other
-   project, up to date and not paired. If it still doesn't answer, choose
+1. If there is no answer, check that C4 Extend Connector is installed in the
+   other project, up to date and not paired. If it still doesn't answer, choose
    **Pair** in both projects within two minutes, one to use lights and one to
    share. The project that uses the lights needs OS 3.4.1 or later.
 1. Open Quick Setup in the project that uses the lights. Search by room or
@@ -29,7 +29,7 @@ the original devices, bindings and Programming in place.
    choosing **Add**. Browsing and reviewing leave both projects unchanged. If
    setup stops, check the results before retrying the remaining devices.
    Composer may select a new device while others are still being added. Setup
-   goes on. Return to Extend Connector to see its progress and result.
+   goes on. Return to C4 Extend Connector to see its progress and result.
 1. Choose **Show all devices** to see where an existing device is connected.
    Each original can have one destination in this project. After an interrupted
    add, refresh and check the destination before trying again.
@@ -51,15 +51,15 @@ encrypted. After **Forget pairing** it can be paired again.
 ## More than two projects
 
 Each Connector pairs with one other controller. To link another controller, add
-another Extend Connector to this project and pair it the same way. Quick Setup
-refuses a second Connector for a controller that already has one, even to share
-in the other direction. Pair one Connector at a time. If this project is still
-paired through an Extend Light from an earlier version, forget that pairing
-before adding another Connector.
+another C4 Extend Connector to this project and pair it the same way. Quick
+Setup refuses a second Connector for a controller that already has one, even to
+share in the other direction. Pair one Connector at a time. If this project is
+still paired through an Extend Light from an earlier version, forget that
+pairing before adding another Connector.
 
-A project can receive devices from several controllers. Update Extend Connector
-in every project first. An earlier version can't connect to a second receiving
-Connector.
+A project can receive devices from several controllers. Update C4 Extend
+Connector in every project first. An earlier version can't connect to a second
+receiving Connector.
 
 If two projects receive the same original keypad, link its buttons in only one
 of them. Both would set the same button lights.
@@ -80,10 +80,10 @@ from the device list instead, at any time.
    its On, Off and Toggle button links. The page says about how long this takes.
    Composer may stop responding for short periods. Leave it open and wait. All
    new devices are added first, with "(new driver)" after their names. Composer
-   may select one of them. The replacement goes on, and Extend Connector shows
-   its progress and the time left when you return. Then each new device gets the
-   old one's name, and the old device stays with "(old driver" and its ID after
-   its name.
+   may select one of them. The replacement goes on, and C4 Extend Connector
+   shows its progress and the time left when you return. Then each new device
+   gets the old one's name, and the old device stays with "(old driver" and its
+   ID after its name.
 1. In Composer, finish what the page lists. Copy the old device's Programming to
    the new one, or delete a script you no longer need. Change scripts that act
    on the old device and reconnect a keypad's buttons. The list also has
@@ -112,11 +112,11 @@ The other project has its own settings and updates itself.
 
 ## Updating a development pairing
 
-Update Extend Connector in both projects. If Quick Setup offers **Pair**, repeat
-the pairing steps above. Keep existing devices in place. In the destination
-project, choose **Show all devices** to verify the saved mappings before adding
-anything. Pairing does not transfer Programming. Future server certificate
-renewals use the same trusted authority.
+Update C4 Extend Connector in both projects. If Quick Setup offers **Pair**,
+repeat the pairing steps above. Keep existing devices in place. In the
+destination project, choose **Show all devices** to verify the saved mappings
+before adding anything. Pairing does not transfer Programming. Future server
+certificate renewals use the same trusted authority.
 
 ## Optional certificates
 

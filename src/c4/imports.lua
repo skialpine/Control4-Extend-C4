@@ -1,5 +1,5 @@
 -- One authenticated project session. The existing first light can continue
--- hosting its saved link. New projects host the link on Extend Connector.
+-- hosting its saved link. New projects host the link on C4 Extend Connector.
 local Catalog = require("c4.catalog")
 local Keypad = require("c4.keypad")
 local Link = require("c4.light_link")
@@ -323,7 +323,7 @@ local function add(p, done)
           .. file
           .. " to "
           .. valid
-          .. ". Check the room and update Extend Connector before retrying.",
+          .. ". Check the room and update C4 Extend Connector before retrying.",
       })
     end
     if link and link.origin == origin then

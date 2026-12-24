@@ -149,7 +149,7 @@ function Setup.install(connector)
       local span = metrics:start("commissioning.package_install")
       local function failed()
         metrics:finish(span, "failed")
-        done({ error = "Could not prepare " .. file .. ". Update Extend Connector and retry." })
+        done({ error = "Could not prepare " .. file .. ". Update C4 Extend Connector and retry." })
       end
       return embedded:prepare({ file }):next(function()
         metrics:finish(span, "ok")

@@ -4,7 +4,7 @@
 
 This device switches the relays of a Card Access WCS10-R in another project.
 
-Use Extend Connector in the destination project to add one module. In
+Use C4 Extend Connector in the destination project to add one module. In
 Connections, bind **SPST Relay Port 1** and **SPST Relay Port 2** to separate
 local consumers. Use **Internal Magnetic Contact** for a contact sensor. Open
 the bound device for Programming.

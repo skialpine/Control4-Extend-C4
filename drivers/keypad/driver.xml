@@ -62,7 +62,7 @@
       </property>
       <property>
         <name>Driver Status</name>
-        <description>Check the connection to Extend Connector.</description>
+        <description>Check the connection to C4 Extend Connector.</description>
         <type>STRING</type>
         <default/>
         <readonly>true</readonly>
