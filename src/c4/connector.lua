@@ -22,7 +22,7 @@ local port, active = Links.first, false
 -- files they name at every connection. So each certificate mode has its own connection.
 local bindings = { [tls.automatic] = 6001, [tls.custom] = 6003, [tls.mutual] = 6004 }
 local binding = bindings[tls.automatic]
-local token, digest, root, hash, joining
+local token, digest, root, joining
 local setup = 48363
 local certificate = tostring(C4:GetDeviceID()) .. "-extend-connector-root.pem"
 local function status(value)
@@ -88,7 +88,7 @@ local function clear()
   CancelTimer("CustomExpiry")
   ready, peer, stream = false, nil, nil
   disarm()
-  token, digest, root, hash = nil, nil, nil, nil
+  token, digest, root = nil, nil, nil
   if joining then
     joining = false
     C4:NetDisconnect(6002, setup)
@@ -109,6 +109,7 @@ end)
 local function finish(result)
   CancelTimer("PeerRestore")
   CancelTimer("Deadline")
+  CancelTimer("Dial")
   if trial then
     trial.complete()
     trial = nil
@@ -129,22 +130,16 @@ end
 function EC.Clear()
   finish("Stopped")
 end
-local stage
-local function begin()
-  if active then
-    return
-  end
-  clear()
-  selected = nil
-  stage = "Token"
-  token = assert(C4:UUID("RANDOM")) .. assert(C4:UUID("RANDOM")) .. "\n"
-  digest = assert(C4:Hash("SHA256", token, { return_encoding = "HEX" })) .. "\n"
-  SetTimer("Deadline", 120000, function()
-    finish("Request expired")
-  end)
-  stage = "TCP"
-  joining = true
-  C4:CreateNetworkConnection(6002, address, "TCP")
+-- An unpaired Connector lets the other project start pairing. Another Connector here can hold the
+-- port for a while, so this is repeated.
+local function rest()
+  Receiver.rest(not (joining or active or saved()))
+end
+-- Repeat a message to the other project's pairing port until wanted() says that it was answered.
+local message
+local function dial(target, text, wanted)
+  message = text
+  C4:CreateNetworkConnection(6002, target, "TCP")
   C4:NetPortOptions(
     6002,
     setup,
@@ -152,7 +147,40 @@ local function begin()
     { DELIMITER = "\n", AUTO_CONNECT = false, MONITOR_CONNECTION = false, KEEP_CONNECTION = false }
   )
   C4:NetConnect(6002, setup)
-  status("Connecting")
+  SetTimer("Dial", 5000, function()
+    C4:NetDisconnect(6002, setup)
+    if wanted() then
+      dial(target, text, wanted)
+    else
+      message = nil
+    end
+  end)
+end
+local function invite(target)
+  if Receiver.waiting() then
+    dial(target, Pairing.invite, Receiver.waiting)
+  end
+end
+local stage
+local function begin()
+  if active then
+    return
+  end
+  clear()
+  Receiver.rest(false)
+  selected = nil
+  stage = "Token"
+  token = assert(C4:UUID("RANDOM")) .. assert(C4:UUID("RANDOM")) .. "\n"
+  digest = assert(C4:Hash("SHA256", token, { return_encoding = "HEX" })) .. "\n"
+  SetTimer("Deadline", Pairing.window, function()
+    finish(Pairing.unanswered)
+  end)
+  stage = "TCP"
+  joining = true
+  dial(address, Pairing.prefix .. digest, function()
+    return joining
+  end)
+  status("Pairing")
 end
 function EC.Request(p)
   if active or joining or saved() then
@@ -169,18 +197,19 @@ function EC.Request(p)
   end
 end
 local received
-function EC.Approve(p)
-  if not hash or hash ~= p.CHECK or not token or active then
-    return
-  end
+local function connect()
+  local old = saved()
   if joining then
     joining = false
+    CancelTimer("Dial")
     C4:NetDisconnect(6002, setup)
   end
-  SetTimer("Deadline", 8000, function()
-    finish("Timeout")
-  end)
-  local old = saved()
+  -- A new pairing keeps the time limit it began with.
+  if old then
+    SetTimer("Deadline", 8000, function()
+      finish("Timeout")
+    end)
+  end
   local profile, reason
   if trial then
     if trial.profile.ca then
@@ -220,13 +249,18 @@ function EC.Approve(p)
   end
 end
 function OnConnectionStatusChanged(id, p, value)
-  if joining and id == 6002 and p == setup and value == "ONLINE" then
-    C4:SendToNetwork(id, p, Pairing.prefix .. digest)
-    status("Waiting for approval")
+  if message and id == 6002 and p == setup and value == "ONLINE" then
+    C4:SendToNetwork(id, p, message)
   end
   if active and id == binding and p == port then
     if value == "ONLINE" then
       C4:SendToNetwork(binding, port, token)
+    elseif not saved() then
+      -- An earlier version of the other Connector listens only after approval there.
+      SetTimer("Dial", 3000, function()
+        C4:NetDisconnect(binding, port)
+        C4:NetConnect(binding, port)
+      end)
     else
       finish("Offline")
     end
@@ -296,8 +330,7 @@ function ReceivedFromNetwork(id, p, data)
       -- A destination with several Connectors adds the port of this one.
       local authority, own = reply:match("^(.*|)(%d+)$")
       root, port = authority or reply, tonumber(own) or Links.first
-      hash = assert(C4:Hash("SHA256", Pairing.prefix .. digest .. reply, { return_encoding = "HEX" }))
-      status("Compare " .. hash)
+      connect()
     end
   end
   if active and id == binding and p == port then
@@ -311,9 +344,8 @@ function EC.Resume()
   end
   address, token, root, selected = old.address, old.token, old.root, old.selected
   port = old.port or Links.first
-  hash = "restored"
   status("Connecting")
-  EC.Approve({ CHECK = hash })
+  connect()
 end
 function EC.Forget()
   selected = nil
@@ -331,6 +363,9 @@ local function destroy()
   Receiver.destroy()
   CancelTimer("PeerRestore")
   CancelTimer("Deadline")
+  CancelTimer("Ready")
+  CancelTimer("Dial")
+  message = nil
   retry:reset()
   if active or joining or source then
     clear()
@@ -350,6 +385,8 @@ local function start(reason)
   settings(Receiver.paired() and Receiver.certificates or client)
   Setup.install({
     client = Receiver,
+    rest = rest,
+    invite = invite,
     connection = function()
       local stored = saved()
       return {
@@ -375,6 +412,18 @@ local function start(reason)
       status(Setup.initialStatus())
     end
   end
+  rest()
+  SetTimer("Ready", 30000, rest, true)
   metrics:finish(span, "ok")
 end
-return { destroy = destroy, start = start }
+-- The Extend devices follow: they go offline with their Connector.
+local function licensed(allowed)
+  if allowed then
+    start()
+  else
+    destroy()
+    Setup.close()
+    settings(nil)
+  end
+end
+return { destroy = destroy, start = start, licensed = licensed }

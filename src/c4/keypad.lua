@@ -2,6 +2,7 @@
 -- Never infer either from the number of commands or the button position.
 local buttons = require("extend.button_events")
 local lights = require("extend.keypad_lights")
+local HOLD = require("c4.control_links").HOLD
 local M = {}
 
 -- The two-button model uses the outer positions of the three-button
@@ -20,11 +21,6 @@ M.profiles = {
   ["control4_keypad_kpz-31-w.c4i"] = { positions[1], positions[2], positions[3] },
   ["control4_keypad_kpz-61-w.c4i"] = positions,
 }
-
--- A linked device must be told whether a press was a click or a hold. The
--- original has no event for that, so time the press. A physical KPZ-11 clicked
--- at 255 ms and held at 320 ms, so split the difference.
-local HOLD = 290
 
 -- How long a lost connection keeps the original's lights before they go back.
 local GRACE = 30000

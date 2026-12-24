@@ -20,17 +20,21 @@ mock = """
 window.operations = [];
 Kit.call = async (cmd,p) => {
   const reply = {request:p.request};
-  if (p.action) operations.push(p.action + ":" + p.family);
+  if (p.action) operations.push(p.action + ":" + (p.items ? p.items[0].family : p.family));
   if (p.action === "prepare") return !window.saved && operations.length === 1 ?
     {...reply,error:"Could not prepare Extend.Switch.c4z. Update Extend Connector and retry."} :
     {...reply,ready:true};
   if (cmd === "EXTEND_SETUP") return {...reply,host:42,status:window.testStatus,link:{online:true,server:"192.0.2.2",port:48362,
     peer:{name:"Annex & Studio",device:123,os:"3.3",protocol:1,driver:"fixture"}}};
-  if (p.action === "add") return {...reply,added:p.recover === window.saved?.id,recovered:p.recover > 0};
+  if (p.action === "start") {
+    const item = p.items[0], ok = item.recover === window.saved?.id;
+    return {...reply,batch:{kind:"add",running:false,step:1,steps:1,index:1,total:1,done:ok ? 1 : 0,problem:ok ? undefined : "Changed.",
+      items:[{id:item.id,name:item.label,steps:ok ? 1 : undefined,problem:ok ? undefined : "Changed.",result:{recovered:item.recover > 0}}]}};
+  }
   return {...reply,revision:"fixture",lights:[{recovery:window.saved,id:"a",name:"Pendant",room:"Study",dims:false,control:true}],
-    rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}]};
+    seconds:{add:10,replace:20},rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}]};
 };
-Kit.follow=()=>({open:async()=>true,call:Kit.call});
+Kit.follow=()=>({open:async()=>true,on(){},call:Kit.call});
 """
 pairing = """
 window.operations = [];
@@ -41,7 +45,7 @@ Kit.call = async (cmd, p) => {
     pending = p.action !== "cancel";
   }
   return {request:p.request, share:p.share, pairing:pending, address:"192.0.2.1",
-    status:pending ? "Compare " + "abc1".repeat(16) : "Not paired"};
+    status:pending ? "Pairing" : "Not paired"};
 };
 """
 forget = """
@@ -89,14 +93,15 @@ with sync_playwright() as pl:
             page.select_option("#role", role)
             page.fill("#peer", "192.0.2.2")
             page.press("#pair-action", "Enter")
-            page.wait_for_selector("#fingerprint")
+            page.wait_for_selector("#cancel-pair")
+            assert page.inner_text("#connection").startswith("Pairing with") and page.is_hidden("#step")
             assert page.is_disabled("#role")
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
             if args.screenshots:
-                page.screenshot(path=args.screenshots / f"compare-{role}-{width}.png")
+                page.screenshot(path=args.screenshots / f"pairing-{role}-{width}.png")
             page.press("#cancel-pair", "Enter")
             page.wait_for_selector("#peer")
-            assert page.is_enabled("#role") and page.is_hidden("#fingerprint")
+            assert page.is_enabled("#role")
             assert page.is_hidden("#cancel-pair") and page.evaluate("document.activeElement.id") == "reload-state"
         assert page.evaluate("operations") == ["enroll","cancel","request","cancel"]
         page.close()
@@ -142,17 +147,18 @@ with sync_playwright() as pl:
             page.press("#review", "Enter")
             assert page.evaluate("operations.length") == attempt
             page.press("#apply", "Enter")
-            page.wait_for_selector("#results")
-            assert page.evaluate("document.activeElement.id") == "results-title"
-            assert page.evaluate("document.body.scrollWidth <= innerWidth")
             if not attempt:
-                assert "Update Extend Connector" in page.inner_text("#results")
+                page.wait_for_function('document.querySelector("#apply-status").textContent.includes("Update Extend Connector")')
+                assert page.evaluate("document.body.scrollWidth <= innerWidth") and page.is_enabled("#apply")
                 if args.screenshots:
                     page.screenshot(path=args.screenshots / f"prepare-{width}.png")
-                page.press("#back", "Enter")
+                page.press("#edit", "Enter")
             else:
+                page.wait_for_selector("#results")
+                assert page.evaluate("document.activeElement.id") == "results-title"
+                assert page.evaluate("document.body.scrollWidth <= innerWidth")
                 assert "Added 1 of 1" in page.inner_text("#results")
-        assert page.evaluate("operations") == ["prepare:experience", "prepare:experience", "add:experience"]
+        assert page.evaluate("operations") == ["prepare:experience", "prepare:experience", "start:experience"]
         page.close()
         page = browser.new_page(viewport={"width": width, "height": 430})
         page.set_default_timeout(3000)
@@ -187,6 +193,6 @@ with sync_playwright() as pl:
             page.press("#recover-confirm", "Enter")
             page.wait_for_selector("#results")
             assert ("Setup finished" if device else "Added 1 of 1") in page.inner_text("#results")
-            assert page.evaluate("operations") == ([] if device else ["prepare:switch"]) + ["add:switch"]
+            assert page.evaluate("operations") == ([] if device else ["prepare:switch"]) + ["start:switch"]
             page.close()
         print(width, "passed")

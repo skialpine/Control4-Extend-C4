@@ -169,7 +169,7 @@
     <cold_start>False</cold_start>
     <hide_proxy_properties>False</hide_proxy_properties>
     <hide_proxy_events>False</hide_proxy_events>
-    <multi_click>False</multi_click>
+    <multi_click>True</multi_click>
     <supports_broadcast_scenes>False</supports_broadcast_scenes>
     <supports_multichannel_scenes>False</supports_multichannel_scenes>
     <load_group_support>True</load_group_support>
@@ -214,6 +214,36 @@
       <connectionname>Off Button Link</connectionname>
       <type>1</type>
       <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <classes>
+        <class>
+          <classname>BUTTON_LINK</classname>
+        </class>
+      </classes>
+    </connection>
+    <connection>
+      <id>203</id>
+      <facing>6</facing>
+      <connectionname>Top Control Link</connectionname>
+      <type>1</type>
+      <consumer>True</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <classes>
+        <class>
+          <classname>BUTTON_LINK</classname>
+        </class>
+      </classes>
+    </connection>
+    <connection>
+      <id>204</id>
+      <facing>6</facing>
+      <connectionname>Bottom Control Link</connectionname>
+      <type>1</type>
+      <consumer>True</consumer>
       <audiosource>False</audiosource>
       <videosource>False</videosource>
       <linelevel>True</linelevel>

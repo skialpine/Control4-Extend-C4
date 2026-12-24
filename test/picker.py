@@ -32,34 +32,61 @@ window.fetch = async (url,options) => {
   old = old.filter(row => row.device !== id);
   return {ok:true,status:200,json:async()=>({status:"Deleted"})};
 };
-Kit.call = async (cmd,p) => {
+window.replies = {};
+window.advance = () => {
+  const item = queue[list.index-1], shown = list.items[list.index-1];
+  if (list.kind==="add") {
+    writes.push(item.id);
+    if (writes.length===2) { shown.problem = "Check the driver package and room."; list.failed = 1; list.running = false; return; }
+    fixture.find(r=>r.id===item.id).destination=item.name;
+  } else {
+    steps.push(list.step + " " + item.device + " " + item.id);
+    const row = old.find(row => row.device===item.device);
+    if (list.step===1) row.stage = "started";
+    else Object.assign(row,{stage:"moved",old:row.name + " (old driver " + row.device + ")",online:true,issue:undefined,remaining:item.device===100 ? [] : [
+      {kind:"programming",todo:"copy",device:"Pad",event:11302},{kind:"programming",todo:"copy",device:"Pad",event:11303},{kind:"link",name:"Button 1",device:"Wall"},{kind:"scene",name:"Evening"}]});
+  }
+  shown.steps = list.step;
+  if (list.index < list.total) list.index++;
+  else if (list.step < list.steps) { list.step++; list.index = 1; }
+  else list.running = false;
+  list.left = 40;
+  list.done = list.items.filter(item => item.steps===list.steps).length;
+};
+Kit.call = async (cmd,p,reply) => {
+  replies[cmd] = reply;
+  if (cmd==="EXTEND_CONTROLLERS") return {request:p.request, controllers:window.nearby};
   if (p.action==="prepare") return {request:p.request,ready:true};
   if (cmd==="EXTEND_SETUP") {
     if (p.action==="update") { window.tries = (window.tries||0)+1; window.failedUpdate = tries<2; return {request:p.request,sent:true}; }
+    if (p.action==="enroll") { window.enrolled = p.address; return {request:p.request,sent:true}; }
     if (window.refusal) return {request:p.request, address:"192.0.2.1", status:refusal};
-    if (window.loseReply) { loseReply = false; return null; }
+    if (window.loseReplies) { loseReplies--; return null; }
     return {request:p.request, host:42, outdated:!!window.failedUpdate};
   }
   if (p.action==="migration") return {request:p.request,revision:"first",rows:structuredClone(old),keypads:[{id:"pad",name:"Entry",room:"Porch"}]};
   if (p.action==="retire") { steps.push("retire " + p.device); return {request:p.request,ready:true}; }
-  if (p.action==="migrate") {
-    steps.push(p.device + " " + p.id);
-    const row = old.find(row => row.device===p.device);
-    if (row.stage !== "started") { row.stage = "started"; return {request:p.request,stage:"added"}; }
-    Object.assign(row,{stage:"moved",online:true,issue:undefined,remaining:p.device===100 ? [] : [
-      {kind:"programming",todo:"copy",device:"Pad",event:11302},{kind:"programming",todo:"copy",device:"Pad",event:11303},{kind:"link",name:"Button 1",device:"Wall"},{kind:"scene",name:"Evening"}]});
-    return {request:p.request,stage:"moved"};
+  // The driver goes through the list by itself.
+  if (p.action==="start") {
+    window.list = {kind:p.kind,running:true,step:1,steps:p.kind==="add" ? 1 : 2,index:1,total:p.items.length,done:0,left:p.kind==="add" ? 20 : 170,
+      items:p.items.map(item => ({id:item.id,name:item.label}))};
+    window.queue = p.items;
+    // The driver pushes its state after every device.
+    const own = list, going = setInterval(() => {
+      if (window.list !== own || !own.running) return clearInterval(going);
+      if (window.hold) return;
+      advance();
+      Kit.deliver("EXTEND_BATCH", {batch:structuredClone(own)});
+    }, 200);
+    return {request:p.request,batch:structuredClone(list)};
   }
-  if (p.action==="add") {
-    writes.push(p.id);
-    await new Promise(resolve=>setTimeout(resolve,80));
-    if (writes.length===2) return {request:p.request,error:"Check the driver package and room."};
-    fixture.find(r=>r.id===p.id).destination=p.name;
-    return {request:p.request,added:true,name:p.name};
+  if (p.action==="dismiss") { delete window.list; return {request:p.request,dismissed:true}; }
+  if (p.action==="batch") {
+    return {request:p.request,batch:structuredClone(list)};
   }
-  return {request:p.request,revision:"first",legacy:old.length,lights:fixture,rooms:[{id:1,name:"Library"},{id:2,name:"Study"}]};
+  return {request:p.request,revision:"first",batch:structuredClone(window.list),legacy:old.length,lights:fixture,seconds:{add:10,replace:20},rooms:[{id:1,name:"Library"},{id:2,name:"Study"}]};
 };
-Kit.follow=()=>({open:async()=>true,call:Kit.call});
+Kit.follow=()=>({open:async()=>true,on(){},call:Kit.call});
 """
 marker = "Kit.connectDriver({onConnect:"
 assert html.count(marker) == 1
@@ -73,6 +100,7 @@ with sync_playwright() as pl:
         page.route("https://page.test/*", lambda route: route.fulfill(content_type="text/html", body=html.replace(marker, mock + marker)))
         page.goto("https://page.test/")
         page.wait_for_selector("#pick-a")
+        assert page.evaluate("new Set(Array.from(document.querySelectorAll('[id]'), e => e.id)).size === document.querySelectorAll('[id]').length")
         def snap(name):
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
             if len(sys.argv) > 2:
@@ -84,8 +112,8 @@ with sync_playwright() as pl:
         page.click("#browse")
         page.wait_for_selector("#update-devices:enabled")
         snap("outdated")
-        # A lost reply says nothing about the update, so the message stays.
-        page.evaluate("window.loseReply = true; window.tries = -1")
+        # No reply to any attempt says nothing about the update, so the message stays.
+        page.evaluate("window.loseReplies = 4; window.tries = -1")
         page.click("#update-devices")
         page.wait_for_function("document.querySelector('#connection').textContent.startsWith('No reply') && !document.querySelector('#update-devices').disabled")
         assert page.is_visible("#outdated")
@@ -143,23 +171,34 @@ with sync_playwright() as pl:
         snap("selected")
         page.click("#review")
         assert "Office" in page.inner_text("#preview-rows")
+        assert "This takes about a minute for 2 devices." in page.inner_text("#review-detail")
         assert "Read only" not in page.inner_text("#preview-rows")
         snap("review")
         page.click("#edit")
         page.click("#review")
         assert not page.evaluate("writes")
         page.evaluate('document.querySelector("#apply").click();document.querySelector("#apply").click()')
-        page.wait_for_selector("#results")
+        page.wait_for_selector("#results", timeout=8000)
         snap("partial")
+        assert "Could not add · " in page.inner_text("#result-rows")
         assert page.evaluate("writes") == ["a","b"]
         page.click("#back")
         page.wait_for_selector("#name-b")
         assert page.input_value("#name-b")=="Lamp" and not page.is_visible("#pick-a")
         page.click("#review")
         page.click("#apply")
-        page.wait_for_selector("#results")
+        page.wait_for_selector("#results", timeout=8000)
         assert page.evaluate("writes") == ["a","b","b"]
         page.click("#back")
+        # The offer is there only while the project has legacy devices.
+        assert page.is_visible("#migrate-offer")
+        page.evaluate("window.kept = old; window.old = []")
+        page.click("#browse")
+        page.wait_for_function("!document.querySelector('#browse').disabled")
+        assert page.is_visible("#picker") and page.is_hidden("#migrate-offer")
+        page.evaluate("window.old = kept")
+        page.click("#browse")
+        page.wait_for_selector("#migrate-open")
         page.click("#migrate-open")
         page.wait_for_selector("#migrate-rows li")
         picks = page.locator("#migrate-rows input")
@@ -174,14 +213,28 @@ with sync_playwright() as pl:
         assert page.input_value("#migrate-rows select") == "pad"
         page.check("#migrate-rows input >> nth=0")
         page.check("#migrate-backup")
+        assert page.inner_text("#migrate-time").startswith("This takes about a minute for 2 devices. Composer opens each new device as it is added")
         snap("migrate")
         assert page.is_hidden("#migrate-remove")
+        page.evaluate("window.hold = true")
         page.click("#migrate-apply")
-        page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Replaced 2 of 2.')")
-        assert page.evaluate("steps") == ["100 x", "100 x", "110 pad", "110 pad"]
-        assert "Programming on Pad (old): copy the script to the new device, or delete it if you don’t need it (2 times)" in page.inner_text("#migrate-rows")
+        page.wait_for_selector("#setup-progress")
+        assert page.inner_text("#setup-progress-status") == "Adding 1 of 2: Den · Lamp… About 3 minutes left."
+        page.evaluate("advance();advance()")
+        # Composer closes the page when it selects a new device. A page that opens later shows the list again.
+        page.evaluate("document.querySelector('#browse').onclick()")
+        page.wait_for_function("document.querySelector('#setup-progress-status').textContent.startsWith('Moving scenes and links, 1 of 2: Den · Lamp')")
+        assert page.is_visible("#setup-progress") and page.is_hidden("#picker") and page.is_hidden("#migrate-offer")
+        snap("batch")
+        # A push that was lost is made up for by asking.
+        page.evaluate("advance()")
+        page.wait_for_function("document.querySelector('#setup-progress-status').textContent.startsWith('Moving scenes and links, 2 of 2')", timeout=8000)
+        page.evaluate("window.hold = false")
+        page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Replaced 2 of 2.')", timeout=8000)
+        assert page.evaluate("steps") == ["1 100 x", "1 110 pad", "2 100 x", "2 110 pad"]
+        assert "Programming on Pad (old driver 110): copy the script to the new device, or delete it if you don’t need it (2 times)" in page.inner_text("#migrate-rows")
         # Without the controller's session the installer deletes the old device in Composer.
-        assert page.is_hidden("#migrate-remove") and "Lamp (old)” in Composer" in page.inner_text("#migrate-rows")
+        assert page.is_hidden("#migrate-remove") and "Lamp (old driver 100)” in Composer" in page.inner_text("#migrate-rows")
         snap("migrated")
         page.evaluate("history.replaceState(null,'','?apitoken=fixture');Object.defineProperty(Kit,'apiHost',{value:'192.0.2.1'})")
         page.click("#migrate-refresh")
@@ -194,11 +247,70 @@ with sync_playwright() as pl:
         # A pairing that was refused says why, above the form to start again.
         page.evaluate("window.refusal = 'Den is already paired with that controller. Use that Connector.'")
         page.click("#migrate-back")
+        # Nothing was discovered, so the address is typed.
         page.wait_for_selector("#peer")
-        assert page.inner_text("#connection").startswith("Den is already paired with that controller. Use that Connector. Start here")
+        assert page.is_hidden("#peer-found")
+        assert page.inner_text("#connection").startswith("Den is already paired with that controller. Use that Connector. The project")
         snap("refused")
         page.evaluate("window.refusal = 'Not paired'")
         page.click("#reload-state")
-        page.wait_for_function("document.querySelector('#connection').textContent.startsWith('Start here')")
+        page.wait_for_function("document.querySelector('#connection').textContent.startsWith('Install Extend')")
+        page.evaluate("window.nearby = [{model:'CORE1',address:'192.0.2.3'},{model:'HC800',address:'192.0.2.4'}]")
+        page.click("#reload-state")
+        page.wait_for_selector("#peer-list")
+        assert page.locator("#peer-list option").all_inner_texts() == ["Choose a controller", "CORE1 · 192.0.2.3", "HC800 · 192.0.2.4", "Enter an address…"]
+        assert page.is_hidden("#peer")
+        # A reply goes to every request waiting for its name, so the search has its own.
+        assert page.evaluate("replies.EXTEND_CONTROLLERS && replies.EXTEND_CONTROLLERS !== replies.EXTEND_SETUP")
+        page.select_option("#peer-list", "192.0.2.4")
+        snap("controllers")
+        page.click("#pair-action")
+        page.wait_for_function("window.enrolled === '192.0.2.4' && !document.querySelector('#peer-list').disabled")
+        assert page.input_value("#peer-list") == "192.0.2.4"
+        page.select_option("#peer-list", "manual")
+        page.fill("#peer", "192.0.2.9")
+        snap("manual")
+        page.click("#pair-action")
+        page.wait_for_function("window.enrolled === '192.0.2.9' && !document.querySelector('#peer-list').disabled")
+        assert page.input_value("#peer") == "192.0.2.9" and page.is_visible("#peer")
+        page.select_option("#peer-list", "192.0.2.3")
+        assert page.is_hidden("#peer")
         assert not errors, errors
         page.close()
+    # A busy controller: the first answers are lost, then one arrives late. The page says why it waits and shows a
+    # running list as soon as the driver pushes it.
+    busy = """
+      const answer = Kit.call;
+      window.asked = [];
+      Kit.call = async (cmd,p,reply) => {
+        if (cmd !== "EXTEND_SETUP") return answer(cmd,p,reply);
+        asked.push(p.request);
+        if (asked.length === 1) return null;
+        if (asked.length === 2) return {request:"earlier"};
+        await new Promise(done => { window.release = done; });
+        return answer(cmd,p,reply);
+      };
+    """
+    page = browser.new_page(viewport={"width": 690, "height": 430})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("https://page.test/*", lambda route: route.fulfill(content_type="text/html", body=html.replace(marker, mock + busy + marker)))
+    page.goto("https://page.test/")
+    page.wait_for_function("document.querySelector('#connection').textContent.startsWith('The controller is busy')", timeout=12000)
+    page.wait_for_function("!!window.release")
+    assert page.evaluate("asked.length === 3 && new Set(asked).size === 1"), "a read keeps its request ID"
+    page.evaluate("""window.list = {kind:"replace",running:true,step:1,steps:2,index:2,total:3,done:0,left:50,items:[{id:1,name:"A"},{id:2,name:"B"},{id:3,name:"C"}]};
+      Kit.deliver("EXTEND_BATCH", {batch:structuredClone(list)})""")
+    assert page.is_visible("#setup-progress") and page.inner_text("#setup-progress-status").startswith("Adding 2 of 3: B…")
+    if len(sys.argv) > 2:
+        page.screenshot(path=Path(sys.argv[2]) / "busy.png")
+    # The page's own question fails after 5 seconds. A later push still shows.
+    page.wait_for_timeout(5500)
+    page.evaluate("Object.assign(list,{index:3}); Kit.deliver('EXTEND_BATCH', {batch:structuredClone(list)})")
+    assert page.inner_text("#setup-progress-status").startswith("Adding 3 of 3: C…")
+    # A list that ends meanwhile waits for the page's own answer.
+    page.evaluate("Object.assign(list,{running:false,step:2,done:3}); list.items.forEach(item => { item.steps = 2; }); Kit.deliver('EXTEND_BATCH', {batch:structuredClone(list)})")
+    page.evaluate("release()")
+    page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Replaced 3 of 3.')")
+    assert not errors, errors
+    page.close()

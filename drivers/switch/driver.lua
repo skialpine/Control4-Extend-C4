@@ -1,6 +1,7 @@
 local foundation = require("extend.foundation")
 local Experience = require("extend.experience")
 local Lighting = require("extend.lighting")
+local ControlLinks = require("c4.control_links")
 local Child = require("c4.child")
 local persist = require("lib.persist")
 local ids = { proxy = 5001, relay = 2, links = { top = 300, toggle = 301, bottom = 302 } }
@@ -45,7 +46,11 @@ local function start()
     handlers[key] = handler
   end)
   button:declare()
-  Child.start(Lighting.new(button, false))
+  local companion = Lighting.new(button, false)
+  companion.links = ControlLinks.new()
+  if not Child.start(companion) then
+    UpdateProperty("Driver Status", "Add through Extend Connector")
+  end
 end
 
 foundation.install({ start = start, destroy = function() end })

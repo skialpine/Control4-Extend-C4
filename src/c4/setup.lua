@@ -4,6 +4,7 @@ local commands = require("extend.setup").commands
 local Link = require("c4.light_link")
 local Catalog = require("c4.catalog")
 local Links = require("c4.links")
+local Controllers = require("c4.controllers")
 local embedded = require("lib.embedded")
 local metrics = require("c4.performance")
 local Setup = {}
@@ -81,14 +82,28 @@ local function updateDevices(retry)
   end)
 end
 
+-- Without a connector the page says that setup is unavailable.
+local current
+function Setup.close()
+  current = nil
+end
+
 function Setup.install(connector)
+  current = connector
   updateDevices(true)
   local register = commands(function()
-    return connector
+    return current
+  end)
+  -- Its own reply name: the page gives a reply to every request waiting for that name.
+  register("EXTEND_CONTROLLERS", "EXTEND_CONTROLLERS_RESULT", function(_, _, done)
+    Controllers.find(function(list)
+      done({ controllers = list })
+    end)
   end)
   register("EXTEND_SETUP", "EXTEND_RESULT", function(owner, p, done)
     local view = { address = C4:GetControllerNetworkAddress(), status = Properties["Driver Status"] }
     local client = owner.client
+    owner.rest()
     local source = owner.paired()
     local receiving = client.paired() ~= nil
     local sending = owner.busy and owner.busy()
@@ -156,11 +171,8 @@ function Setup.install(connector)
         else
           client.cancel()
         end
-      elseif p.action == "approve" and p.check and view.status == "Compare " .. p.check then
-        local commands = view.share and EC or client.commands
-        commands.Approve({ CHECK = p.check })
       elseif accepting or sending then
-        return done({ error = "Pairing is in progress. Refresh and compare the codes." })
+        return done({ error = "Pairing is already in progress. Refresh to see it." })
       elseif not address(p.address) then
         return done({ error = "Enter the address of the other controller." })
       elseif problem then
@@ -169,8 +181,9 @@ function Setup.install(connector)
         EC.Request({ ADDRESS = p.address })
       elseif p.action == "enroll" and not view.share then
         client.commands.Enroll({ LOCAL_ADDRESS = view.address, ADDRESS = p.address })
+        owner.invite(p.address)
       else
-        return done({ error = "Refresh and compare the codes again." })
+        return done({ error = "Pairing changed. Refresh to check the current status." })
       end
       return done({ sent = true })
     end

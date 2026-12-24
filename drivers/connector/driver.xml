@@ -34,6 +34,7 @@
         <type>STRING</type>
         <readonly>true</readonly>
       </property>
+      <!-- #endif -->
       <property>
         <name>Automatic Updates</name>
         <type>LIST</type>
@@ -42,6 +43,16 @@
           <item>On</item>
         </items>
         <default>On</default>
+      </property>
+      <!-- #ifndef DRIVERCENTRAL -->
+      <property>
+        <name>Update Channel</name>
+        <type>LIST</type>
+        <default>Production</default>
+        <items>
+          <item>Production</item>
+          <item>Prerelease</item>
+        </items>
       </property>
       <!-- #endif -->
       <property>
@@ -143,6 +154,12 @@
       <tab name="Quick Setup" file="html/index.html" />
     </tabs>
     <actions>
+      <!-- #ifndef DRIVERCENTRAL -->
+      <action>
+        <name>Update Drivers</name>
+        <command>Update_Drivers</command>
+      </action>
+      <!-- #endif -->
       <action>
         <name>Apply certificates</name>
         <command>ApplyCertificates</command>

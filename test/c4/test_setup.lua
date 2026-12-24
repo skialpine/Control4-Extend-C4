@@ -22,7 +22,7 @@ else
     require("c4_fixtures").builtEmbedded('["example.c4z"] = { ' .. table.concat(files, ", ") .. " },")
 end
 local page = require("lib.ui.page")
-local response, params, sent, requested, approved
+local response, params, sent, requested, invited
 function C4:GetControllerNetworkAddress()
   return "192.0.2.1"
 end
@@ -47,9 +47,6 @@ end
 function EC.Request(p)
   requested = p
 end
-function EC.Approve(p)
-  approved = p
-end
 function C4:Base64Decode()
   return JSON:encode(params)
 end
@@ -58,6 +55,7 @@ function page.send(_, data)
 end
 Properties["Driver Status"] = status
 local owner = {
+  rest = function() end,
   client = { paired = function() end, commands = {
     Enroll = function(p)
       sent = p
@@ -65,6 +63,9 @@ local owner = {
   } },
   paired = function()
     return false
+  end,
+  invite = function(address)
+    invited = address
   end,
 }
 require("c4.setup").install(owner)
@@ -88,10 +89,7 @@ status = "Not paired"
 assert(request(false, "enroll").sent and sent.LOCAL_ADDRESS)
 request(true, "request")
 assert(requested.ADDRESS == "192.0.2.2" and not requested.KEY and not requested.CONTROL)
-Properties["Driver Status"] = "Compare sample"
-assert(request(true, "approve", "different").error and not approved)
-request(true, "approve", "sample")
-assert(approved.CHECK == "sample")
+assert(invited == "192.0.2.2" and request(true, "approve").error)
 
 hasCatalog = true
 Properties["Driver Status"] = "Not paired"
@@ -210,4 +208,14 @@ assert(install.count == 30 and install.outcomes.ok == 25 and install.outcomes.fa
 local connector = require("c4.connector")
 connector.start()
 assert(metrics:report().operations["connector.start"].count == 1)
+connector.destroy()
+
+-- Without a DriverCentral license nothing can start the connection again until the license is back.
+params = { request = "stopped" }
+connector.licensed(false)
+UIR.EXTEND_SETUP({ DATA = "x" })
+assert(response.error:find("unavailable") and not response.address)
+connector.licensed(true)
+UIR.EXTEND_SETUP({ DATA = "x" })
+assert(not response.error and response.address == "192.0.2.1")
 connector.destroy()

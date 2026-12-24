@@ -100,33 +100,20 @@ assert(ask(true, "request", client).error:find("Connector 900 is already paired"
 neighbors[900] = { address = client }
 assert(not Links.receiving() and ask(false, "enroll", client).error)
 neighbors[900] = false
-assert(ask(false, "enroll", client).error:find("Could not check", 1, true) and not servers[setup])
+assert(ask(false, "enroll", client).error:find("Could not check", 1, true) and not receiver.busy())
 
 -- Ports: skip the neighbors' and the pairing port.
 neighbors = { [900] = { address = "192.0.2.9", port = 48362 }, [901] = { address = "192.0.2.8", port = 48364 } }
 assert(Links.port() == 48365)
 neighbors[901] = nil
 local port = 48364
-local function pair(tampered)
+local function pair()
   receiver.commands.Enroll({ LOCAL_ADDRESS = listener, ADDRESS = client })
   assert(servers[setup], status)
   EC.Request({ ADDRESS = listener })
   OnConnectionStatusChanged(6002, setup, "ONLINE")
   OnServerDataIn(1, frames[#frames].data, client)
-  local check = assert(status:match("^Compare (%x+)$"))
-  local reply = responses[#responses].data
-  if tampered then
-    reply = reply:gsub(port .. "\n$", (port + 1) .. "\n")
-  end
-  ReceivedFromNetwork(6002, setup, reply)
-  -- Both ends show the same code only if the port arrived unchanged.
-  assert(status:match("^Compare %x+$") and (status == "Compare " .. check) == not tampered)
-  if tampered then
-    receiver.cancel()
-    return EC.Clear()
-  end
-  receiver.commands.Approve({ CHECK = check })
-  EC.Approve({ CHECK = check })
+  ReceivedFromNetwork(6002, setup, responses[#responses].data)
 end
 local function authenticate()
   OnConnectionStatusChanged(6001, port, "ONLINE")
@@ -135,7 +122,6 @@ local function authenticate()
   ReceivedFromNetwork(6001, port, responses[#responses].data)
   OnServerDataIn(2, frames[#frames].data, client)
 end
-pair(true)
 pair()
 assert(servers[port] and not servers[48362] and authority == pem)
 
