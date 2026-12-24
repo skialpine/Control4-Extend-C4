@@ -7,8 +7,8 @@ needs neither Copier nor a checkout of either template.
 The two Copier answers files select separate sets of outputs. The Finite Labs
 [v0.10.25 release](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25)
 includes the embedded package API. The
-[Control4-Extend-Template v0.0.14](https://github.com/skialpine/Control4-Extend-Template/tree/v0.0.14)
-has SHA-256 `65276bf51e9cbe748a4645b6b3ba7f3913540ce73fc322fbea79ff905a771180`.
+[Control4-Extend-Template v0.0.15](https://github.com/skialpine/Control4-Extend-Template/tree/v0.0.15)
+has SHA-256 `94076cd8d098b4d467f6f47ea7e550f6e8e5509df5e4cc346907c4b91a49d344`.
 
 To reproduce the hash, sort the relative paths of `copier.yml` and every file
 under `template/` by path component, as Python sorts `PurePosixPath` objects.
