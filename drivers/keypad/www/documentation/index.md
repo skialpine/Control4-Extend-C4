@@ -2,15 +2,15 @@
 
 # Extend Keypad
 
-Add this preview from Quick Setup in Extend Connector. Quick Setup lists two-,
-three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61). The two- and
+Add this preview from Quick Setup in C4 Extend Connector. Quick Setup lists
+two-, three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61). The two- and
 six-button keypads have been tested with real presses. Check every button on a
 three-button keypad before you rely on it. Leave the original keypad, its links
 and its Programming in place.
 
 **Source Room** and **Source Device** identify the original. The last known
 names remain visible if the connection drops. Check **Driver Status** and the
-paired project in Extend Connector.
+paired project in C4 Extend Connector.
 
 In Programming, choose the button under **Keypad Events**, counting from top to
 bottom. **Pressed** and **Released** follow each physical stroke when the

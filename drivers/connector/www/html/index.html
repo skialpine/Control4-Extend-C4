@@ -187,7 +187,7 @@
     } else {
       // Say why the last attempt ended.
       const reason = ["","Not paired","Stopped"].includes(state) ? "" : state.replace(/\.?$/, ". ");
-      message((reason || "Install Extend Connector in both projects. Then choose the other controller and Pair here. You don’t need to repeat it there. ") +
+      message((reason || "Install C4 Extend Connector in both projects. Then choose the other controller and Pair here. You don’t need to repeat it there. ") +
         "The project that uses the lights can control all supported lights and relays.");
       button(view.share ? "request" : "enroll", "Pair");
     }
@@ -416,7 +416,7 @@
   async function prepare(families) {
     for (const family of new Set(families)) {
       const prepared = await ask(Kit,"EXTEND_SETUP",{action:"prepare",family});
-      if (!prepared.ready) throw Error("Update Extend Connector and retry.");
+      if (!prepared.ready) throw Error("Update C4 Extend Connector and retry.");
     }
   }
   async function start(kind, items) {

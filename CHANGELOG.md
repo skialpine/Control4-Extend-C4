@@ -20,6 +20,11 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Changed
+
+- Renamed Extend Connector to **C4 Extend Connector**. A copy already in a
+  project keeps its name until you rename it in Composer.
+
 ## v2026122417 - 2026-12-24
 
 ### Removed

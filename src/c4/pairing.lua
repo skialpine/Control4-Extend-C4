@@ -7,7 +7,7 @@ local Pairing = {
   -- The project that uses the devices asks the original project to send its request.
   invite = format .. " invite\n",
   window = 120000,
-  unanswered = "No answer. Check that Extend Connector in the other project is up to date and not paired. "
+  unanswered = "No answer. Check that C4 Extend Connector in the other project is up to date and not paired. "
     .. "Then choose Pair in both projects within two minutes, one to use lights and one to share",
 }
 

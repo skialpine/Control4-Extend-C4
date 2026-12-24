@@ -49,7 +49,7 @@ local function start()
   local companion = Lighting.new(button, false)
   companion.links = ControlLinks.new()
   if not Child.start(companion) then
-    UpdateProperty("Driver Status", "Add through Extend Connector")
+    UpdateProperty("Driver Status", "Add through C4 Extend Connector")
   end
 end
 

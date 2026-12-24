@@ -12,7 +12,7 @@ return function(kind)
   foundation.install({
     start = function()
       if not Child.start(relay) then
-        UpdateProperty("Driver Status", "Add through Extend Connector")
+        UpdateProperty("Driver Status", "Add through C4 Extend Connector")
       end
     end,
     destroy = relay.disconnect,

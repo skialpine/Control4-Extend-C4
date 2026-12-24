@@ -22,7 +22,7 @@ Kit.call = async (cmd,p) => {
   const reply = {request:p.request};
   if (p.action) operations.push(p.action + ":" + (p.items ? p.items[0].family : p.family));
   if (p.action === "prepare") return !window.saved && operations.length === 1 ?
-    {...reply,error:"Could not prepare Extend.Switch.c4z. Update Extend Connector and retry."} :
+    {...reply,error:"Could not prepare Extend.Switch.c4z. Update C4 Extend Connector and retry."} :
     {...reply,ready:true};
   if (cmd === "EXTEND_SETUP") return {...reply,host:42,status:window.testStatus,link:{online:true,server:"192.0.2.2",port:48362,
     peer:{name:"Annex & Studio",device:123,os:"3.3",protocol:1,driver:"fixture"}}};
@@ -148,7 +148,7 @@ with sync_playwright() as pl:
             assert page.evaluate("operations.length") == attempt
             page.press("#apply", "Enter")
             if not attempt:
-                page.wait_for_function('document.querySelector("#apply-status").textContent.includes("Update Extend Connector")')
+                page.wait_for_function('document.querySelector("#apply-status").textContent.includes("Update C4 Extend Connector")')
                 assert page.evaluate("document.body.scrollWidth <= innerWidth") and page.is_enabled("#apply")
                 if args.screenshots:
                     page.screenshot(path=args.screenshots / f"prepare-{width}.png")
