@@ -1,6 +1,7 @@
 local tls = require("c4.certificates")
 local settings = require("c4.certificate_settings")
 local Pairing = require("c4.pairing")
+local Links = require("c4.links")
 local Peer = require("c4.peer")
 local peer
 local Receiver = require("c4.receiver")
@@ -16,7 +17,7 @@ local function saved()
   return Pairing.read(slot)
 end
 local address
-local port, active = 48362, false
+local port, active = Links.first, false
 -- Director keeps the options of a connection's first use and ignores later ones, but opens the
 -- files they name at every connection. So each certificate mode has its own connection.
 local bindings = { [tls.automatic] = 6001, [tls.custom] = 6003, [tls.mutual] = 6004 }
@@ -47,7 +48,7 @@ function client.apply(_, profile, complete)
   EC.Resume()
 end
 local function save()
-  Pairing.save(slot, { address = address, token = token, root = root, selected = selected })
+  Pairing.save(slot, { address = address, port = port, token = token, root = root, selected = selected })
 end
 local function disarm()
   if inventory then
@@ -291,8 +292,11 @@ function ReceivedFromNetwork(id, p, data)
     and data:match("^" .. Pairing.prefix .. "%-%-%-%-%-BEGIN CERTIFICATE%-%-")
   then
     if not root then
-      root = data:sub(#Pairing.prefix + 1, -2)
-      hash = assert(C4:Hash("SHA256", Pairing.prefix .. digest .. root, { return_encoding = "HEX" }))
+      local reply = data:sub(#Pairing.prefix + 1, -2)
+      -- A destination with several Connectors adds the port of this one.
+      local authority, own = reply:match("^(.*|)(%d+)$")
+      root, port = authority or reply, tonumber(own) or Links.first
+      hash = assert(C4:Hash("SHA256", Pairing.prefix .. digest .. reply, { return_encoding = "HEX" }))
       status("Compare " .. hash)
     end
   end
@@ -306,6 +310,7 @@ function EC.Resume()
     return
   end
   address, token, root, selected = old.address, old.token, old.root, old.selected
+  port = old.port or Links.first
   hash = "restored"
   status("Connecting")
   EC.Approve({ CHECK = hash })
@@ -334,6 +339,10 @@ end
 
 local function start(reason)
   local span = metrics:start("connector.start")
+  Links.register(function()
+    local record = (joining or active) and { address = address } or saved()
+    return record and { address = record.address } or Receiver.link()
+  end)
   Receiver.start()
   require("extend.settle").start(reason)
   -- Give back any keypad light left over from before a restart, unless it is shown again.

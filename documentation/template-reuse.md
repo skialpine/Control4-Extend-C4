@@ -1,3 +1,9 @@
+# Finite Labs v0.10.30
+
+`embedded:install()` now reports a failed install. The Connector shows it in
+Quick Setup until an update succeeds, tries once more a minute after startup and
+offers **Try again**. This project keeps the default Sketch icon source.
+
 # Finite Labs v0.10.25
 
 The example light is unchanged from v0.10.23. The base light library handles

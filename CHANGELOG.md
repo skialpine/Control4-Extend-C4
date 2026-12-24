@@ -28,6 +28,12 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Added switching for WCS10-R and CXZ-RCR1-B relays. Commands go through the
   device on the original relay port. Existing pairings cover relays too. Update
   both Connectors.
+- Added support for several Connectors in a project, each paired with a
+  different controller. Quick Setup refuses a second Connector for the same
+  controller. Existing pairings are unchanged. Update every Connector before
+  adding another.
+- Added a Quick Setup message with **Try again** when the Connector can't update
+  the Extend devices in the project. It also tries once more by itself.
 - Added sharing for LDZ-5D1 outlet dimmers. Each dimmable load is listed as its
   own light. Update both Connectors.
 - Added button lights to the keypad preview. An original button's light follows

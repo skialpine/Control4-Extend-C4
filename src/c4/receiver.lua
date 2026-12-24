@@ -1,5 +1,6 @@
 local tls = require("c4.certificates")
 local Pairing = require("c4.pairing")
+local Links = require("c4.links")
 local Peer = require("c4.peer")
 local peer
 -- The source project serves events over its outbound connection.
@@ -20,7 +21,7 @@ end
 Source.register(function()
   return saved() or persist:get("ImportedTarget")
 end)
-local port, setup = 48362, 48363
+local port, setup = Links.first, 48363
 local identity, pending, active, enrolling
 local companion, listener, deliver, control, access, incoming
 
@@ -77,6 +78,11 @@ function Commands.Enroll(p)
   if active or enrolling or saved() or persist:get("ImportedTarget") then
     return
   end
+  local free = Links.port()
+  if not free then
+    status("Connection port unavailable. Check the other Connectors.")
+    return
+  end
   local ok, new = pcall(issue, p.LOCAL_ADDRESS)
   if not ok then
     -- Issuing needs the OpenSSL interface that drivers get in OS 3.4.1.
@@ -88,10 +94,11 @@ function Commands.Enroll(p)
   identity = new
   identity.peer = p.ADDRESS
   identity.target = p.KEY
+  identity.port = free
   enrolling = C4:CreateServer(setup, "\n", false)
   if not enrolling then
     close()
-    status("Pairing port unavailable")
+    status("Pairing port unavailable. Only one Connector can pair at a time.")
     return
   end
   SetTimer("Deadline", 150000, timeout)
@@ -137,6 +144,13 @@ local function accept(handle)
       if not companion then
         identity.origin = origin
         local fresh = not saved()
+        -- The address may have changed since another Connector paired with this controller.
+        local problem = fresh and Links.problem(identity.peer, origin)
+        if problem then
+          close()
+          status(problem .. " In the original project, forget this pairing.")
+          return false
+        end
         if trial then
           local confirm = trial
           trial = nil
@@ -211,7 +225,8 @@ function OnServerDataIn(handle, data, address)
     if not request or #request ~= 64 then
       return
     end
-    local root = identity.trust:gsub("\n", "|")
+    -- The compared code covers the port. Leave out the usual one, as earlier Connectors expect.
+    local root = identity.trust:gsub("\n", "|") .. (identity.port ~= Links.first and identity.port or "")
     pending = { hash = digest(data .. root), digest = request }
     C4:ServerSend(handle, Pairing.prefix .. root .. "\n")
     status("Compare " .. pending.hash)
@@ -234,6 +249,7 @@ end
 local function listen(recovering, profile)
   local material = profile or identity
   local verify = identity.mode == tls.mutual and 0x06 or 0x01
+  port = identity.port or Links.first
   active = C4:CreateTLSServer(
     port,
     "\n",
@@ -283,7 +299,7 @@ local function replacement(prior)
   local ok, new = pcall(issue, prior.address, prior)
   if ok and new.trust == prior.trust then
     new.peer, new.target, new.expected = prior.peer, prior.target, prior.expected
-    new.origin = prior.origin
+    new.origin, new.port = prior.origin, prior.port
     return new
   end
 end
@@ -410,6 +426,10 @@ return {
     return active or enrolling
   end,
   commands = Commands,
+  link = function()
+    local record = identity or saved()
+    return record and { address = record.peer, origin = record.origin, port = record.port or Links.first }
+  end,
   certificates = server,
   cancel = function()
     close()
@@ -422,7 +442,7 @@ return {
       reference = Pairing.reference(stored),
       server = stored.address,
       address = stored.peer,
-      port = port,
+      port = stored.port or Links.first,
       online = listener ~= nil,
       peer = peer,
     }

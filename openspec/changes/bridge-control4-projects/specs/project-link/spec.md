@@ -13,6 +13,21 @@ Only paired peers SHALL exchange selected local channels over authenticated encr
 - **WHEN** a destination also serves devices back to its source
 - **THEN** only approved original channels are listed and revoked peers lose access
 
+### Requirement: One Connector per remote controller
+A project SHALL support several Connectors, each paired with a different remote controller. A Connector SHALL NOT pair with a controller that another Connector in the project already uses.
+
+#### Scenario: Receive from two controllers
+- **WHEN** a project already receives devices through one Connector and the installer pairs a second with another controller
+- **THEN** both listen at the same time, and each keeps its own devices and pairing after a restart
+
+#### Scenario: Refuse a second Connector for one controller
+- **WHEN** the installer starts pairing with a controller whose address another Connector uses
+- **THEN** the pairing is refused and the message names the Connector to use
+
+#### Scenario: Recognize a controller at a new address
+- **WHEN** two Connectors would receive from one controller because its address changed
+- **THEN** its authenticated identity is recognized and the second pairing is refused
+
 ### Requirement: Automatic pairing and optional custom certificates
 New links SHALL use verified TLS without installer-supplied certificates by default. The newer controller SHALL manage the server identity. The connecting driver SHALL authenticate with a revocable per-link credential over verified TLS and support a custom CA and optional client identity. A verification failure SHALL never select a different mode automatically.
 

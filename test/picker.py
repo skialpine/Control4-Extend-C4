@@ -34,7 +34,12 @@ window.fetch = async (url,options) => {
 };
 Kit.call = async (cmd,p) => {
   if (p.action==="prepare") return {request:p.request,ready:true};
-  if (cmd==="EXTEND_SETUP") return {request:p.request, host:42};
+  if (cmd==="EXTEND_SETUP") {
+    if (p.action==="update") { window.tries = (window.tries||0)+1; window.failedUpdate = tries<2; return {request:p.request,sent:true}; }
+    if (window.refusal) return {request:p.request, address:"192.0.2.1", status:refusal};
+    if (window.loseReply) { loseReply = false; return null; }
+    return {request:p.request, host:42, outdated:!!window.failedUpdate};
+  }
   if (p.action==="migration") return {request:p.request,revision:"first",rows:structuredClone(old),keypads:[{id:"pad",name:"Entry",room:"Porch"}]};
   if (p.action==="retire") { steps.push("retire " + p.device); return {request:p.request,ready:true}; }
   if (p.action==="migrate") {
@@ -74,6 +79,22 @@ with sync_playwright() as pl:
                 page.screenshot(path=Path(sys.argv[2]) / f"{name}-{width}.png")
         assert page.locator("#choice-rows tr").first.get_attribute("data-choice") == "a"
         snap("list")
+        assert page.is_hidden("#outdated")
+        page.evaluate("window.failedUpdate = true")
+        page.click("#browse")
+        page.wait_for_selector("#update-devices:enabled")
+        snap("outdated")
+        # A lost reply says nothing about the update, so the message stays.
+        page.evaluate("window.loseReply = true; window.tries = -1")
+        page.click("#update-devices")
+        page.wait_for_function("document.querySelector('#connection').textContent.startsWith('No reply') && !document.querySelector('#update-devices').disabled")
+        assert page.is_visible("#outdated")
+        page.evaluate("window.tries = 0")
+        for tries in (1, 2):
+            page.click("#update-devices")
+            page.wait_for_function(f"tries === {tries} && !document.querySelector('#browse').disabled")
+            assert page.is_hidden("#outdated") == (tries == 2)
+        page.wait_for_selector("#pick-a")
         page.select_option("#setup-kind", "relay")
         assert page.locator("#choice-rows tr").count() == 2
         page.check("#pick-module")
@@ -170,5 +191,14 @@ with sync_playwright() as pl:
         page.click("#remove-confirm")
         page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Removed 1 of 1.')")
         assert page.evaluate("steps.slice(4)") == ["retire 100", "DELETE /v1/items/100"]
+        # A pairing that was refused says why, above the form to start again.
+        page.evaluate("window.refusal = 'Den is already paired with that controller. Use that Connector.'")
+        page.click("#migrate-back")
+        page.wait_for_selector("#peer")
+        assert page.inner_text("#connection").startswith("Den is already paired with that controller. Use that Connector. Start here")
+        snap("refused")
+        page.evaluate("window.refusal = 'Not paired'")
+        page.click("#reload-state")
+        page.wait_for_function("document.querySelector('#connection').textContent.startsWith('Start here')")
         assert not errors, errors
         page.close()

@@ -29,6 +29,8 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 2.1 Render both pinned Copier templates with separate answers. Start from the closest base examples and enable shared endpoint and button modules. Verify a clean package build without Copier or sibling checkouts.
 - [x] 2.1a Build the standalone development snapshot with separate answers and verify the four embedded child packages against their standalone builds. The tagged extension pin remains part of 2.1.
 - [x] 2.1b Simulate all eleven light events through the source and destination, check replay rejection and run the light conformance suite. Native Programming verification remains part of 2.5.
+- [x] 2.1c Allow several Connectors, one per remote controller, each receiving one on its own port. Simulate pairing, refusal by address and by identity, restart, renewal and a pairing saved without a port.
+- [ ] 2.1d Verify two receiving Connectors in one project on controllers.
 - [ ] 2.2 Verify simultaneous source and destination roles and rejection of unauthorized access and re-export in both directions.
 - [x] 2.3 Restart each project independently with active mappings. Verify fresh feedback and no stale actions after a local change during the outage.
 - [x] 2.4 Connect a dimmer, a binary switch and a keypad. Verify native controls, ramps, stop, scenes and local operation during loss.

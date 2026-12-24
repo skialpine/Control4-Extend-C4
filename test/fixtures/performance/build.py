@@ -13,10 +13,12 @@ shutil.copy(fixture / "source.lua", bench)
 for name in ("connector", "receiver"):
     s = (root / f"src/c4/{name}.lua").read_text()
     s = (
-        s.replace("48362", "49362")
+        s.replace("Links.first", "49362")
+        .replace("Links.port()", "49362")
         .replace("48363", "49363")
         .replace("extend-connector-root.pem", "extend-benchmark-root.pem")
     )
+    assert "49362" in s and "49363" in s
     s = s.replace('"c4.receiver"', '"bench.receiver"')
     if name == "connector":
         s = s.replace(

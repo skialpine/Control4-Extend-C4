@@ -3,6 +3,7 @@
 local commands = require("extend.setup").commands
 local Link = require("c4.light_link")
 local Catalog = require("c4.catalog")
+local Links = require("c4.links")
 local embedded = require("lib.embedded")
 local metrics = require("c4.performance")
 local Setup = {}
@@ -35,6 +36,10 @@ local function targets(showAll)
       end
     end
   end
+  if not host and Links.receiving() then
+    -- These belong to another Connector. This one can still pair.
+    return {}, 0
+  end
   table.sort(list, function(a, b)
     return a.name < b.name
   end)
@@ -59,8 +64,25 @@ local function address(value)
   return value ~= C4:GetControllerNetworkAddress()
 end
 
+-- Updates the Extend devices this package embeds. A failure stays on the setup page until an update
+-- succeeds. The one at startup is tried again once, since Director can still be busy then.
+local outdated = false
+local function updateDevices(retry)
+  CancelTimer("DeviceUpdate")
+  return embedded:install():next(function()
+    outdated = false
+  end, function()
+    outdated = true
+    if retry then
+      SetTimer("DeviceUpdate", 60000, function()
+        updateDevices(false)
+      end)
+    end
+  end)
+end
+
 function Setup.install(connector)
-  embedded:install()
+  updateDevices(true)
   local register = commands(function()
     return connector
   end)
@@ -91,6 +113,12 @@ function Setup.install(connector)
     view.paired = source or receiving or view.host ~= nil or (view.connected or 0) > 0
     view.pairing = not view.paired and (sending or accepting) or false
     view.share = source or sending or (not view.paired and not accepting and p.share == true)
+    view.outdated = outdated
+    if p.action == "update" then
+      return updateDevices(false):next(function()
+        done({ sent = true })
+      end)
+    end
     if p.action == "forget" then
       if not view.link or not view.link.reference or p.check ~= view.link.reference or p.share ~= source then
         return done({ error = "Pairing changed. Refresh before choosing a project to disconnect." })
@@ -114,6 +142,8 @@ function Setup.install(connector)
       end, failed)
     end
     if p.action then
+      local starting = p.action == "request" or p.action == "enroll"
+      local problem = starting and address(p.address) and Links.problem(p.address)
       if view.paired then
         return done({ error = "This project is already paired. Refresh to view it." })
       end
@@ -133,6 +163,8 @@ function Setup.install(connector)
         return done({ error = "Pairing is in progress. Refresh and compare the codes." })
       elseif not address(p.address) then
         return done({ error = "Enter the address of the other controller." })
+      elseif problem then
+        return done({ error = problem })
       elseif p.action == "request" and view.share then
         EC.Request({ ADDRESS = p.address })
       elseif p.action == "enroll" and not view.share then
