@@ -6,6 +6,7 @@ local packages = {
   experience = "Extend.Switch.c4z",
   relay = "Extend.Relay.c4z",
   extender = "Extend.Extender.c4z",
+  z2io = "Extend.Z2IO.c4z",
   keypad = "Extend.Keypad.c4z",
 }
 if package.preload["c4.setup"] then
@@ -145,7 +146,7 @@ for family, file in pairs(packages) do
   bundle[file] = "newer"
   assert(prepare(family).ready and store[file] == "current")
 end
-assert(#updates.writes == 5)
+assert(#updates.writes == 6)
 updates.restore()
 
 -- A failed device update stays on the page until one succeeds.
@@ -202,7 +203,7 @@ assert(attempts == 2 and not request(false).outdated)
 C4.CreateTCPClient = client
 
 local install = metrics:report().operations["commissioning.package_install"]
-assert(install.count == 30 and install.outcomes.ok == 25 and install.outcomes.failed == 5)
+assert(install.count == 36 and install.outcomes.ok == 30 and install.outcomes.failed == 6)
 
 -- The connector's local start ends before any scheduled reconnect.
 local connector = require("c4.connector")

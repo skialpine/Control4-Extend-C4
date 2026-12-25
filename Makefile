@@ -331,6 +331,9 @@ package: $(VENV_STAMP) $(PACKAGER) ## Create .c4z driver packages
 		[ -d "build/$$build/drivers/extender" ] || { echo "embedded_drivers names extender, which $$build has no driver folder for"; exit 1; }; \
 		archive=$$($(VENV_PY) tools/package.py c4z-filename "build/$$build/drivers/extender/driver.c4zproj") || exit 1; \
 		cp "dist/$$build/c4z/$$archive" "$$host/c4z/" || exit 1; \
+		[ -d "build/$$build/drivers/z2io" ] || { echo "embedded_drivers names z2io, which $$build has no driver folder for"; exit 1; }; \
+		archive=$$($(VENV_PY) tools/package.py c4z-filename "build/$$build/drivers/z2io/driver.c4zproj") || exit 1; \
+		cp "dist/$$build/c4z/$$archive" "$$host/c4z/" || exit 1; \
 		[ -d "build/$$build/drivers/keypad" ] || { echo "embedded_drivers names keypad, which $$build has no driver folder for"; exit 1; }; \
 		archive=$$($(VENV_PY) tools/package.py c4z-filename "build/$$build/drivers/keypad/driver.c4zproj") || exit 1; \
 		cp "dist/$$build/c4z/$$archive" "$$host/c4z/" || exit 1; \

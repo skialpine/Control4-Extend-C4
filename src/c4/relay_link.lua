@@ -6,17 +6,19 @@ local IO = require("c4.wireless_io")
 local metrics = require("c4.performance")
 local values = require("lib.values")
 local M = {}
-local THERMOMETER = 300
 local actions = { OPEN = "open", CLOSE = "close", TOGGLE = "toggle" }
+local infrared = { PULSE = true, START = true, FORCE_START = true, STOP = true }
 
 function M.open(channel, tag, write)
-  local stops, stopReadings = {}
+  local stops, held, stopReadings = {}, {}
   local ports = channel.ports or IO.wireless
   local function offer()
-    for port in pairs(ports) do
-      stops[port] = Binary.stream(function(emit, refresh)
-        return channel.watch(port, emit, refresh)
-      end, Link.sender(tag, port, write))
+    for port, class in pairs(ports) do
+      if class ~= "IR_OUT" then
+        stops[port] = Binary.stream(function(emit, refresh)
+          return channel.watch(port, emit, refresh)
+        end, Link.sender(tag, port, write))
+      end
     end
     if channel.readings then
       stopReadings = channel.readings(function(id, value)
@@ -24,7 +26,21 @@ function M.open(channel, tag, write)
       end)
     end
   end
+  local function transmit(frame)
+    local stream, id, verb, data = frame:match("^ir (%S+) (%d+) ([%u_]+) (%S+)\n$")
+    local port = tonumber(id)
+    if not held or stream ~= tag or ports[port] ~= "IR_OUT" or not infrared[verb] then
+      return false
+    end
+    data = C4:Base64Decode(data)
+    -- A held button repeats until its STOP. Keep the code to send that if the link drops.
+    held[port] = (verb == "START" or verb == "FORCE_START") and data or nil
+    return channel.infrared(port, verb, data)
+  end
   local function receive(frame)
+    if frame:match("^ir ") then
+      return transmit(frame)
+    end
     local stream, id, action = frame:match("^relay (%S+) (%d+) (%a+)\n$")
     local port = tonumber(id)
     if stream ~= tag or not stops[port] or ports[port] ~= "RELAY" or not channel.command then
@@ -40,6 +56,10 @@ function M.open(channel, tag, write)
       stop()
       stops[port] = nil
     end
+    for port, data in pairs(held or {}) do
+      channel.infrared(port, "STOP", data)
+    end
+    held = nil
     if stopReadings then
       stopReadings()
       stopReadings = nil
@@ -48,58 +68,74 @@ function M.open(channel, tag, write)
   return { offer = offer, receive = receive, close = close }
 end
 
--- The original names no unit, so the installer chooses the scale. Its variables stay as reported.
-local function publish()
-  local reading = values:getValue("TEMPERATURE")
+-- The variables stay as the original reports them.
+local function publish(binding, sensor)
+  local reading = values:getValue(sensor.variable)
   local value = reading and tonumber(reading.value)
   if value then
-    local params = SensorValueParams(value, Properties["Temperature Scale"]:upper())
-    C4:SendToProxy(THERMOMETER, "VALUE_CHANGED", params, "NOTIFY")
+    local params = SensorValueParams(value, sensor.scale or Properties["Temperature Scale"]:upper())
+    C4:SendToProxy(binding, "VALUE_CHANGED", params, "NOTIFY")
   end
 end
 
-local function thermometer()
-  OPC.Temperature_Scale = publish
-  OBC[THERMOMETER] = function(_, _, connected)
-    if connected then
-      publish()
+local function connectSensors(sensors)
+  for binding, sensor in pairs(sensors) do
+    if not sensor.scale then
+      OPC.Temperature_Scale = function()
+        publish(binding, sensor)
+      end
     end
-  end
-  RFP[THERMOMETER] = function(_, command)
-    if command == "GET_VALUE" then
-      publish()
+    OBC[binding] = function(_, _, connected)
+      if connected then
+        publish(binding, sensor)
+      end
+    end
+    RFP[binding] = function(_, command)
+      if command == "GET_VALUE" then
+        publish(binding, sensor)
+      end
     end
   end
 end
 
 -- The last reading stays while the link is down, as a relay's state does.
-local function temperature(tag, frame)
+local function reading(layout, tag, frame)
   local stream, id, value = frame:match("^temp (%S+) (%d+) (%-?%d+%.?%d*)\n$")
-  local name = stream == tag and IO.temperatures[tonumber(id)]
-  if name then
-    values:update(name, value, "NUMBER")
-    if name == "TEMPERATURE" then
-      publish()
+  local variable = stream == tag and layout.variables and layout.variables[tonumber(id)]
+  if not variable then
+    return false
+  end
+  values:update(variable.name, value, "NUMBER")
+  for binding, sensor in pairs(layout.sensors) do
+    if sensor.variable == variable.name then
+      publish(binding, sensor)
     end
   end
-  return name and true or false
+  return true
 end
 
 function M.new(kind)
-  local ports = kind == "extender" and IO.profiles[IO.extender] or IO.wireless
-  local targets, retire, dispatch = {}
-  if kind ~= "extender" then
-    thermometer()
-  end
-  for port in pairs(ports) do
+  kind = kind or "relay"
+  local layout = IO.layouts[kind]
+  local targets, retire, dispatch, transmit = {}
+  connectSensors(layout.sensors or {})
+  for port, class in pairs(layout.ports) do
     local target = Binary.new(port)
-    targets[port] = target
-    OBC[port] = function(_, _, connected)
-      if connected then
-        Relay.notify(port, target.endpoint.observation, false)
+    if class == "IR_OUT" then
+      RFP[port] = function(_, verb, params)
+        if transmit and infrared[verb] and params and params.data then
+          transmit(port, verb, params.data)
+        end
+      end
+    else
+      targets[port] = target
+      OBC[port] = function(_, _, connected)
+        if connected then
+          Relay.notify(port, target.endpoint.observation, false)
+        end
       end
     end
-    if ports[port] == "RELAY" then
+    if class == "RELAY" then
       RFP[port] = Relay.handler(actions, function(action)
         if not dispatch then
           return false
@@ -117,7 +153,7 @@ function M.new(kind)
     if retire then
       retire()
     end
-    retire, dispatch = nil, nil
+    retire, dispatch, transmit = nil, nil, nil
   end
   local function connect(tag, write, control)
     disconnect()
@@ -128,10 +164,13 @@ function M.new(kind)
       dispatch = function(port, action)
         write(table.concat({ "relay", tag, port, action }, " ") .. "\n")
       end
+      transmit = function(port, verb, data)
+        write(table.concat({ "ir", tag, port, verb, C4:Base64Encode(data) }, " ") .. "\n")
+      end
     end
     return function(frame)
       local started = metrics:start("relay.feedback")
-      local accepted = receive(frame) or (kind ~= "extender" and temperature(tag, frame))
+      local accepted = receive(frame) or reading(layout, tag, frame)
       metrics:finish(started, accepted and "ok" or "rejected")
       if accepted then
         UpdateProperty("Driver Status", control and "Connected" or "Connected. Outputs are read only")
@@ -139,6 +178,6 @@ function M.new(kind)
       return accepted
     end
   end
-  return { kind = kind or "relay", connectPorts = connect, disconnect = disconnect }
+  return { kind = kind, connectPorts = connect, disconnect = disconnect }
 end
 return M

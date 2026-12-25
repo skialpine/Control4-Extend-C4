@@ -27,6 +27,20 @@ class DriverDefinitions(unittest.TestCase):
             for i in range(4)
         })
 
+    def test_z2io_bindings(self):
+        # The original module's own numbers and names.
+        self.check_ports("z2io", {
+            101: ("SPST Relay 1", "RELAY", "False"),
+            102: ("SPST Relay 2", "RELAY", "False"),
+            201: ("IR Output 1", "IR_OUT", "False"),
+            202: ("IR Output 2", "IR_OUT", "False"),
+            300: ("Internal Contact", "CONTACT_SENSOR", "False"),
+            **{300 + i: (f"Contact Input {i}", "CONTACT_SENSOR", "False") for i in range(1, 5)},
+            500: ("Temperature Internal", "TEMPERATURE_VALUE", "False"),
+            501: ("Temperature External", "TEMPERATURE_VALUE", "False"),
+            600: ("Humidity", "HUMIDITY_VALUE", "False"),
+        })
+
     def test_keypad_binding(self):
         # Director leaves the proxy unbound, without buttons, unless this class matches its own.
         self.check_ports("keypad", {5001: ("Keypad", "KEYPAD", "False")})

@@ -2495,8 +2495,9 @@ stood in for the temperature.
 | Extend Relay reloaded                           | Both variables returned with their last values |
 
 On release 2026122501, a physical WCS10-R's first reading crossed the project
-link from OS 3.3.0 to OS 4.3.0. Both projects showed 45 in both variables. A
-later change from the physical module was not observed.
+link from OS 3.3.0 to OS 4.3.0. Both projects showed 45 in both variables. On
+release 2026122502, three later changes between 45 and 46 reached both
+variables, and a display on the **Temperature** connection then showed 46°F.
 
 The **Temperature** connection was then tested on the lab controller with
 Control4's Temperature Display Driver 13. An Extend Relay already in the project
@@ -2511,3 +2512,25 @@ gained the connection and **Temperature Scale** when its driver was updated.
 | Extend Relay reloaded                   | Last reading stayed               |
 
 Adding the display driver also connected it to other rooms without a thermostat.
+
+### C4-Z2IO on 2026-12-25
+
+No module was attached. Control4's own C4-Z2IO driver 43, without an address,
+ran on a lab controller with OS 3.4.3, next to Extend Z2IO and a Control4 IR
+television driver. The Connector's source side fed Extend Z2IO directly, without
+a project link.
+
+| Check                                                      | Result                                                                          |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Television turned off through **IR Output 2** of the copy  | The original driver received the complete codes on its output 2 and queued them |
+| First code on an unused output                             | Connected that output and arrived                                               |
+| Session closed during a held button                        | The original received one stop                                                  |
+| Connector reloaded                                         | Both connections returned, and a new code arrived                               |
+| Original's variables changed to 70°F, 21°C and 45%         | Same values in the copy                                                         |
+| Original's variables at 0°C, 32°F and -1% before a reading | Not shared                                                                      |
+
+An installed module on OS 4.3.0 confirmed the variable numbers, and -40° without
+an external probe. No IR signal, physical relay, contact or IO Option was
+tested. Relays and contacts were simulated only. The module's driver logged an
+error of its own when the Connector was connected to an output: it could not
+read its IR settings file on OS 3.4.3. Codes still arrived.

@@ -20,6 +20,12 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added the C4-Z2IO as **Extend Z2IO**, with its relays, contacts, IR outputs,
+  temperature and humidity. It is listed under **Relays** in Quick Setup. Update
+  both projects. It has not been tested with a real module yet.
+
 ## v2026122502 - 2026-12-25
 
 ### Added

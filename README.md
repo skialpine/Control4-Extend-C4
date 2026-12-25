@@ -3,10 +3,10 @@
 # C4 Extend Connector
 
 Install C4 Extend Connector in both projects. The destination Connector includes
-Extend Light, Extend Switch, Extend Relay, Extend Contact/Relay Extender and
-Extend Keypad. Update the Connector to update older installed copies in place.
-If a copy can't be updated, Quick Setup says so and offers **Try again**. Keep
-the original devices, bindings and Programming in place.
+Extend Light, Extend Switch, Extend Relay, Extend Contact/Relay Extender, Extend
+Z2IO and Extend Keypad. Update the Connector to update older installed copies in
+place. If a copy can't be updated, Quick Setup says so and offers **Try again**.
+Keep the original devices, bindings and Programming in place.
 
 1. In either project open Quick Setup. Under **This project** choose whether it
    uses lights from the other project or shares its own. Choose the other
@@ -162,21 +162,25 @@ you.
 
 ## Relays
 
-Quick Setup lists two relay modules from the original project. Select **Relays**
-and add each module once:
+Quick Setup lists three relay modules from the original project. Select
+**Relays** and add each module once:
 
 - Card Access WCS10-R as **Extend Relay**, with two relay ports and the internal
   magnetic contact. It also has the original's temperature variables and a
   temperature connection.
 - Control4 CXZ-RCR1-B as **Extend Contact/Relay Extender**, with four relay
   ports and four contact inputs.
+- Control4 C4-Z2IO as **Extend Z2IO**, with its relays, contacts, IR outputs,
+  temperature and humidity. It appears once both Connectors support it. It has
+  not been tested with a real module yet.
 
 **These relays switch real equipment.** An existing pairing covers them too,
 once both Connectors are updated. In the original project, each relay port you
 share needs its own **Generic Gas Fireplace** device, and each contact a
-**Contact Switch**. Other devices on a port are not supported yet, so that port
-shows no state and can't be switched. In the destination project, connect your
-own device to the port with the same number and use it for Programming.
+**Contact Switch**. IR outputs need no device there. Other devices on a port are
+not supported yet, so that port shows no state and can't be switched. In the
+destination project, connect your own device to the port with the same number
+and use it for Programming.
 
 Commands go through the device in the original project, so its events, timers
 and Programming still run. Keep a shut-off timer there for heaters and similar
