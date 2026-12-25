@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122502 - 2026-12-25
+
 ### Added
 
 - Added a **Temperature** connection to Extend Relay, so a display driver can
