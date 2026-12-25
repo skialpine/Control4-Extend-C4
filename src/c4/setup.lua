@@ -1,57 +1,12 @@
 -- Browsing only reads installed devices. Never trust an ID from the page
 -- without finding that same driver again in the current project.
 local commands = require("extend.setup").commands
-local Link = require("c4.light_link")
 local Catalog = require("c4.catalog")
 local Links = require("c4.links")
 local Controllers = require("c4.controllers")
 local embedded = require("lib.embedded")
 local metrics = require("c4.performance")
 local Setup = {}
-local function targets(showAll)
-  local list, count, host = {}, 0, nil
-  for raw, row in pairs(C4:GetDevices({ C4iNames = "Extend.Light.c4z" }) or {}) do
-    if tonumber(raw) and row.driverFileName == "Extend.Light.c4z" then
-      if SendUIRequest(tonumber(raw), "EXTEND_HAS_CATALOG", {}) == "<catalog>yes</catalog>" then
-        host = tonumber(raw)
-      end
-      local ok, props = pcall(GetDeviceProperties, tonumber(raw))
-      props = ok and props or {}
-      local status = props["Driver Status"]
-      local online = status == Link.connected.writable
-        or status == Link.connected.available
-        or status == Link.binary.writable
-        or status == Link.binary.available
-      if online then
-        count = count + 1
-      end
-      if showAll or not online then
-        list[#list + 1] = {
-          id = tostring(raw),
-          name = row.deviceName,
-          room = row.roomName,
-          original = props["Source Device"],
-          origin = props["Source Room"],
-          status = status or "Check the light in Properties",
-        }
-      end
-    end
-  end
-  if not host and Links.receiving() then
-    -- These belong to another Connector. This one can still pair.
-    return {}, 0
-  end
-  table.sort(list, function(a, b)
-    return a.name < b.name
-  end)
-  return list, count, host
-end
-
-local hosted = "Paired through Extend Light"
-function Setup.initialStatus()
-  local _, count, host = targets(false)
-  return (host or count > 0) and hosted or "Not paired"
-end
 
 local function address(value)
   if type(value) ~= "string" or not value:match("^%d+%.%d+%.%d+%.%d+$") then
@@ -113,19 +68,8 @@ function Setup.install(connector)
     elseif receiving and client.connection then
       view.link = client.connection()
     end
-    if receiving then
-      view.host = UIR.EXTEND_HAS_CATALOG() == "<catalog>yes</catalog>" and C4:GetDeviceID() or nil
-    elseif not source and not sending and not accepting then
-      view.lights, view.connected, view.host = targets(p.showAll == true)
-      if view.host or view.connected > 0 then
-        if view.status ~= hosted then
-          UpdateProperty("Driver Status", hosted)
-        end
-      elseif view.status == hosted then
-        UpdateProperty("Driver Status", "Not paired")
-      end
-    end
-    view.paired = source or receiving or view.host ~= nil or (view.connected or 0) > 0
+    view.ready = receiving and UIR.EXTEND_HAS_CATALOG() == "<catalog>yes</catalog>"
+    view.paired = source or receiving
     view.pairing = not view.paired and (sending or accepting) or false
     view.share = source or sending or (not view.paired and not accepting and p.share == true)
     view.outdated = outdated
@@ -144,7 +88,7 @@ function Setup.install(connector)
       end
       return done({ sent = true })
     end
-    if p.action == "prepare" and view.host and not view.share then
+    if p.action == "prepare" and view.ready and not view.share then
       local file = Catalog.packageFor(p.family)
       local span = metrics:start("commissioning.package_install")
       local function failed()

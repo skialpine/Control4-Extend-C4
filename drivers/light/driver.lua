@@ -1,10 +1,22 @@
 local foundation = require("extend.foundation")
 require("c4.performance")
-local receiver = require("c4.receiver")
 local Lighting = require("extend.lighting")
 local ControlLinks = require("c4.control_links")
 local OnLevel = require("c4.on_level")
-local light = Lighting.proxy(receiver, { links = { top = 300, toggle = 301, bottom = 302 } })
+local Child = require("c4.child")
+local persist = require("lib.persist")
+local transport = {}
+function transport:send(command)
+  return Child.send(command)
+end
+function transport:readState()
+  return Child.read()
+end
+local light = Lighting.proxy(transport, { links = { top = 300, toggle = 301, bottom = 302 } })
+
+require("extend.source").register(function()
+  return persist:get("ImportedTarget")
+end)
 
 local companion
 
@@ -13,7 +25,9 @@ local function start()
   ControlLinks.attach(companion)
   companion.onLevel = OnLevel.new(light)
   light:start()
-  receiver.start(companion)
+  if not Child.start(companion) then
+    UpdateProperty("Driver Status", "Add through C4 Extend Connector")
+  end
 end
 
 foundation.install({
@@ -22,6 +36,5 @@ foundation.install({
     if companion then
       companion:returnLights()
     end
-    receiver.destroy()
   end,
 })

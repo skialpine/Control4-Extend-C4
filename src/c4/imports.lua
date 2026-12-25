@@ -119,7 +119,7 @@ local function view(showAll)
   result.seconds = Imports.seconds()
   for _, row in ipairs(snapshot.rows) do
     local key = row[1]
-    local id = key == link.primary and C4:GetDeviceID() or assigned[key]
+    local id = assigned[key]
     local mapped = device(id, row)
     if mapped then
       result.connected = result.connected + 1
@@ -127,7 +127,7 @@ local function view(showAll)
     if showAll or not mapped then
       local status
       if mapped then
-        local props = id == C4:GetDeviceID() and Properties or GetDeviceProperties(id)
+        local props = GetDeviceProperties(id)
         status = props and props["Driver Status"]
       end
       result.lights[#result.lights + 1] = {
@@ -194,8 +194,8 @@ local function browse(done, all)
   link.send("browse " .. link.stream .. " " .. (snapshot and snapshot.revision or "-") .. "\n")
 end
 
-function Imports.open(stream, primary, send, peer, origin)
-  link = { stream = stream, primary = primary, send = send, peer = peer, origin = origin }
+function Imports.open(stream, send, peer, origin)
+  link = { stream = stream, send = send, peer = peer, origin = origin }
   assigned = persist:get("ImportedLights/" .. origin, {}) or {}
   browse()
 end
@@ -285,7 +285,7 @@ local function add(p, done)
     return done({ error = "The device list changed. Refresh before adding." })
   end
   local file = Catalog.packageFor(p.family or entry[6])
-  if key == link.primary or adding[key] or device(assigned[key], entry) then
+  if adding[key] or device(assigned[key], entry) then
     return done({ error = "Already assigned or being added. Choose Show all devices to check." })
   end
   local valid
@@ -433,7 +433,6 @@ local function repair(p, done)
     if
       not row
       or (family(row) ~= reviewed.family and not (reviewed.family == "experience" and binary(row)))
-      or link.primary == p.id
       or assigned[p.id]
       or adding[p.id]
       or not Imports.available(link.peer, link.origin, p.id, row[6])
@@ -466,16 +465,12 @@ local function migration()
         return link == owner
       end,
       assigned = function(key)
-        local id = key == link.primary and C4:GetDeviceID() or assigned[key]
+        local id = assigned[key]
         return device(id, snapshot.byId[key] or {}) and id
       end,
       online = function(id, key)
         local ok, props = pcall(GetDeviceProperties, id)
-        -- A light that hosts the connection has no other Connector to ask it for its source.
-        return link == owner
-          and ok
-          and (id == C4:GetDeviceID() and key == link.primary or selected(id, key))
-          and connected[props["Driver Status"]] == true
+        return link == owner and ok and selected(id, key) and connected[props["Driver Status"]] == true
       end,
       add = function(p, done)
         -- Replacing again confirms the retry of an interrupted add, whose device is used if found.

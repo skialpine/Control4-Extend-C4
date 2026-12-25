@@ -52,26 +52,26 @@ function rig.load(h, initial)
     report("base")
   end
 
-  local previous = package.loaded["c4.receiver"]
-  package.loaded["c4.receiver"] = {
+  local previous = package.loaded["c4.child"]
+  package.loaded["c4.child"] = {
     start = function(child)
       companion = child
       connect()
+      return true
     end,
-    send = function(_, command)
+    send = function(command)
       if send then
         send(command)
       end
     end,
-    readState = function()
+    read = function()
       if read then
         read()
       end
     end,
-    destroy = function() end,
   }
   local light, err = D.load(D.root(), "light")
-  package.loaded["c4.receiver"] = previous
+  package.loaded["c4.child"] = previous
   h.light = assert(light, err)
   OnDriverInit()
   OnDriverLateInit()

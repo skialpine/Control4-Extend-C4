@@ -30,10 +30,8 @@ local function status(value)
   UpdateProperty("Driver Status", value)
 end
 local Link = require("c4.light_link")
-local Exports = require("extend.exports")
-local Server = require("c4.light_server")
 local Frames = require("extend.frames")
-local ready, stream, source, selected, incoming
+local ready, stream, incoming
 
 local profiles = Catalog.profiles
 
@@ -49,16 +47,12 @@ function client.apply(_, profile, complete)
   EC.Resume()
 end
 local function save()
-  Pairing.save(slot, { address = address, port = port, token = token, root = root, selected = selected })
+  Pairing.save(slot, { address = address, port = port, token = token, root = root })
 end
 local function disarm()
   if inventory then
     inventory.close()
     inventory = nil
-  end
-  if source then
-    source.close()
-    source = nil
   end
 end
 local function send(frame)
@@ -74,15 +68,10 @@ local function subscribe()
     status("Not paired")
     return
   end
-  local channels = selected and Link.discover(profiles) or {}
-  local catalog = Exports.new(channels)
-  local grant = selected and { [selected] = true } or {}
   inventory = Catalog.server(function()
     local found = require("c4.wireless_io").discover(Link.discover(profiles), not Peer.z2io(peer))
     return Peer.keypads(peer) and Keypad.discover(found) or found
-  end, stream, send, selected)
-  source = Server.open(catalog, grant, stream, send, grant)
-  source.offer()
+  end, stream, send)
   status("Connected. Sharing all supported devices")
 end
 local function clear()
@@ -169,7 +158,6 @@ local function begin()
   end
   clear()
   Receiver.rest(false)
-  selected = nil
   stage = "Token"
   token = assert(C4:UUID("RANDOM")) .. assert(C4:UUID("RANDOM")) .. "\n"
   digest = assert(C4:Hash("SHA256", token, { return_encoding = "HEX" })) .. "\n"
@@ -269,7 +257,7 @@ function OnConnectionStatusChanged(id, p, value)
 end
 -- One message from the paired project.
 function received(data)
-  if not active or (ready and not source) then
+  if not active or (ready and not inventory) then
     return
   end
   if ready then
@@ -278,8 +266,8 @@ function received(data)
       if peer then
         send(Peer.frame(stream))
       end
-    elseif not inventory.receive(data) then
-      source.receive(data)
+    else
+      inventory.receive(data)
     end
     return
   end
@@ -343,13 +331,12 @@ function EC.Resume()
   if not old or active or joining then
     return
   end
-  address, token, root, selected = old.address, old.token, old.root, old.selected
+  address, token, root = old.address, old.token, old.root
   port = old.port or Links.first
   status("Connecting")
   connect()
 end
 function EC.Forget()
-  selected = nil
   persist:delete(slot)
   if not saved() then
     finish("Not paired")
@@ -368,7 +355,7 @@ local function destroy()
   CancelTimer("Dial")
   message = nil
   retry:reset()
-  if active or joining or source then
+  if active or joining or inventory then
     clear()
   end
 end
@@ -410,7 +397,7 @@ local function start(reason)
       status("Connecting")
       SetTimer("PeerRestore", 1500, EC.Resume)
     else
-      status(Setup.initialStatus())
+      status("Not paired")
     end
   end
   rest()

@@ -53,9 +53,7 @@ encrypted. After **Forget pairing** it can be paired again.
 Each Connector pairs with one other controller. To link another controller, add
 another C4 Extend Connector to this project and pair it the same way. Quick
 Setup refuses a second Connector for a controller that already has one, even to
-share in the other direction. Pair one Connector at a time. If this project is
-still paired through an Extend Light from an earlier version, forget that
-pairing before adding another Connector.
+share in the other direction. Pair one Connector at a time.
 
 A project can receive devices from several controllers. Update C4 Extend
 Connector in every project first. An earlier version can't connect to a second

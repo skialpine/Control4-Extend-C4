@@ -24,7 +24,7 @@ Kit.call = async (cmd,p) => {
   if (p.action === "prepare") return !window.saved && operations.length === 1 ?
     {...reply,error:"Could not prepare Extend.Switch.c4z. Update C4 Extend Connector and retry."} :
     {...reply,ready:true};
-  if (cmd === "EXTEND_SETUP") return {...reply,host:42,status:window.testStatus,link:{online:true,server:"192.0.2.2",port:48362,
+  if (cmd === "EXTEND_SETUP") return {...reply,ready:true,status:window.testStatus,link:{online:true,server:"192.0.2.2",port:48362,
     peer:{name:"Annex & Studio",device:123,os:"3.3",protocol:1,driver:"fixture"}}};
   if (p.action === "start") {
     const item = p.items[0], ok = item.recover === window.saved?.id;
@@ -34,7 +34,6 @@ Kit.call = async (cmd,p) => {
   return {...reply,revision:"fixture",lights:[{recovery:window.saved,id:"a",name:"Pendant",room:"Study",dims:false,control:true}],
     seconds:{add:10,replace:20},rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}]};
 };
-Kit.follow=()=>({open:async()=>true,on(){},call:Kit.call});
 """
 pairing = """
 window.operations = [];

@@ -51,7 +51,7 @@ local function start()
   server = Catalog.server(function()
     return { module = module, study = channel("Study", true), office = channel("Office", false) }
   end, "fixture", Imports.receive)
-  Imports.open("fixture", nil, server.receive, "fixture", "abcd")
+  Imports.open("fixture", server.receive, "fixture", "abcd")
 end
 foundation.install({
   start = start,

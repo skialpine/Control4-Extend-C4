@@ -57,6 +57,9 @@ function SendUIRequest(id, command, p)
     assert(id == 2 and p.KEY == currentKey and p.HOST == "1" and p.ORIGIN == "abcd")
     return "<selected>yes</selected>"
   end
+  if other == "switch" then
+    return devices[id].driverFileName == "Extend.Switch.c4z" and "<assigned>yes</assigned>" or "<assigned>no</assigned>"
+  end
   return other and "<assigned>yes</assigned>" or "<assigned>no</assigned>"
 end
 function C4:AddDevice(file, room, name, cb)
@@ -106,7 +109,7 @@ local function channel(key, room, dims)
   }
 end
 Catalog.profiles.b = { dims = false }
-local channels = { a = channel("a", "Study", true), b = channel("b", "Office", false), c = channel("c", "Hall", true) }
+local channels = { b = channel("b", "Office", false), c = channel("c", "Hall", true) }
 local function request(p)
   reply, params = nil, p or {}
   params.request = "fixture"
@@ -127,14 +130,13 @@ local function newServer()
     "main",
     function(frame)
       assert(Imports.receive(frame))
-    end,
-    "a"
+    end
   )
 end
 local server = newServer()
 Imports.install()
 local function open()
-  Imports.open("main", "a", function(frame)
+  Imports.open("main", function(frame)
     server.receive(frame)
   end, "peer", "abcd")
 end
@@ -144,14 +146,17 @@ assert(not next(metrics:report().operations))
 metrics:setEnabled(true)
 local first = request()
 assert(metrics:report().operations["commissioning.catalog_matches"].count == 1)
-assert(#first.lights == 2 and first.connected == 1 and #callbacks == 0)
+assert(#first.lights == 2 and first.connected == 0 and #callbacks == 0)
 assert(first.lights[1].id == "b" and first.lights[1].control and first.lights[2].control)
-assert(request({ showAll = true }).lights[1].destination == "Desk")
 local add = { action = "add", id = "b", name = "Desk", room = 8, revision = first.revision }
 assert(
   request({ action = "add", id = "c", family = "experience", room = 8, name = "Desk", revision = first.revision }).error
 )
 assert(#callbacks == 0)
+-- An original that an Extend Switch already uses can't be added as a light too.
+devices[9], other = { driverFileName = "Extend.Switch.c4z", deviceName = "Outlet" }, "switch"
+assert(request(add).error and #callbacks == 0)
+devices[9], other = nil, false
 params = add
 params.request = "add"
 UIR.EXTEND_PROJECT({})
@@ -159,7 +164,7 @@ assert(#callbacks == 1 and request(add).error and #callbacks == 1)
 -- A failed add must leave the existing assignment and allow retry.
 callbacks[1](0)
 assert(reply.error:match("package") and reply.error:match("room"))
-assert(request().connected == 1 and #frames == 0)
+assert(request().connected == 0 and #frames == 0)
 params = add
 UIR.EXTEND_PROJECT({})
 assert(#callbacks == 2)
@@ -171,13 +176,13 @@ callbacks[2](2)
 assert(shown == 1 and refreshed == 1)
 local additions = metrics:report().operations["commissioning.add"]
 assert(additions.count == 2 and additions.outcomes.rejected == 1 and additions.outcomes.timeout == 1)
-assert(#request().lights == 1 and request(add).error and #callbacks == 2)
+assert(#request().lights == 1 and request({ showAll = true }).lights[1].destination == "Desk")
+assert(request(add).error and #callbacks == 2)
 assert(frames[2] == "base tag1 0 0\n")
 emit.b("event", "Top/press_2")
 assert(frames[#frames] == "event tag1 1 Top/press_2\n")
 EC.ExtendWrite({ KEY = "b", DEVICE = "2", TAG = "tag1", DATA = "set tag1 100 0\n" })
 assert(writes == 1)
-assert(not server.receive("open extra a\n"))
 -- Restart each adapter independently. A local change during the outage
 -- must arrive as a new baseline, without replaying a tap or a command.
 local function restart(side, level)
@@ -205,7 +210,7 @@ local function restart(side, level)
   assert(not Imports.receive("event " .. prior .. " 2 Top/press_2\n"))
   EC.ExtendWrite({ KEY = "b", DEVICE = "2", TAG = prior, DATA = "set " .. prior .. " 100 0\n" })
   assert(writes == 1 and #frames == 3)
-  assert(request({ refresh = true }).connected == 2 and request(add).error)
+  assert(request({ refresh = true }).connected == 1 and request(add).error)
   emit.b("event", "Top/press_2")
   assert(#frames == 4 and frames[4] == "event " .. current .. " 1 Top/press_2\n")
 end
@@ -214,7 +219,7 @@ restart("destination", 0)
 -- A catalog refresh updates Properties without restarting the tap sequence.
 channels.b = channel("b", "Kitchen", false)
 channels.b.name, channels.b.labels.device = "Pendant", "Pendant"
-local moved = request({ refresh = true, showAll = true }).lights[2]
+local moved = request({ refresh = true, showAll = true }).lights[1]
 assert(moved.room == "Kitchen" and moved.name == "Pendant")
 local tag = "tag" .. serial
 local labels = JSON:decode(assert(frames[#frames]:match("^source " .. tag .. " (.+)\n$")))
@@ -224,7 +229,7 @@ assert(frames[#frames] == "event " .. tag .. " 2 Top/press_2\n")
 add.id, other = "c", true
 assert(request(add).error and #callbacks == 2)
 channels.b = nil
-assert(request({ refresh = true }).connected == 1 and not emit.b)
+assert(request({ refresh = true }).connected == 0 and not emit.b)
 assert(request(add).error and #callbacks == 2)
 channels.d = channel("d", "Hall", false)
 local choices = request({ refresh = true })
@@ -247,12 +252,12 @@ assert(request(fix).error and currentKey == "b" and not emit.d)
 C4.PersistSetValue = write
 assert(request(fix).repaired)
 assert(not emit.b and emit.d and #callbacks == 2 and writes == 1)
-assert(request().connected == 2 and #request().missing == 0)
+assert(request().connected == 1 and #request().missing == 0)
 assert(request(fix).error)
 Imports.close()
 server.close()
 open()
-assert(emit.d and request().connected == 2 and writes == 1)
+assert(emit.d and request().connected == 1 and writes == 1)
 Imports.close()
 server.close()
 
@@ -387,16 +392,16 @@ Migration.new = function(given)
   host = given
   return create(given)
 end
-channels = { a = channel("a", "Study", true), c = channel("c", "Hall", true) }
+channels = { d = channel("d", "Study", false), c = channel("c", "Hall", true) }
+require("lib.persist"):set("ImportedLights/abcd", { d = 2 })
 other, server = false, newServer()
 open()
 local revision = request({ refresh = true }).revision
 assert(not request({ action = "migration" }).error and host.current())
--- The light that hosts the pairing is its own destination.
 GetDeviceProperties = function()
   return { ["Driver Status"] = require("c4.keypad_client").eventStatus }
 end
-assert(host.assigned("a") == 1 and host.online(1, "a"))
+assert(host.assigned("d") == 2 and host.online(2, "d"))
 -- Replacing again retries an add that Director never confirmed.
 local sent, result = #callbacks, nil
 local function retry()
@@ -445,7 +450,7 @@ assert(request({ action = "dismiss" }).dismissed)
 assert(request({ action = "start", kind = "other", items = { item }, confirmed = true }).error)
 -- A new connection ends the earlier migration.
 Imports.close()
-assert(not host.current() and not host.online(1, "a"))
+assert(not host.current() and not host.online(2, "d"))
 open()
 assert(not host.current())
 Imports.close()
