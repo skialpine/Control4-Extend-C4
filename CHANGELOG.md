@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122503 - 2026-12-25
+
 ### Added
 
 - Added the C4-Z2IO as **Extend Z2IO**, with its relays, contacts, IR outputs,
