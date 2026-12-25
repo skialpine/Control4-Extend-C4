@@ -1,4 +1,3 @@
-local Pairing = require("c4.pairing")
 -- The host owns the selection. A child gets only its own data and command
 -- channel. Credentials stay with the paired host.
 local persist = require("lib.persist")
@@ -30,8 +29,7 @@ local function matches(p)
 end
 
 function UIR.EXTEND_UNUSED()
-  return companion and not target and not Pairing.read("LightIdentity") and "<unused>yes</unused>"
-    or "<unused>no</unused>"
+  return companion and not target and "<unused>yes</unused>" or "<unused>no</unused>"
 end
 
 function UIR.EXTEND_SELECTED(p)
@@ -44,7 +42,7 @@ end
 
 function EC.ExtendAttach(p)
   local host = tonumber(p.HOST)
-  if not companion or not host or not p.KEY or not p.TAG or Pairing.read("LightIdentity") then
+  if not companion or not host or not p.KEY or not p.TAG then
     return
   end
   if p.KIND ~= companion.kind or (companion.accepts and not companion:accepts(p.KEY)) then

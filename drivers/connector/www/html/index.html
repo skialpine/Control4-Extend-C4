@@ -125,7 +125,7 @@
 <!-- #embed ../../../../src/extend/ask.js -->
 (function () {
   "use strict";
-  let busy = false, opening = true, host, catalog, action, paired, poll, controllers = [], manual = false;
+  let busy = false, opening = true, catalog, action, paired, poll, controllers = [], manual = false;
   const label = (...parts) => parts.filter(Boolean).join(" · ");
   const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay", extender:"Contact/Relay Extender", z2io:"Z2IO", keypad:"Keypad" })[family];
   const modules = {
@@ -135,7 +135,7 @@
   };
   const picker = createDevicePicker({
     async repair(request) {
-      const answer = await ask(host,"EXTEND_PROJECT",{...request,action:"repair"});
+      const answer = await ask(Kit,"EXTEND_PROJECT",{...request,action:"repair"});
       if (!answer.repaired) throw Error("Refresh to check the saved source.");
     },
     familyName, uniqueNames:true, findDevices:reload, readState:reload,
@@ -275,7 +275,7 @@
     enabled.forEach(field => field.disabled = true);
     let data, view, failed;
     try {
-      const params = {share:el("role").value === "share",showAll:true};
+      const params = {share:el("role").value === "share"};
       if (change) Object.assign(params,{action:change,address:el("peer").value.trim()});
       if (change === "forget") Object.assign(params,paired);
       view = await ask(Kit,"EXTEND_SETUP",params,{read:!change});
@@ -286,10 +286,8 @@
         el("link").querySelector("details").open = false;
       }
       if (change) view = await ask(Kit,"EXTEND_SETUP",{share:params.share},{read:true});
-      if (view.host) {
-        host = String(view.host) === String(Kit.driverId) ? Kit : Kit.follow(view.host);
-        if (host !== Kit && !await host.open()) throw Error("Could not reach the paired driver. Refresh to try again.");
-        data = await ask(host,"EXTEND_PROJECT",{showAll:true,refresh},{read:true});
+      if (view.ready) {
+        data = await ask(Kit,"EXTEND_PROJECT",{showAll:true,refresh},{read:true});
       }
     } catch (error) {
       failed = error.message;
@@ -309,10 +307,6 @@
         pairing(view);
         if (!view.paired && !el("step").hidden) findControllers();
         if (change === "forget" && !view.paired) message("Pairing removed here. Repeat on the other project to remove its copy.");
-        if (view.connected) {
-          message("Update the original connector to browse more lights. " +
-            view.lights.map(light => label(light.origin,light.original,"→",light.room,light.name,light.status)).join(" / "));
-        }
       }
     }
     if (active !== document.body) {
@@ -403,7 +397,7 @@
   }
   // The driver runs the list, since Composer can close this page when a device is added.
   const batches = createBatchView({
-    read: async () => (await ask(host,"EXTEND_PROJECT",{action:"batch"},{read:true,quiet:true})).batch,
+    read: async () => (await ask(Kit,"EXTEND_PROJECT",{action:"batch"},{read:true,quiet:true})).batch,
     describe: state => (state.failed ? state.failed + " could not be set up. " : "") + (state.step === 1 ? "Adding " : "Moving scenes and links, ") + state.index + " of " + state.total +
       ": " + state.items[state.index - 1].name + "…",
     // While the page opens, its own request brings the result.
@@ -424,12 +418,12 @@
     }
   }
   async function start(kind, items) {
-    showBatch((await ask(host,"EXTEND_PROJECT",{action:"start",kind,items,confirmed:true})).batch);
+    showBatch((await ask(Kit,"EXTEND_PROJECT",{action:"start",kind,items,confirmed:true})).batch);
     el("setup-progress-title").focus();
   }
   async function dismiss() {
     // The result shows again if this is lost.
-    await ask(host,"EXTEND_PROJECT",{action:"dismiss"}).catch(() => {});
+    await ask(Kit,"EXTEND_PROJECT",{action:"dismiss"}).catch(() => {});
   }
   function showBatch(state) {
     if (state.running) {
@@ -573,7 +567,7 @@
     busy = true;
     if (plan) migrateControls();
     try {
-      plan = await ask(host,"EXTEND_PROJECT",{action:"migration"},{read:true});
+      plan = await ask(Kit,"EXTEND_PROJECT",{action:"migration"},{read:true});
       for (const name of ["rows","keypads"]) plan[name] = Array.isArray(plan[name]) ? plan[name] : [];
       el("migrate-rows").replaceChildren(...plan.rows.map(migrateRow));
       text("migrate-status", result || (plan.rows.length ? "" : "No legacy devices are left."));
@@ -617,7 +611,7 @@
     try {
       for (const row of ready) {
         text("migrate-status","Removing " + (removed + 1) + " of " + ready.length + "…");
-        const checked = await ask(host,"EXTEND_PROJECT",{action:"retire",device:row.device,confirmed:true});
+        const checked = await ask(Kit,"EXTEND_PROJECT",{action:"retire",device:row.device,confirmed:true});
         if (!checked.ready) throw Error("Refresh and review it again.");
         await removeItem(row.device);
         removed++;

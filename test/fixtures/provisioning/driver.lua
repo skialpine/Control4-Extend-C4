@@ -47,7 +47,7 @@ foundation.install({
       },
     })
     server = Catalog.server(discover, "fixture", Imports.receive)
-    Imports.open("fixture", nil, server.receive, "fixture", "fixture")
+    Imports.open("fixture", server.receive, "fixture", "fixture")
   end,
   destroy = function()
     Imports.close()

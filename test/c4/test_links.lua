@@ -87,18 +87,16 @@ local function ask(share, action, address, check)
 end
 connector.start()
 
--- An unpaired Connector does not claim lights that another Connector receives.
-assert(ask(false).paired)
+-- Extend devices in the project do not make this Connector paired.
+assert(not ask(false).paired and not ask(false).ready)
 neighbors[900] = { address = "192.0.2.9", origin = "other", port = 48362 }
-assert(not ask(false).paired and not ask(false).host)
-assert(Links.receiving())
 
 -- One Connector per remote controller, whichever way that link shares.
 neighbors[900].address = client
 assert(ask(false, "enroll", client).error:find("Connector 900 is already paired", 1, true))
 assert(ask(true, "request", client).error:find("Connector 900 is already paired", 1, true))
 neighbors[900] = { address = client }
-assert(not Links.receiving() and ask(false, "enroll", client).error)
+assert(ask(false, "enroll", client).error)
 neighbors[900] = false
 assert(ask(false, "enroll", client).error:find("Could not check", 1, true) and not receiver.busy())
 

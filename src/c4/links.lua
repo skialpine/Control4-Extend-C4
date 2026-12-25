@@ -59,12 +59,6 @@ function Links.problem(address, origin)
   return owner and (owner .. " is already paired with that controller. Use that Connector.") or nil
 end
 
--- Extend devices here can belong to another Connector: one receives devices, or can't be asked.
-function Links.receiving()
-  local ports = others()
-  return ports == nil or next(ports) ~= nil
-end
-
 function Links.port()
   local ports = others()
   for port = Links.first, ports and last or 0 do

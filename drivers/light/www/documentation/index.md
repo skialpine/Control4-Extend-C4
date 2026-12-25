@@ -2,7 +2,7 @@
 
 # Extend Light
 
-This preview shows brightness and forwards paddle events from one light shared
+Extend Light shows brightness and forwards paddle events from one light shared
 by C4 Extend Connector. Read brightness in the native light editor. When Driver
 Status shows “Control enabled” for this dimmer, use the editor to turn it on or
 off, set brightness or ramp to a level. On older dimmers a stop holds the
@@ -15,8 +15,8 @@ Room** and **Source Device** identify the original light. While disconnected the
 names show the last known location. Check Driver Status for current
 availability. Switches report on and off. Only dimmers offer intermediate
 brightness. Wait for “Receiving events” in Driver Status before checking
-Programming. If the status says “Waiting for light”, verify the selection on C4
-Extend Connector.
+Programming. If the status says “Add through C4 Extend Connector”, no original
+light is selected yet.
 
 The **Default On** level in this light's editor also sets the level a press on
 the original dimmer turns it on to. A new light starts with the original's

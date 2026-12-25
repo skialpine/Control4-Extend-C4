@@ -23,24 +23,12 @@ else
     require("c4_fixtures").builtEmbedded('["example.c4z"] = { ' .. table.concat(files, ", ") .. " },")
 end
 local page = require("lib.ui.page")
-local response, params, sent, requested, invited
+local response, params, sent, requested, invited, receiving
 function C4:GetControllerNetworkAddress()
   return "192.0.2.1"
 end
 function C4:GetDevices()
-  return {
-    [1] = { driverFileName = "Extend.Light.c4z", roomName = "Study", deviceName = "Desk" },
-    [2] = { driverFileName = "Other.c4z" },
-  }
-end
-local status = "Not paired"
-function GetDeviceProperties(id)
-  assert(id == 1)
-  return { ["Driver Status"] = status, ["Source Room"] = "Library", ["Source Device"] = "Lamp" }
-end
-local hasCatalog = false
-function SendUIRequest()
-  return hasCatalog and "<catalog>yes</catalog>" or "<catalog>no</catalog>"
+  return { [2] = { driverFileName = "Other.c4z" } }
 end
 function UpdateProperty(name, value)
   Properties[name] = value
@@ -54,14 +42,19 @@ end
 function page.send(_, data)
   response = data
 end
-Properties["Driver Status"] = status
+Properties["Driver Status"] = "Not paired"
 local owner = {
   rest = function() end,
-  client = { paired = function() end, commands = {
-    Enroll = function(p)
-      sent = p
+  client = {
+    paired = function()
+      return receiving
     end,
-  } },
+    commands = {
+      Enroll = function(p)
+        sent = p
+      end,
+    },
+  },
   paired = function()
     return false
   end,
@@ -70,33 +63,26 @@ local owner = {
   end,
 }
 require("c4.setup").install(owner)
-local function request(share, action, check, showAll)
-  params =
-    { request = "fixture", showAll = showAll, share = share, action = action, address = "192.0.2.2", check = check }
+local function request(share, action, check)
+  params = { request = "fixture", share = share, action = action, address = "192.0.2.2", check = check }
   response = nil
   UIR.EXTEND_SETUP({})
   return assert(response)
 end
-for _, value in pairs(require("c4.light_link").connected) do
-  status = value
-  local filtered = request(false)
-  assert(filtered.connected == 1 and #filtered.lights == 0)
-  assert(request(false, nil, nil, true).lights[1].status == value)
-  assert(request(false, "enroll").error and not sent)
-end
-status = "Waiting for connector"
-assert(#request(false).lights == 1 and not sent)
-status = "Not paired"
 assert(request(false, "enroll").sent and sent.LOCAL_ADDRESS)
 request(true, "request")
 assert(requested.ADDRESS == "192.0.2.2" and not requested.KEY and not requested.CONTROL)
 assert(invited == "192.0.2.2" and request(true, "approve").error)
 
-hasCatalog = true
-Properties["Driver Status"] = "Not paired"
-local paired = request(false)
-assert(paired.host == 1 and paired.status == "Paired through Extend Light")
-assert(require("c4.setup").initialStatus() == paired.status)
+-- Devices can be added once the paired project has listed its own.
+receiving = {}
+function UIR.EXTEND_HAS_CATALOG()
+  return "<catalog>no</catalog>"
+end
+assert(request(false).paired and not request(false).ready)
+function UIR.EXTEND_HAS_CATALOG()
+  return "<catalog>yes</catalog>"
+end
 assert(request(true, "request").error)
 
 local metrics = require("c4.performance")
@@ -115,7 +101,7 @@ local updates = require("c4_fixtures").captureTcpClient()
 for family, file in pairs(packages) do
   assert(prepare(family).error:find(file, 1, true))
   bundle[file] = "current"
-  assert(request(false).host == 1 and not store[file])
+  assert(request(false).ready and not store[file])
   assert(prepare(family).ready and store[file] == "current")
   -- An unused store copy without an unpacked version needs refreshing.
   store[file] = "old"

@@ -30,7 +30,7 @@ Catalog.profiles = {
   ["outlet_dimmable_light.c4i"] = { proxy = "light_v2.c4i", dims = true, stop = "position", module = 5555 },
 }
 
-function Catalog.server(discover, stream, write, primary)
+function Catalog.server(discover, stream, write)
   local sessions, tags, channels = {}, {}, {}
   local function browse(known)
     channels = discover()
@@ -61,7 +61,7 @@ function Catalog.server(discover, stream, write, primary)
     end
     local tag, key = frame:match("^open (%S+) (%S+)\n$")
     if tag then
-      if key == primary or tag == stream or sessions[tag] or not channels[key] or channels[key].origin ~= "local" then
+      if tag == stream or sessions[tag] or not channels[key] or channels[key].origin ~= "local" then
         return false
       end
       local old = tags[key]

@@ -20,6 +20,18 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Changed
+
+- Changed Extend Light to use less memory. It no longer contains the code to
+  pair with another project by itself, which only C4 Extend Connector does.
+
+### Removed
+
+- Removed pairing through a single Extend Light, which only an early preview
+  offered. If you still use it, choose **Forget pairing** in the original
+  project. Then install C4 Extend Connector in both projects, pair them, and add
+  the light again in Quick Setup.
+
 ## v2026122504 - 2026-12-25
 
 ### Added

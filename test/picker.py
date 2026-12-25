@@ -63,7 +63,7 @@ Kit.call = async (cmd,p,reply) => {
     if (p.action==="enroll") { window.enrolled = p.address; return {request:p.request,sent:true}; }
     if (window.refusal) return {request:p.request, address:"192.0.2.1", status:refusal};
     if (window.loseReplies) { loseReplies--; return null; }
-    return {request:p.request, host:42, outdated:!!window.failedUpdate};
+    return {request:p.request, ready:true, outdated:!!window.failedUpdate};
   }
   if (p.action==="migration") return {request:p.request,revision:"first",rows:structuredClone(old),keypads:[{id:"pad",name:"Entry",room:"Porch"}]};
   if (p.action==="retire") { steps.push("retire " + p.device); return {request:p.request,ready:true}; }
@@ -87,7 +87,6 @@ Kit.call = async (cmd,p,reply) => {
   }
   return {request:p.request,revision:"first",batch:structuredClone(window.list),legacy:old.length,lights:fixture,seconds:{add:10,replace:20},rooms:[{id:1,name:"Library"},{id:2,name:"Study"}]};
 };
-Kit.follow=()=>({open:async()=>true,on(){},call:Kit.call});
 """
 marker = "Kit.connectDriver({onConnect:"
 assert html.count(marker) == 1

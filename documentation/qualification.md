@@ -2544,5 +2544,5 @@ color variables reported a new color 50 to 100 ms after the command in three
 tries, so the Connector keeps the saved colors for five seconds after returning
 them.
 
-Following a linked light through Extend is simulated only. The physical check is
-open.
+The owner then confirmed on the released build that the switch's button lights
+follow the linked light. Their return after unlinking is simulated only.
