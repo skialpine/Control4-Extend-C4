@@ -2,9 +2,12 @@
 -- have different labels on different modules, so select by driver file.
 local subscription = require("extend.subscription")
 local wireless = { [100] = "RELAY", [101] = "RELAY", [202] = "CONTACT_SENSOR" }
+local module = "cardaccess_wirelessrelay.c4i"
 local extender = "control4_contactrelayextender.c4i"
+-- The wireless module's own variables. The copy gives them the same names.
+local temperatures = { [1003] = "TEMPERATURE", [1012] = "LOCAL_TEMPERATURE" }
 local profiles = {
-  ["cardaccess_wirelessrelay.c4i"] = wireless,
+  [module] = wireless,
   [extender] = {
     [100] = "RELAY",
     [101] = "RELAY",
@@ -86,6 +89,27 @@ local function subscribe(ports, provider, binding, consumer, emit, refresh)
   return release, snapshot
 end
 
+-- A module that has not reported yet shows zero, so zero counts only after another reading.
+local function readings(provider, emit)
+  for id in pairs(temperatures) do
+    local last
+    local function changed(_, _, text)
+      local value = tonumber(text)
+      if value and value ~= last and (value ~= 0 or last) then
+        last = value
+        emit(id, value)
+      end
+    end
+    RegisterVariableListener(provider, id, changed)
+    changed(nil, nil, C4:GetVariable(provider, id))
+  end
+  return function()
+    for id in pairs(temperatures) do
+      UnregisterVariableListener(provider, id)
+    end
+  end
+end
+
 -- The local adapter supplies the module and its resolved consumers.
 -- Never accept a consumer ID or a driver command from the peer.
 local function channel(filename, provider, labels, consumers)
@@ -119,6 +143,9 @@ local function channel(filename, provider, labels, consumers)
     name = labels.device,
     watch = watch,
     command = command,
+    readings = filename == module and function(emit)
+      return readings(provider, emit)
+    end or nil,
   }
 end
 
@@ -155,6 +182,7 @@ return {
   discover = discover,
   extender = extender,
   wireless = wireless,
+  temperatures = temperatures,
   profiles = profiles,
   subscribe = subscribe,
   channel = channel,

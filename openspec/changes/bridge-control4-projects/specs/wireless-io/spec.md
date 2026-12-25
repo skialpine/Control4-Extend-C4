@@ -40,10 +40,19 @@ Both SPST ports SHALL provide separate native relay connections with confirmed f
 - **THEN** port two remains untouched and reconnect sends no output command
 
 ### Requirement: Sensor channels
-The internal magnetic contact and temperature SHALL be available independently with supported bindings, units and availability.
+The internal magnetic contact SHALL be available on its own binding. The WCS10-R's temperature SHALL be available as the original's own read-only variables, `TEMPERATURE` and `LOCAL_TEMPERATURE`, each with the value the original reports and without unit conversion.
+
+#### Scenario: Temperature changes
+- **WHEN** the original reports a new temperature
+- **THEN** the matching variable changes and no relay or contact does
+
+#### Scenario: Link down
+- **WHEN** the connection is lost and later restored
+- **THEN** the variables keep the last reading until the original's current one arrives
+- **AND** a current reading of exactly zero is not sent until another reading follows it, because an original that has not reported also shows zero
 
 #### Scenario: Temperature unavailable
-- **WHEN** the source provides a contact transition without a valid temperature reading
+- **WHEN** the source provides a contact transition before its first temperature reading, when its own variables show zero
 - **THEN** the contact updates and missing temperature is never presented as zero
 
 ### Requirement: Independent native events

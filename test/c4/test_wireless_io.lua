@@ -205,7 +205,11 @@ end
 function UnregisterVariableListener(device, variable)
   listeners[device .. "/" .. variable] = nil
 end
-function C4:GetVariable(_, variable)
+function C4:GetVariable(device, variable)
+  -- The modules have not reported a temperature.
+  if device == 61 or device == 62 then
+    return "0"
+  end
   return variable == 1002 and verifiedState or relayState
 end
 local written = {}
