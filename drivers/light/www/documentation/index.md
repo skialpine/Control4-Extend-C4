@@ -18,6 +18,11 @@ brightness. Wait for “Receiving events” in Driver Status before checking
 Programming. If the status says “Waiting for light”, verify the selection on C4
 Extend Connector.
 
+The **Default On** level in this light's editor also sets the level a press on
+the original dimmer turns it on to. A new light starts with the original's
+level. After that, change it here, because a change in the original project is
+replaced the next time the two connect. Both projects need this version.
+
 In Programming, select this light under Device Events. Under **Buttons Events**,
 choose **Top** or **Bottom**, then **Pressed**, **Released**, **Single Tap**,
 **Double Tap** or **Triple Tap**, as on the original light. The original driver

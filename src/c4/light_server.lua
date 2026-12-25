@@ -14,6 +14,10 @@ function Server.open(catalog, approved, stream, write, controls)
       if frame == "stop " .. stream .. "\n" then
         return access.command(selected, "stop")
       end
+      local peer, onLevel = frame:match("^preset (%S+) (%d+)\n$")
+      if peer == stream then
+        return access.command(selected, "preset", tonumber(onLevel))
+      end
       local owner, button, light = frame:match("^light (%S+) (%d+) (.+)\n$")
       if owner == stream then
         local on, off, lit = light:match("^(%x%x%x%x%x%x) (%x%x%x%x%x%x) ([01])$")
@@ -26,7 +30,8 @@ function Server.open(catalog, approved, stream, write, controls)
       return tag == stream and access.command(selected, tonumber(level), tonumber(ms))
     end
     local tag, key = frame:match("^subscribe (%S+) (%S+)\n$")
-    if tag ~= stream or not Link.subscribe(access, key, stream, write) then
+    local onLevel = controls and controls[key] == true and catalog.channels[key] and catalog.channels[key].onLevel
+    if tag ~= stream or not Link.subscribe(access, key, stream, write, onLevel) then
       return false
     end
     selected = key

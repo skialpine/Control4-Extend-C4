@@ -257,7 +257,13 @@ function EC.ExtendWrite(p)
         or (route.kind == "keypad" and (frame:match("^subscribe ") or frame:match("^light ")))
         or (
           not route.kind
-          and (frame:match("^subscribe ") or frame:match("^read ") or frame:match("^set ") or frame:match("^stop "))
+          and (
+            frame:match("^subscribe ")
+            or frame:match("^read ")
+            or frame:match("^set ")
+            or frame:match("^stop ")
+            or frame:match("^preset ")
+          )
         )
       )
     )
