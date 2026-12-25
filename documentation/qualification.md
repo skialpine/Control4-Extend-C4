@@ -2379,7 +2379,9 @@ names, properties and links, but none of its code.
 | Original without a legacy copy               | Added from the normal device list                 |
 
 A second light in one of the scenes was not changed. No light was operated. The
-real legacy driver and an installation in use remain untested.
+real legacy driver and an installation in use were not part of this rehearsal.
+See
+[Replacing legacy devices in an installation](#replacing-legacy-devices-in-an-installation-on-2026-12-24).
 
 ### Replacing legacy devices after a code review on 2026-12-23
 
@@ -2431,3 +2433,42 @@ Not tested: losing the connection while a relay is closed, a module that
 restarts, the internal contact on real hardware, temperature, and the physical
 outputs of a CXZ-RCR1-B. The Connector sends no regular check over the link, so
 a network failure can go unnoticed until the connection closes.
+
+### Replacing legacy devices in an installation on 2026-12-24
+
+With the owner's authorization, the legacy lights of an installation in use were
+replaced from Quick Setup. The originals are on OS 3.3.0 and the copies on OS
+4.3.0. The two Connectors paired automatically, without certificates from the
+installer. The owner drove the setup in Composer.
+
+| Devices                              | Count | Added by               |
+| ------------------------------------ | ----- | ---------------------- |
+| Lights                               | 26    | Replace legacy devices |
+| Lights                               | 1     | Normal device list     |
+| Keypads: three KPZ-11 and one KPZ-61 | 4     | Normal device list     |
+| WCS10-R relay module                 | 1     | Normal device list     |
+
+The 27 lights are five LDZ-101 dimmers, nine LDZ-102 dimmers, five LDZ-5S1
+switches and eight LDZ-5D1 loads. The project was restored from its backup and
+the replacement repeated while problems were fixed. The counts are from the last
+run. The remaining Programming was moved separately, as the page lists it, and
+the old devices were then removed. Afterwards all 32 devices reported a working
+connection.
+
+The owner confirmed taps on an LDZ-102 and an LDZ-5S1, a keypad that controls
+another light, and dimming by holding a switch that has no load of its own. The
+heater Programming now uses the Extend Relay, and the owner confirmed switching
+on and off.
+
+One dimmer's double taps are unreliable. Its original often reports no press or
+tap, and its Zigbee failures rise when it is used. Taps that the original
+reported ran the copy's Programming. The cause is not established. That dimmer
+uses the LDZ-102 driver but identifies itself as an LDZ-101. It is not counted
+as evidence for the LDZ-101 driver, whose physical taps remain unverified.
+
+### Shared on level on 2026-12-24
+
+In the same installation, the **Default On** level of all 22 dimmers matched the
+original after both projects were updated. Changing one copy to 100% and back to
+80% changed its original within about three seconds each time. The paddle of
+that dimmer was not pressed afterwards.

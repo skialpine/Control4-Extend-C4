@@ -8,7 +8,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 
 - [x] 1.1 Review pinned Finite Labs examples and extension points and the relevant Snap One DriverWorks and proxy references in full. Record expected signals, bindings and version dependencies.
 - [x] 1.2 Inventory installer and homeowner tasks across native editors, setup, Properties, Actions, Navigator, scenes and Programming. Use synthetic fixtures in public records.
-- [ ] 1.3 With permission, observe both paddles on each LDZ-101, LDZ-102 and LDZ-5S1. Record one, two and three taps, hold and release at unchanged and changing output. Compare remote commands and local bindings.
+- [ ] 1.3 With permission, observe both paddles on each LDZ-101, LDZ-102 and LDZ-5S1. Record one, two and three taps, hold and release at unchanged and changing output. Compare remote commands and local bindings. Require evidence for every paddle model before signing off gesture support.
 - [x] 1.3a Verify the standard two-, three- and six-button keypad definitions and simulate classified delivery and duplicate rejection on all eleven positions.
 - [x] 1.4a Observe both single taps on a linked physical KPZ-11 and replay the callback timing through the event link.
 - [x] 1.4b Capture double taps, triple taps and holds on both KPZ-11 buttons. Replay recorded timing and verify independent, classified events.
@@ -17,8 +17,9 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 1.4e At the next lab connection, use unbound standard KPZ-31 and KPZ-61 examples. Compare each physical position with the native Programming editor. Have the installer save distinct comment-only scripts for every offered Single, Double and Triple Tap (9 and 18 possible mappings). Read back the event owner and ID for each. Record unavailable gestures explicitly. Verify Press, Release and button links, including the unused KPZ-31 positions. Do not execute scripts or infer missing IDs.
 - [x] 1.4f Compare the verified originals and the Extend Keypad runtime events in both the Programming UI and automation interface. Correct any missing or mislabelled events, exclude unused positions, and verify saved scripts reopen on the correct button. Remove temporary examples and confirm cleanup after collecting all mappings.
 - [x] 1.4g Press all six buttons of a physical KPZ-61. Compare every event with its copy and set each button light from the copy.
-- [ ] 1.4 Verify all gestures on the KPZ-31. The KPZ-61 is covered by 1.4g, where the owner made every gesture on all six buttons. Document event ordering, timing and LED support separately. Require evidence for every paddle model before signing off gesture support.
-- [ ] 1.5 Verify WCS10-R port addressing, feedback, contact and temperature semantics using isolated loads. Record reported units and unavailable states.
+- [x] 1.4 Verify all gestures, event order, timing and button lights on the KPZ-11 and KPZ-61. At the owner's decision the KPZ-31 is supported but not physically tested, because no unit is available. The documentation tells installers to check its buttons.
+- [x] 1.5a Switch both relays of a physical WCS10-R through their own consumers and compare each port's feedback.
+- [ ] 1.5 Verify WCS10-R contact and temperature semantics. Relay addressing and feedback are covered by 1.5a. Record reported units and unavailable states.
 - [ ] 1.6 Prove automatic encrypted pairing without installer-supplied certificates on OS 3.3.0 and 4.3.0. Test first use, incorrect secrets, revocation, restart and resource use before choosing transport.
 - [x] 1.7 Qualify optional server verification, custom CA trust and mutual authentication separately. Test invalid credentials and rejection without downgrade in both directions.
 - [x] 1.8 Record native paddle event IDs and observed tap sequences on sampled legacy lights. Compare unchanged output and remote commands in the qualification record.
@@ -64,14 +65,14 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 3.9b Adopt Extend Template v0.0.3 and require each Press and Release in the keypad replay.
 - [x] 3.9c Set an original keypad's button lights from its copy's links. Rehearse colors, a competing link, unlinking, disconnection, restart and deletion on the lab controller.
 - [x] 3.9d List the KPZ-31 and KPZ-61 in Quick Setup at the owner's request, before physical presses. State in the documentation that only the KPZ-11 has been pressed.
-- [ ] 3.9 Verify the native keypad layout, physical button identity, independent gestures, links, LEDs and replacement on each model.
+- [ ] 3.9 Verify the native keypad layout, physical button identity, independent gestures, links, LEDs and replacement on the KPZ-11 and KPZ-61. The KPZ-31 is excluded as in 1.4.
 
 ## 4. Migrate and qualify
 
 - [x] 4.1a Preview explicit staged device mappings, supported light settings, bindings, scene members and Programming in a backup. Withhold the proposal for unresolved references and verify both Light V2 parent bindings after transfer.
 - [x] 4.1b Replace legacy link lights and keypads from Quick Setup. Match originals, move scenes and light button links, list remaining work and remove unused old devices. Test against synthetic devices and both page widths.
 - [x] 4.1c Rehearse the replacement on the lab controller with stand-in devices, including an interrupted move, a refused scene change and removal from the page in Composer.
-- [ ] 4.1 Replace one light in an authorized installation.
+- [x] 4.1 Replace one light in an authorized installation.
 - [x] 4.2 Exercise transfer, readback and rollback against synthetic projects including a missing keypad. Verify originals remain usable on failure.
 - [ ] 4.3 Complete remaining timing coverage for source gesture classification, physical feedback, scenes, LEDs, discovery, provisioning, startup and full outage recovery. Report sample counts, distributions, clocks and logging with bounded opt-in instrumentation.
 - [ ] 4.4 Run regression checks, privacy and provenance review and final audit. Prepare a staged pilot with rollback instructions. Obtain separate authorization before changing an installation.
