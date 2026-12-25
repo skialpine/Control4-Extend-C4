@@ -166,7 +166,7 @@ Quick Setup lists two relay modules from the original project. Select **Relays**
 and add each module once:
 
 - Card Access WCS10-R as **Extend Relay**, with two relay ports and the internal
-  magnetic contact. Its temperature is not shared.
+  magnetic contact. It also has the original's temperature variables.
 - Control4 CXZ-RCR1-B as **Extend Contact/Relay Extender**, with four relay
   ports and four contact inputs.
 

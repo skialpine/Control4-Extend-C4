@@ -52,6 +52,7 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 3.0 Verify CXZ-RCR1-B read-only discovery, embedded package installation, duplicate prevention and all eight port definitions. Exercise independent feedback with simulated consumers.
 - [ ] 3.0a Qualify bound CXZ-RCR1-B consumers, physical relay commands with isolated loads, contact transitions, repair and latency.
 - [x] 3.1a Share the WCS10-R and enable outputs on both modules through their source consumers. Simulate a refused command, a late first state, reconnect without commands and a read-only source.
+- [x] 3.1b Share the WCS10-R's temperature variables. Simulate a module that has not reported, zero and negative readings, a reconnect and a foreign stream, and repeat with driver variables on the lab controller.
 - [ ] 3.1 Qualify physical relay, contact and temperature channels independently on isolated loads. Verify units, Programming, bindings, isolation and no output commands at startup or reconnect.
 - [x] 3.2 Complete missing-target repair in Quick Setup. Have an independent reviewer repeat discovery, room assignment and missing-target recovery at normal and constrained sizes.
 - [x] 3.3a Simulate missing packages, load refusal with a stored package, repeat setup, interrupted adds across Connector restart, preserved edits and reassignment. Recheck the destination before resuming.

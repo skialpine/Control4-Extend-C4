@@ -9,6 +9,21 @@ Connections, bind **SPST Relay Port 1** and **SPST Relay Port 2** to separate
 local consumers. Use **Internal Magnetic Contact** for a contact sensor. Open
 the bound device for Programming.
 
+## Temperature
+
+**TEMPERATURE** and **LOCAL_TEMPERATURE** are read-only variables with the
+original module's readings. Use them in Programming. They appear once the
+original has reported a temperature, and both Connectors must be updated. While
+the link is down they keep the last reading, so check **Driver Status** before
+relying on them. The reading is taken at the module and can differ from the air
+around it.
+
+The original names no unit, so compare it with a thermometer before using a
+threshold. A reading of exactly 0 is not shared until the temperature has
+changed since the projects connected.
+
+## Status and diagnostics
+
 Source Room and Source Device identify the original module. A restored state
 updates the consumer silently. A live event applies only to its own port. A
 relay report describes the output, not the attached equipment.

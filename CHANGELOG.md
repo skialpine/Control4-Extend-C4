@@ -20,6 +20,12 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added the WCS10-R's temperature to Extend Relay, as the variables
+  **TEMPERATURE** and **LOCAL_TEMPERATURE** that the original has. They appear
+  after its first reading. Update both projects.
+
 ## v2026122419 - 2026-12-24
 
 ### Fixed

@@ -4,17 +4,23 @@ local Relay = require("extend.relay")
 local Link = require("c4.binary_link")
 local IO = require("c4.wireless_io")
 local metrics = require("c4.performance")
+local values = require("lib.values")
 local M = {}
 local actions = { OPEN = "open", CLOSE = "close", TOGGLE = "toggle" }
 
 function M.open(channel, tag, write)
-  local stops = {}
+  local stops, stopReadings = {}
   local ports = channel.ports or IO.wireless
   local function offer()
     for port in pairs(ports) do
       stops[port] = Binary.stream(function(emit, refresh)
         return channel.watch(port, emit, refresh)
       end, Link.sender(tag, port, write))
+    end
+    if channel.readings then
+      stopReadings = channel.readings(function(id, value)
+        write(table.concat({ "temp", tag, id, value }, " ") .. "\n")
+      end)
     end
   end
   local function receive(frame)
@@ -33,8 +39,22 @@ function M.open(channel, tag, write)
       stop()
       stops[port] = nil
     end
+    if stopReadings then
+      stopReadings()
+      stopReadings = nil
+    end
   end
   return { offer = offer, receive = receive, close = close }
+end
+
+-- The last reading stays while the link is down, as a relay's state does.
+local function temperature(tag, frame)
+  local stream, id, value = frame:match("^temp (%S+) (%d+) (%-?%d+%.?%d*)\n$")
+  local name = stream == tag and IO.temperatures[tonumber(id)]
+  if name then
+    values:update(name, value, "NUMBER")
+  end
+  return name and true or false
 end
 
 function M.new(kind)
@@ -80,7 +100,7 @@ function M.new(kind)
     end
     return function(frame)
       local started = metrics:start("relay.feedback")
-      local accepted = receive(frame)
+      local accepted = receive(frame) or (kind ~= "extender" and temperature(tag, frame))
       metrics:finish(started, accepted and "ok" or "rejected")
       if accepted then
         UpdateProperty("Driver Status", control and "Connected" or "Connected. Outputs are read only")

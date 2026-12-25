@@ -2472,3 +2472,26 @@ In the same installation, the **Default On** level of all 22 dimmers matched the
 original after both projects were updated. Changing one copy to 100% and back to
 80% changed its original within about three seconds each time. The paddle of
 that dimmer was not pressed afterwards.
+
+### WCS10-R temperature on 2026-12-25
+
+A physical WCS10-R on OS 3.3.0 reported 50 in both of its variables,
+`TEMPERATURE` and `LOCAL_TEMPERATURE`. The two had matched through 14 changes
+between 50 and 52. The module names no unit. The value fits Fahrenheit and was
+not compared with a thermometer. The same module without hardware reports 0 in
+both on OS 3.4.3.
+
+Sharing was then tested between the Connector and an Extend Relay on one lab
+controller running OS 3.4.3, without a project link. A fixture's changing number
+stood in for the temperature.
+
+| Check                                           | Result                                         |
+| ----------------------------------------------- | ---------------------------------------------- |
+| Module that has not reported                    | No variable created                            |
+| Two changes at the original                     | Each reached `TEMPERATURE` and nothing else    |
+| Negative value, and one for `LOCAL_TEMPERATURE` | Shown in the matching variable                 |
+| Message from another stream                     | Ignored                                        |
+| Session closed at the original                  | Later changes not sent                         |
+| Extend Relay reloaded                           | Both variables returned with their last values |
+
+Not tested: a physical module's reading through a project link.
