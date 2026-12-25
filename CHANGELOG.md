@@ -20,6 +20,13 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Fixed
+
+- An Extend Light's **Default On** level now also applies at the original
+  dimmer, so its own paddle turns on to the same level. The first connection
+  takes the original's level unless you already changed it here. Update both
+  projects.
+
 ## v2026122418 - 2026-12-24
 
 ### Changed

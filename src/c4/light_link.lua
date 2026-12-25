@@ -32,6 +32,14 @@ local function percent(value, dims)
   end
 end
 
+-- The level a press on the original's own paddle turns it on to.
+local function onLevel(proxy, kind)
+  local variable = kind == "light.c4i" and 1004 or 1006
+  return function()
+    return percent(C4:GetVariable(proxy, variable), true) or 0
+  end
+end
+
 -- Local catalog adapter. Only discovery supplies the proxy and capabilities.
 local function watch(owner, proxy, dims, legacy)
   local variable = dims and 1001 or 1000
@@ -73,6 +81,13 @@ end
 -- device IDs and the available native operations are resolved here.
 local function command(proxy, profile)
   return function(current, level, ms)
+    if level == "preset" then
+      if not profile.dims or ms < 1 or ms > 100 then
+        return false
+      end
+      C4:SendToDevice(proxy, "SET_PRESET_LEVEL", { LEVEL = ms })
+      return true
+    end
     if level == "stop" then
       if not profile.dims or not profile.stop then
         return false
@@ -133,6 +148,7 @@ function Link.discover(profiles)
         dims = profile.dims,
         labels = Source.describe(proxy, device),
         command = command(proxy, profile),
+        onLevel = profile.dims and onLevel(proxy, profile.proxy) or nil,
         watch = watch(address, proxy, profile.dims, profile.proxy == "light.c4i"),
       }
     end
@@ -145,7 +161,7 @@ function Link.sourceFrame(stream, labels)
   return "source " .. stream .. " " .. json:encode(labels) .. "\n"
 end
 
-function Link.subscribe(session, channel, stream, write)
+function Link.subscribe(session, channel, stream, write, onLevel)
   local sequence = 0
   return session.subscribe(channel, function(kind, value)
     if kind == "event" then
@@ -156,6 +172,11 @@ function Link.subscribe(session, channel, stream, write)
     local forward = kind == "event" and metrics:start(value == "level" and "level.forward" or "gesture.forward")
     write(table.concat({ kind, stream, sequence, value or "?" }, " ") .. "\n")
     metrics:finish(forward, "ok")
+    -- The original takes settings once its state is known, which is later after a restart.
+    if onLevel and value and kind ~= "event" then
+      write("preset " .. stream .. " " .. onLevel() .. "\n")
+      onLevel = nil
+    end
   end)
 end
 
@@ -211,6 +232,17 @@ function Link.receiver(stream, companion, target, write)
     if origin == stream and companion.endpoint.session == session then
       local ok, labels = pcall(json.decode, json, payload)
       return ok and Source.show(labels)
+    end
+    local owner, onLevel = frame:match("^preset (%S+) (%d+)\n$")
+    if owner == stream and companion.endpoint.session == session then
+      if granted and companion.onLevel then
+        companion.onLevel(tonumber(onLevel), function(level)
+          if companion.endpoint.session == session then
+            write("preset " .. stream .. " " .. level .. "\n")
+          end
+        end)
+      end
+      return true
     end
     local kind, tag, n, value = frame:match("^(%a+) (%S+) (%d+) ([%w_/?]+)\n$")
     if tag ~= stream then

@@ -46,6 +46,21 @@ Dimmers SHALL support level, ramp, stop and scenes. Binary loads SHALL offer swi
 - **WHEN** a scene applies a dim level and switches a binary light off
 - **THEN** both native controls reflect confirmed results
 
+### Requirement: Shared on level
+The receiving project SHALL own the on level of an extended dimmer. The original SHALL use that level for a press on its own paddle.
+
+#### Scenario: First connection
+- **WHEN** an extended dimmer still has the default on level and the original has another
+- **THEN** the extended dimmer takes the original's level and the original is unchanged
+
+#### Scenario: Change the on level
+- **WHEN** the installer changes the on level in the receiving project, connected or not
+- **THEN** the original has the same level as soon as the projects are connected
+
+#### Scenario: Change made at the original
+- **WHEN** the on level is changed in the original project
+- **THEN** the next connection restores the receiving project's level
+
 ### Requirement: Independent paddle LED settings
 Supported lights SHALL expose top and bottom on and off colors independently in setup and Programming. LED attachment SHALL change only by explicit choice.
 
