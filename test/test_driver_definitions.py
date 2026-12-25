@@ -17,6 +17,7 @@ class DriverDefinitions(unittest.TestCase):
             100: ("SPST Relay Port 1", "RELAY", "False"),
             101: ("SPST Relay Port 2", "RELAY", "False"),
             202: ("Internal Magnetic Contact", "CONTACT_SENSOR", "False"),
+            300: ("Temperature", "TEMPERATURE_VALUE", "False"),
         })
 
     def test_extender_bindings(self):

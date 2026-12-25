@@ -24,6 +24,16 @@ local function report(variable, value)
   listeners[variable](61, variable, value)
 end
 
+-- The temperature connection sends what TEMPERATURE holds, in the selected scale.
+Properties["Temperature Scale"] = "Fahrenheit"
+local sent = {}
+function C4:SendToProxy(binding, command, params, kind)
+  if binding == 300 then
+    assert(command == "VALUE_CHANGED" and kind == "NOTIFY" and params.TIMESTAMP)
+    sent[#sent + 1] = params
+  end
+end
+
 local frames = {}
 local child = Relay.new("relay")
 local function connect(tag)
@@ -45,6 +55,11 @@ end
 local server, receive = connect("one")
 assert(#frames == 0 and Variables["TEMPERATURE"] == nil and Variables["LOCAL_TEMPERATURE"] == nil)
 
+OBC[300](300, "TEMPERATURE_VALUE", true)
+RFP[300](300, "GET_VALUE")
+OPC.Temperature_Scale()
+assert(#sent == 0)
+
 -- Each reading reaches its own variable, once.
 report(1003, "50")
 report(1003, "50")
@@ -52,6 +67,18 @@ assert(#frames == 1 and frames[1] == "temp one 1003 50\n")
 assert(Variables["TEMPERATURE"] == "50" and Variables["LOCAL_TEMPERATURE"] == nil)
 report(1012, "10.5")
 assert(Variables["LOCAL_TEMPERATURE"] == "10.5" and Variables["TEMPERATURE"] == "50")
+
+assert(#sent == 1 and sent[1].VALUE == 50 and sent[1].SCALE == "FAHRENHEIT")
+assert(sent[1].FAHRENHEIT == 50 and sent[1].CELSIUS == 10)
+OBC[300](300, "TEMPERATURE_VALUE", false)
+RFP[300](300, "SET_VALUE")
+assert(#sent == 1)
+OBC[300](300, "TEMPERATURE_VALUE", true)
+RFP[300](300, "GET_VALUE")
+Properties["Temperature Scale"] = "Celsius"
+OPC.Temperature_Scale()
+assert(#sent == 4 and sent[3].FAHRENHEIT == 50 and sent[4].CELSIUS == 50 and sent[4].FAHRENHEIT == 122)
+assert(Variables["TEMPERATURE"] == "50")
 
 -- After a real reading, zero and below are readings too.
 report(1003, "0")
@@ -77,5 +104,7 @@ assert(Variables["TEMPERATURE"] == "52")
 server.close()
 
 -- The module with eight ports has no temperature.
+OBC[300], RFP[300] = nil, nil
 assert(IO.channel(IO.extender, 61, { room = "Workshop", device = "Extender" }, {}).readings == nil)
 assert(not Relay.new("extender").connectPorts("three", error, true)("temp three 1003 60\n"))
+assert(OBC[300] == nil and RFP[300] == nil)
