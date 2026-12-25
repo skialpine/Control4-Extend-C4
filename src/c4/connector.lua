@@ -6,6 +6,7 @@ local Peer = require("c4.peer")
 local peer
 local Receiver = require("c4.receiver")
 local Keypad = require("c4.keypad")
+local Infrared = require("c4.infrared")
 local lights = require("extend.keypad_lights")
 local Catalog = require("c4.catalog")
 local inventory
@@ -77,7 +78,7 @@ local function subscribe()
   local catalog = Exports.new(channels)
   local grant = selected and { [selected] = true } or {}
   inventory = Catalog.server(function()
-    local found = require("c4.wireless_io").discover(Link.discover(profiles))
+    local found = require("c4.wireless_io").discover(Link.discover(profiles), not Peer.z2io(peer))
     return Peer.keypads(peer) and Keypad.discover(found) or found
   end, stream, send, selected)
   source = Server.open(catalog, grant, stream, send, grant)
@@ -426,4 +427,4 @@ local function licensed(allowed)
     settings(nil)
   end
 end
-return { destroy = destroy, start = start, licensed = licensed }
+return { init = Infrared.restore, destroy = destroy, start = start, licensed = licensed }

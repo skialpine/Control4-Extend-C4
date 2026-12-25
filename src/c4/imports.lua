@@ -2,6 +2,7 @@
 -- hosting its saved link. New projects host the link on C4 Extend Connector.
 local Catalog = require("c4.catalog")
 local Keypad = require("c4.keypad")
+local IO = require("c4.wireless_io")
 local Link = require("c4.light_link")
 local Source = require("extend.source")
 local Pages = require("extend.catalog")
@@ -87,7 +88,7 @@ local function missing()
       local profile = Catalog.profiles[file]
       local kind = profile and (profile.dims and "dimmer" or "switch")
         or (Keypad.profiles[file] and "keypad")
-        or (file == require("c4.wireless_io").extender and "extender" or "relay")
+        or IO.kinds[file]
       local row = device(id, { [6] = kind })
       if row then
         local props = GetDeviceProperties(id) or {}
@@ -180,7 +181,7 @@ local function browse(done, all)
     for key, id in pairs(assigned) do
       -- A relay module's port bindings can change without changing its catalog row.
       local kind = routes[key] and routes[key].kind
-      if not routes[key] or kind == "extender" or kind == "relay" then
+      if not routes[key] or IO.layouts[kind] then
         attach(key, id)
       end
     end
@@ -253,7 +254,7 @@ function EC.ExtendWrite(p)
       frame:match("^%a+ (%S+)") == route.tag
       and frame:match("^[^\r\n]+\n$")
       and (
-        ((route.kind == "relay" or route.kind == "extender") and frame:match("^relay "))
+        (IO.layouts[route.kind] and (frame:match("^relay ") or frame:match("^ir ")))
         or (route.kind == "keypad" and (frame:match("^subscribe ") or frame:match("^light ")))
         or (
           not route.kind

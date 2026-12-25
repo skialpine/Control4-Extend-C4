@@ -158,7 +158,7 @@ local wireless = "cardaccess_wirelessrelay.c4i"
 local modules = { [60] = extender, [61] = wireless }
 function C4:GetDevices(query)
   if query.C4iNames then
-    assert(query.C4iNames == wireless .. "," .. extender)
+    assert(query.C4iNames == "C4-Z2IO.c4z," .. wireless .. "," .. extender)
     local found = { [62] = { driverFileName = "other.c4i" } }
     for id, file in pairs(modules) do
       found[id] = { driverFileName = file, deviceName = "Module", roomName = "Studio" }

@@ -4,6 +4,7 @@ local Pages = require("extend.catalog")
 local Exports = require("extend.exports")
 local Server = require("c4.light_server")
 local Relay = require("c4.relay_link")
+local IO = require("c4.wireless_io")
 local Catalog = {}
 function Catalog.packageFor(kind)
   if kind == "keypad" then
@@ -11,6 +12,9 @@ function Catalog.packageFor(kind)
   end
   if kind == "extender" then
     return "Extend.Extender.c4z"
+  end
+  if kind == "z2io" then
+    return "Extend.Z2IO.c4z"
   end
   if kind == "experience" then
     return "Extend.Switch.c4z"
@@ -66,7 +70,7 @@ function Catalog.server(discover, stream, write, primary)
         sessions[old] = nil
       end
       local channel, child = channels[key]
-      if channel.kind == "relay" or channel.kind == "extender" then
+      if IO.layouts[channel.kind] then
         child = Relay.open(channel, tag, write)
       else
         local grant = { [key] = true }
@@ -98,7 +102,7 @@ function Catalog.key(row)
     and type(row[3]) == "string"
     and type(row[4]) == "boolean"
     and type(row[5]) == "boolean"
-    and (row[6] == nil or row[6] == "relay" or row[6] == "extender" or row[6] == "keypad")
+    and (row[6] == nil or row[6] == "keypad" or IO.layouts[row[6]] ~= nil)
   then
     return row[1]
   end

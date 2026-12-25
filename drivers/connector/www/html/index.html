@@ -127,7 +127,12 @@
   "use strict";
   let busy = false, opening = true, host, catalog, action, paired, poll, controllers = [], manual = false;
   const label = (...parts) => parts.filter(Boolean).join(" · ");
-  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay", extender:"Contact/Relay Extender", keypad:"Keypad" })[family];
+  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay", extender:"Contact/Relay Extender", z2io:"Z2IO", keypad:"Keypad" })[family];
+  const modules = {
+    relay:"2 relay outputs · 1 magnetic contact",
+    extender:"4 relay outputs · 4 contact inputs",
+    z2io:"Up to 2 relay outputs and 5 contact inputs · 2 IR outputs · Temperature and humidity"
+  };
   const picker = createDevicePicker({
     async repair(request) {
       const answer = await ask(host,"EXTEND_PROJECT",{...request,action:"repair"});
@@ -236,9 +241,8 @@
       const family = light.kind || (light.dims ? "dimmer" : "switch");
       seen[light.id] = {
         recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" ? ["switch","experience"] : [family],
-        originFamily:family === "extender" ? "relay" : family,
-        description:family === "extender" ? "4 relay outputs · 4 contact inputs" + (light.control ? "" : " · Read only") :
-          family === "relay" ? "2 relay outputs · 1 magnetic contact" + (light.control ? "" : " · Read only") : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
+        originFamily:family in modules ? "relay" : family,
+        description:family in modules ? modules[family] + (light.control ? "" : " · Read only") : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
         existing:!!light.destination, locked:!!light.destination, status:light.status,
         mapping:light.destination && label(light.localRoom, light.destination)
       };
@@ -330,7 +334,7 @@
     if (busy || el("review").disabled) return;
     const items = picker.selected;
     show("preview");
-    text("review-detail", (items.some(item => item.family === "relay" || item.family === "extender")
+    text("review-detail", (items.some(item => item.family in modules)
       ? "These relays switch real equipment. Bind each port separately in Connections. "
       : "Check the original and destination before adding devices. ") +
       batchNotice(items.length, items.length * catalog.seconds.add));

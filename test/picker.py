@@ -11,6 +11,7 @@ with zipfile.ZipFile(sys.argv[1]) as package:
 mock = """
 const fixture = [
   {id:"ext",name:"Workshop I/O",room:"Workshop",kind:"extender",dims:false,control:true},
+  {id:"z2",name:"Theater I/O",room:"Workshop",kind:"z2io",dims:false,control:true},
   {id:"module",name:"Test module",room:"Workshop",kind:"relay",dims:false,control:true},
   {id:"pad",name:"Entry",room:"Porch",kind:"keypad",dims:false,control:false},
   {id:"b", name:"Reading lamp", room:"Office", dims:false, control:true},
@@ -124,14 +125,17 @@ with sync_playwright() as pl:
             assert page.is_hidden("#outdated") == (tries == 2)
         page.wait_for_selector("#pick-a")
         page.select_option("#setup-kind", "relay")
-        assert page.locator("#choice-rows tr").count() == 2
+        assert page.locator("#choice-rows tr").count() == 3
         page.check("#pick-module")
         page.select_option('#choice-rows select[data-field="room_id"]', "2")
         page.check("#pick-ext")
         page.select_option('#choice-rows tr[data-choice="ext"] select[data-field="room_id"]', "2")
+        page.check("#pick-z2")
+        page.select_option('#choice-rows tr[data-choice="z2"] select[data-field="room_id"]', "2")
         snap("ports")
         page.click("#review")
         assert "4 relay outputs · 4 contact inputs" in page.inner_text("#preview-rows")
+        assert "Theater I/O · Z2IO · Up to 2 relay outputs and 5 contact inputs · 2 IR outputs · Temperature and humidity" in page.inner_text("#preview-rows")
         assert "These relays switch real equipment" in page.inner_text("#review-detail")
         assert "Workshop · Test module → Study · Test module · Relay" in page.inner_text("#preview-rows")
         snap("relay")

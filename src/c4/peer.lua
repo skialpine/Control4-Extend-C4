@@ -2,8 +2,8 @@
 -- connectors ignore this optional frame and continue with the usual catalog.
 local json = require("JSON")
 -- Protocol 2 accepts keypads in the catalog. Earlier receivers reject a list
--- that contains a kind they do not know.
-local Peer = { protocol = 2 }
+-- that contains a kind they do not know. Protocol 3 adds the C4-Z2IO.
+local Peer = { protocol = 3 }
 
 local function projectName()
   local locations = C4:GetProjectItems("LOCATIONS", "LIMIT_DEVICE_DATA", "NO_ROOT_TAGS")
@@ -38,8 +38,11 @@ function Peer.read(stream, frame)
   end
 end
 
-function Peer.keypads(info)
-  return info ~= nil and type(info.protocol) == "number" and info.protocol >= 2
+local function atLeast(protocol)
+  return function(info)
+    return info ~= nil and type(info.protocol) == "number" and info.protocol >= protocol
+  end
 end
+Peer.keypads, Peer.z2io = atLeast(2), atLeast(3)
 
 return Peer

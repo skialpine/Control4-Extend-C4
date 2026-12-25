@@ -11,7 +11,7 @@ bench = stage / "src/bench"
 bench.mkdir(exist_ok=True)
 shutil.copyfile(fixture.parent / "performance/source.lua", bench / "source.lua")
 shutil.copyfile(fixture / "driver.lua", stage / "drivers/connector/driver.lua")
-families = ("Connector", "Light", "Relay", "Switch", "Extender", "Keypad")
+families = ("Connector", "Light", "Relay", "Switch", "Extender", "Z2IO", "Keypad")
 paths = [stage / "src/c4/catalog.lua", stage / "src/c4/setup.lua"]
 for family in families:
     folder = stage / "drivers" / family.lower()

@@ -78,3 +78,10 @@ supplies the initial sequence with unknown state. The peer maps the channel
 to its own approved binding and supplies native state or transition feedback.
 The bound destination driver owns Programming. Retire the stream and stop
 subscriptions before changing the selection or link.
+
+IR outputs have no source consumer to go through. Control4 sends the complete
+code with each command, so forward the command and code unchanged. The source
+Connector becomes a consumer of the original output through a saved dynamic
+connection. Create it on first use, because the module takes its IR settings
+from one bound device. The copy cannot carry a device's inverted or no-carrier
+IR setting.

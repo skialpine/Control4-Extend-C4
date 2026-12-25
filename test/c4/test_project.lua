@@ -66,16 +66,14 @@ end
 local function install(id)
   devices[id] = { driverFileName = "Extend.Light.c4z", roomName = "Study", roomId = 8, deviceName = "Desk" }
 end
+local ioAdapter = require("c4.wireless_io")
 function C4:SendToDevice(id, command, p)
   local function send(data)
     EC.ExtendWrite({ KEY = currentKey, TAG = p.TAG, DEVICE = id, DATA = data })
   end
   if command == "ExtendAttach" then
     currentKey = p.KEY
-    assert(
-      (p.KEY == "b" or p.KEY == "d" or p.KIND == "extender" or p.KIND == "relay" or p.KIND == "keypad")
-        and p.DIMS == "no"
-    )
+    assert((p.KEY == "b" or p.KEY == "d" or ioAdapter.layouts[p.KIND] or p.KIND == "keypad") and p.DIMS == "no")
     send("open " .. p.TAG .. " " .. p.KEY .. "\n")
   elseif command == "ExtendFrame" then
     frames[#frames + 1] = p.DATA
@@ -298,13 +296,15 @@ Imports.close()
 server.close()
 
 -- Each module keeps the same catalog identity when its contact is rewired.
-local ioAdapter = require("c4.wireless_io")
-function C4:GetVariable(_, variable)
-  return variable == 1002 and "1" or "0"
+function C4:GetVariable(id, variable)
+  -- The module itself has no readings yet.
+  if id ~= 60 then
+    return variable == 1002 and "1" or "0"
+  end
 end
-for file, contact in pairs({ [ioAdapter.extender] = 200, ["cardaccess_wirelessrelay.c4i"] = 202 }) do
+for file, contact in pairs({ [ioAdapter.extender] = 200, ["cardaccess_wirelessrelay.c4i"] = 202, ["C4-Z2IO.c4z"] = 300 }) do
   local module = file .. "/60"
-  local kind = file == ioAdapter.extender and "extender" or "relay"
+  local kind = ioAdapter.kinds[file]
   devices[5] = { driverFileName = Catalog.packageFor(kind), deviceName = "Inputs", roomName = "Study" }
   require("lib.persist"):set("ImportedLights/abcd", { [module] = 5 })
   local function bind(id)

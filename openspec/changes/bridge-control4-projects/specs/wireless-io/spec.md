@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Expose Card Access WCS10-R and Control4 CXZ-RCR1-B channels independently across projects.
+Expose Card Access WCS10-R, Control4 CXZ-RCR1-B and Control4 C4-Z2IO channels independently across projects.
 
 ## ADDED Requirements
 
@@ -14,6 +14,29 @@ The CXZ-RCR1-B SHALL provide four relay outputs and four independent contact inp
 - **THEN** the destination provides relay ports 1–4 on 100–103 and contact sensors 1–4 on 200–203
 - **AND** input 202 is Contact Sensor 3 and cannot receive a relay command
 - **AND** repair accepts only a replacement with the same layout
+
+### Requirement: Zigbee I/O module
+The C4-Z2IO SHALL provide its two relay outputs, five contact inputs, two IR outputs, two temperature sensors and humidity sensor on one destination device, with the original's connection numbers and names. Relays and contacts SHALL follow the same rules as the other modules. The original SHALL be offered only to a Connector that accepts its kind.
+
+#### Scenario: Add a module
+- **WHEN** the installer selects the module in Quick Setup and confirms the addition
+- **THEN** the destination provides relays on 101 and 102, IR outputs on 201 and 202, contacts on 300–304, temperatures on 500 and 501 and humidity on 600
+- **AND** a port that the original's IO Options leave out has no confirmed state
+
+#### Scenario: Send an IR code
+- **WHEN** a destination device sends a code to an IR output while the link is up
+- **THEN** the original's output with the same number receives the same command and code
+- **AND** the source Connector connects itself to that output on first use and keeps the connection after a restart
+- **AND** a code sent while the link is down is dropped and never replayed
+
+#### Scenario: Link lost during a held button
+- **WHEN** the session ends after a code started repeating and before its stop
+- **THEN** the source sends that output one stop
+
+#### Scenario: Readings
+- **WHEN** the original reports a temperature or humidity
+- **THEN** the destination has it in a variable of the same name and sends it to the matching sensor connection
+- **AND** a value the original shows before its first reading, or without a probe, is not shared until another reading follows in the same session
 
 ### Requirement: Relay isolation
 Both SPST ports SHALL provide separate native relay connections with confirmed feedback or explicit unknown state. Programming SHALL remain on each bound consumer. The WCS10-R provider SHALL NOT declare duplicate events.

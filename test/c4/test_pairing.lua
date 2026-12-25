@@ -192,7 +192,7 @@ local function authenticate()
   local link = response.link
   assert(link.online and link.server == listener and link.port == secure)
   assert(link.peer.name == "Study & Loft" and link.peer.device == C4:GetDeviceID())
-  assert(link.peer.driver == "fixture" and link.peer.protocol == 2 and link.peer.os == C4:GetVersionInfo().version)
+  assert(link.peer.driver == "fixture" and link.peer.protocol == 3 and link.peer.os == C4:GetVersionInfo().version)
   OnServerDataIn(2, frames[#frames].data, client)
   local other = receiver.connection()
   assert(other.online and other.peer.name == "Annex" and other.address == client)
