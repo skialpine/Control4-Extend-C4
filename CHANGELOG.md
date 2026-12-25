@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122501 - 2026-12-25
+
 ### Added
 
 - Added the WCS10-R's temperature to Extend Relay, as the variables
