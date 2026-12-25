@@ -20,6 +20,13 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added a **Temperature** connection to Extend Relay, so a display driver can
+  show the WCS10-R's temperature in the Control4 app. Set **Temperature Scale**
+  to the unit the original reports. Update the project with Extend Relay. The
+  other one needs v2026122501 or later.
+
 ## v2026122501 - 2026-12-25
 
 ### Added

@@ -2494,4 +2494,20 @@ stood in for the temperature.
 | Session closed at the original                  | Later changes not sent                         |
 | Extend Relay reloaded                           | Both variables returned with their last values |
 
-Not tested: a physical module's reading through a project link.
+On release 2026122501, a physical WCS10-R's first reading crossed the project
+link from OS 3.3.0 to OS 4.3.0. Both projects showed 45 in both variables. A
+later change from the physical module was not observed.
+
+The **Temperature** connection was then tested on the lab controller with
+Control4's Temperature Display Driver 13. An Extend Relay already in the project
+gained the connection and **Temperature Scale** when its driver was updated.
+
+| Check                                   | Result at the display             |
+| --------------------------------------- | --------------------------------- |
+| Display connected with -4 stored        | -4°F at once                      |
+| `TEMPERATURE` changed to 47, 0 and 21   | Each shown                        |
+| Change to `LOCAL_TEMPERATURE` only      | No change                         |
+| Scale changed to Celsius with 21 stored | 21°C and 70°F; variable stayed 21 |
+| Extend Relay reloaded                   | Last reading stayed               |
+
+Adding the display driver also connected it to other rooms without a thermostat.

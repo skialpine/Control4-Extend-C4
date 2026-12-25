@@ -22,6 +22,18 @@ The original names no unit, so compare it with a thermometer before using a
 threshold. A reading of exactly 0 is not shared until the temperature has
 changed since the projects connected.
 
+The **Temperature** connection sends **TEMPERATURE** to a driver that accepts a
+temperature sensor. It sends nothing until **TEMPERATURE** appears. To show it
+in the Control4 app, add Control4's **Temperature Display Driver** to the room
+and connect its **Temperature In** here. Control4 can also connect that display
+to other rooms that have no thermostat. In Connections, open the display driver
+and disconnect any room that should not show this temperature.
+
+**Temperature Scale** starts at Fahrenheit. If the app's temperature is far from
+a thermometer's, select the other unit. This does not change the variables. The
+connection also keeps the last reading while the link is down, so check **Driver
+Status** if it looks old, and do not control heating or cooling with it.
+
 ## Status and diagnostics
 
 Source Room and Source Device identify the original module. A restored state

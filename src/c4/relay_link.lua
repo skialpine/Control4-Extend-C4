@@ -6,6 +6,7 @@ local IO = require("c4.wireless_io")
 local metrics = require("c4.performance")
 local values = require("lib.values")
 local M = {}
+local THERMOMETER = 300
 local actions = { OPEN = "open", CLOSE = "close", TOGGLE = "toggle" }
 
 function M.open(channel, tag, write)
@@ -47,12 +48,39 @@ function M.open(channel, tag, write)
   return { offer = offer, receive = receive, close = close }
 end
 
+-- The original names no unit, so the installer chooses the scale. Its variables stay as reported.
+local function publish()
+  local reading = values:getValue("TEMPERATURE")
+  local value = reading and tonumber(reading.value)
+  if value then
+    local params = SensorValueParams(value, Properties["Temperature Scale"]:upper())
+    C4:SendToProxy(THERMOMETER, "VALUE_CHANGED", params, "NOTIFY")
+  end
+end
+
+local function thermometer()
+  OPC.Temperature_Scale = publish
+  OBC[THERMOMETER] = function(_, _, connected)
+    if connected then
+      publish()
+    end
+  end
+  RFP[THERMOMETER] = function(_, command)
+    if command == "GET_VALUE" then
+      publish()
+    end
+  end
+end
+
 -- The last reading stays while the link is down, as a relay's state does.
 local function temperature(tag, frame)
   local stream, id, value = frame:match("^temp (%S+) (%d+) (%-?%d+%.?%d*)\n$")
   local name = stream == tag and IO.temperatures[tonumber(id)]
   if name then
     values:update(name, value, "NUMBER")
+    if name == "TEMPERATURE" then
+      publish()
+    end
   end
   return name and true or false
 end
@@ -60,6 +88,9 @@ end
 function M.new(kind)
   local ports = kind == "extender" and IO.profiles[IO.extender] or IO.wireless
   local targets, retire, dispatch = {}
+  if kind ~= "extender" then
+    thermometer()
+  end
   for port in pairs(ports) do
     local target = Binary.new(port)
     targets[port] = target

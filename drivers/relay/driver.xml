@@ -79,6 +79,16 @@
         <readonly>true</readonly>
       </property>
       <property>
+        <name>Temperature Scale</name>
+        <description>Unit the original module reports. If the displayed temperature is wrong, try the other one.</description>
+        <type>LIST</type>
+        <default>Fahrenheit</default>
+        <items>
+          <item>Fahrenheit</item>
+          <item>Celsius</item>
+        </items>
+      </property>
+      <property>
         <name>Advanced</name>
         <type>LABEL</type>
         <default>Advanced</default>
@@ -165,6 +175,17 @@
       <videosource>False</videosource>
       <linelevel>True</linelevel>
       <classes><class><classname>CONTACT_SENSOR</classname></class></classes>
+    </connection>
+    <connection>
+      <id>300</id>
+      <facing>6</facing>
+      <connectionname>Temperature</connectionname>
+      <type>1</type>
+      <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <classes><class><classname>TEMPERATURE_VALUE</classname></class></classes>
     </connection>
   </connections>
 </devicedata>
