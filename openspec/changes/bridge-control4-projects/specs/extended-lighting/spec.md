@@ -46,6 +46,17 @@ Dimmers SHALL support level, ramp, stop and scenes. Binary loads SHALL offer swi
 - **WHEN** a scene applies a dim level and switches a binary light off
 - **THEN** both native controls reflect confirmed results
 
+### Requirement: Linked button lights
+A dimmer or switch whose copy controls another light SHALL show that light's state on the linked button, in the original's own colors.
+
+#### Scenario: Original's load stays on
+- **WHEN** the copy's top or bottom is linked to a light that turns on or off
+- **THEN** that button on the original shows its own on or off color to match, whatever the original's load does
+
+#### Scenario: Return the lights
+- **WHEN** the link or the copy is removed, or the connection stays down
+- **THEN** the original button follows its own load again with its own colors
+
 ### Requirement: Shared on level
 The receiving project SHALL own the on level of an extended dimmer. The original SHALL use that level for a press on its own paddle.
 

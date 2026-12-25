@@ -3,11 +3,14 @@ local Range = require("lib.light.range")
 -- One approved light per authenticated stream. The selected proxy supplies
 -- distinct native events and variable feedback on the same ordered connection.
 local paddles = require("c4.paddles")
+local lights = require("extend.keypad_lights")
 local Source = require("extend.source")
 local json = require("JSON")
 local metrics = require("c4.performance")
 local Settle = require("extend.settle")
 local Link = {}
+-- How long a lost connection keeps the original's lights before they go back.
+local GRACE = 30000
 Link.connected = {
   writable = "Control enabled. Receiving events and brightness",
   available = "Read only. Receiving events and brightness",
@@ -70,10 +73,26 @@ local function watch(owner, proxy, dims, legacy)
       UnregisterVariableListener(proxy, variable)
       if stop then
         stop()
+        lights.release(owner, GRACE)
       end
     end, function()
       return Settle.ready(proxy) and read() or nil
     end
+  end
+end
+
+-- The peer names a side, and only its light. Without a value the original gets its own back.
+local function indicate(owner)
+  return function(button, value)
+    local side = ({ "TOP", "BOTTOM" })[button]
+    if not side then
+      return false
+    end
+    if value then
+      return lights.show(owner, side, value)
+    end
+    lights.restore(owner, side)
+    return true
   end
 end
 
@@ -149,6 +168,7 @@ function Link.discover(profiles)
         labels = Source.describe(proxy, device),
         command = command(proxy, profile),
         onLevel = profile.dims and onLevel(proxy, profile.proxy) or nil,
+        indicate = profile.proxy == "light.c4i" and indicate(tonumber(owner)) or nil,
         watch = watch(address, proxy, profile.dims, profile.proxy == "light.c4i"),
       }
     end

@@ -20,6 +20,13 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added button lights that follow a linked light. When **Top Control Link** or
+  **Bottom Control Link** on Extend Light or Extend Switch is connected, that
+  button on the original shows whether the linked light is on, in the original's
+  own colors. Update both projects.
+
 ## v2026122503 - 2026-12-25
 
 ### Added
