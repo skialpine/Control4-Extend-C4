@@ -24,6 +24,10 @@ function Server.open(catalog, approved, stream, write, controls)
         if on then
           return access.indicate(selected, tonumber(button), { on = on, off = off, lit = lit == "1" })
         end
+        local state = light:match("^state ([01])$")
+        if state then
+          return access.indicate(selected, tonumber(button), { lit = state == "1" })
+        end
         return light == "original" and access.indicate(selected, tonumber(button))
       end
       local tag, level, ms = frame:match("^set (%S+) (%d+) (%d+)\n$")

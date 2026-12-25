@@ -2534,3 +2534,15 @@ an external probe. No IR signal, physical relay, contact or IO Option was
 tested. Relays and contacts were simulated only. The module's driver logged an
 error of its own when the Connector was connected to an output: it could not
 read its IR settings file on OS 3.4.3. Codes still arrived.
+
+### Linked button lights on a switch on 2026-12-25
+
+An installed LDZ-5S1 on OS 3.3.0, whose load stays on, took `SET_TOP_LED_ON` and
+`SET_BOTTOM_LED_ON` {RGB} at its physical driver. The owner confirmed that its
+top button went dark and its bottom button lit while the load stayed on. Its
+color variables reported a new color 50 to 100 ms after the command in three
+tries, so the Connector keeps the saved colors for five seconds after returning
+them.
+
+Following a linked light through Extend is simulated only. The physical check is
+open.

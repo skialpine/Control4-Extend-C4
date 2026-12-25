@@ -40,6 +40,14 @@ press turns the light on or off at once. Hold to dim, if the light can. A double
 or triple tap also runs its own Programming, as on a keypad. Remove any
 Programming that already controls the same light with these buttons.
 
+The original's button lights then show whether the linked light is on, in the
+original's own on and off colors, instead of following its own load. Both
+Connectors must support this, and the linked light must report its state, as
+most Control4 lights do. If the projects lose their connection for more than
+half a minute, or you remove the link, the original's lights follow its own load
+again. Change the original's colors only while nothing is linked, or the earlier
+colors come back.
+
 To check performance, enable **Latency Diagnostics** in Advanced, operate the
 light, then choose **Print timing summary to Lua** under Actions. Local
 dispatch, time to matching brightness and requested readback are separate

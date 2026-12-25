@@ -41,16 +41,25 @@ function button:declare()
   Experience.publish(ids, "unavailable")
 end
 
+local companion
+
 local function start()
   Experience.bind(button, ids, function(handlers, key, handler)
     handlers[key] = handler
   end)
   button:declare()
-  local companion = Lighting.new(button, false)
-  companion.links = ControlLinks.new()
+  companion = Lighting.new(button, false)
+  ControlLinks.attach(companion)
   if not Child.start(companion) then
     UpdateProperty("Driver Status", "Add through C4 Extend Connector")
   end
 end
 
-foundation.install({ start = start, destroy = function() end })
+foundation.install({
+  start = start,
+  destroy = function()
+    if companion then
+      companion:returnLights()
+    end
+  end,
+})
