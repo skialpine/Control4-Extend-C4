@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122505 - 2026-12-25
+
 ### Changed
 
 - Changed Extend Light to use less memory. It no longer contains the code to
