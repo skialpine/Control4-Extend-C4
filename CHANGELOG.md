@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122504 - 2026-12-25
+
 ### Added
 
 - Added button lights that follow a linked light. When **Top Control Link** or
