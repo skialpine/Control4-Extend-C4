@@ -41,6 +41,24 @@ Composer before choosing **Create device**. Cancel returns to review with all
 edits intact. If several devices match, check their assignments in Composer and
 refresh after resolving the duplicate names.
 
+## Use a different original
+
+To connect an Extend device to a different original, replace the device:
+
+1. Back up the project. In Composer, note the device's name, room, settings,
+   connections and lighting scenes, its Programming and any Programming that
+   controls it. Also check favorites, schedules and apps such as HomeKit.
+   Deleting the device removes it from all of them.
+1. Delete the device.
+1. In Quick Setup, refresh the list and add the new original in the same room
+   and under the same name.
+1. Set the new device up again from your notes.
+
+If the original was deleted from the other project, keep the device. Refresh
+Quick Setup, choose **Review missing source** and select an unused original of
+the same type. A keypad needs one with the same buttons. The device keeps its
+room, connections and Programming.
+
 ## Who can pair
 
 An unpaired Connector accepts pairing from any Control4 controller that its own
