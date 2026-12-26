@@ -296,8 +296,14 @@ lists what changed.
 
 # <span style="color:#109EFF">Support</span>
 
-If you have a question or a problem, file an issue on GitHub. Include the
-release, the Control4 OS of both projects and the exact **Driver Status**. Leave
-out addresses, certificates and keys.
+If you have a question or an idea, start a discussion on GitHub:
+
+https://github.com/skialpine/Control4-Extend-C4/discussions
+
+If something does not work, file an issue:
 
 https://github.com/skialpine/Control4-Extend-C4/issues/new
+
+For a question or a problem, include the release, the Control4 OS of both
+projects and the exact **Driver Status**. Leave out addresses, certificates and
+keys.
