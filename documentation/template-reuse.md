@@ -131,8 +131,9 @@ Version 0.0.19 extends `extend.keypad_lights` to older dimmers and switches. The
 Connector uses it to show a linked light's state on the original's buttons. It
 also keeps a button's saved colors for five seconds after returning them.
 
-Version 0.0.20 updates from the Connector's file only. `connector-only.mk` waits
-until a release with that change has been out for a week.
+Version 0.0.20 updates from the Connector's file only, and `connector-only.mk`
+lists only that file on a release. The other drivers are still built, and are
+inside the Connector's package.
 
 ## Pending in the Finite Labs template
 

@@ -74,7 +74,6 @@ release: two projects paired and a first light working in about ten minutes.
 1. In Composer Pro, save a backup of each project.
 1. Download `Extend.ProjectConnector.c4z` from the latest
    [release](https://github.com/skialpine/Control4-Extend-C4/releases/latest).
-   Ignore any other driver file there.
 1. In each project,
    [install](https://docs.control4.com/help/c4/software/cpro/dealer-composer-help/content/composerpro_userguide/adding_drivers_manually.htm)
    the file and add **C4 Extend Connector**.
@@ -294,6 +293,13 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+### Removed
+
+- Removed the other drivers' files from the release page and the ZIP. C4 Extend
+  Connector contains them and is the only driver to load. If the installed
+  release is older than v2026122506, load the new C4 Extend Connector by hand
+  once.
 
 ## v2026122507 - 2026-12-25
 

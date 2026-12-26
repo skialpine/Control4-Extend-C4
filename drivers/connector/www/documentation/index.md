@@ -87,7 +87,6 @@ release: two projects paired and a first light working in about ten minutes.
 
 1. Download `Extend.ProjectConnector.c4z` from the latest
    [release](https://github.com/skialpine/Control4-Extend-C4/releases/latest).
-   Ignore any other driver file there.
 
 <!-- #endif -->
 
