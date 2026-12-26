@@ -295,6 +295,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122506 - 2026-12-25
+
 ### Added
 
 - Added the **C4 Extend Quick Start**, a two-page PDF with each release: two
