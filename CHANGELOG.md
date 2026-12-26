@@ -20,6 +20,11 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Changed
+
+- Changed the **Support** section of the guide: questions and ideas now go to
+  GitHub Discussions, and problems still go to Issues.
+
 ## v2026122601 - 2026-12-26
 
 ### Removed
