@@ -3,7 +3,7 @@
 
 PROJECT_NAME  := Control4-Extend-C4
 DISTRIBUTIONS := oss
-README_DRIVER := connector
+README_DRIVER := root
 # A new repo has no driver until its first lands, and builds and verifies nothing.
 DRIVERS       := $(wildcard drivers/*/driver.xml)
 
@@ -239,9 +239,9 @@ docs: docs-readme docs-html docs-pdf docs-extra ## Generate all documentation
 
 docs-readme: preprocess $(VENV_STAMP)
 	rm -rf ./images
-	@if [ -d build/oss/drivers/$(README_DRIVER)/www/documentation/images ]; then cp -r build/oss/drivers/$(README_DRIVER)/www/documentation/images .; fi
+	@if [ -d documentation/images ]; then cp -r documentation/images .; fi
 	$(VENV_PY) tools/docs.py readme \
-		build/oss/drivers/$(README_DRIVER)/www/documentation/index.md README.md
+		build/oss/documentation/index.md README.md
 
 
 # Sets doc_name to "<name> Documentation", the title of driver_dir's document and its PDF's file name. The name is the

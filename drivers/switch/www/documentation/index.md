@@ -1,27 +1,29 @@
 <img alt="Extend for Control4" src="./images/header.png" width="500"/>
 
-# Extend Switch
+# <span style="color:#109EFF">Extend Switch</span>
 
-Choose **Experience Button** in C4 Extend Connector for an on/off device outside
-Lighting. Check **Source Room** and **Source Device** in Properties. Make the
-button visible in the desired Navigator menu and refresh Navigators.
+<!-- #embed ../../../../documentation/from-connector.md -->
 
-Select the button to toggle the original device. The icon follows confirmed
-state. If unavailable, check the Connector before trying again. Use Programming
-for On, Off, Toggle and paddle gestures. For a switch that belongs in Lighting,
-choose **Lighting switch** when adding it instead.
+An on/off button in this project that controls a switch in another Control4
+project and follows its state. Use it for something outside Lighting, such as a
+fan or a pump. For a lamp, choose **Lighting switch** instead, which adds an
+Extend Light.
 
-A switch with no load of its own can control another light, like a keypad. Open
-Composer **Connections** and connect **Top Control Link** to that light's On
-Button Link and **Bottom Control Link** to its Off Button Link. A press turns
-the light on or off at once. Hold to dim, if the light can. A double or triple
-tap also runs its own Programming, as on a keypad. Remove any Programming that
-already controls the same light with these buttons.
+1. In **Quick Setup** on C4 Extend Connector, select the switch and choose
+   **Experience Button**.
+1. In Composer, make the button visible in the room's Navigator menu where you
+   want it, then refresh Navigators.
 
-The original's button lights then show whether the linked light is on, in the
-original's own on and off colors, instead of following its own load. Both
-Connectors must support this, and the linked light must report its state, as
-most Control4 lights do. If the projects lose their connection for more than
-half a minute, or you remove the link, the original's lights follow its own load
-again. Change the original's colors only while nothing is linked, or the earlier
-colors come back.
+Select the button to turn the original on or off. The icon shows the original's
+confirmed state.
+
+## Program It
+
+In Composer **Programming**, use **Turn On**, **Turn Off** and **Toggle**, and
+the events for the original's **Top** and **Bottom** buttons.
+
+<!-- #embed ../../../../documentation/control-another-light.md -->
+
+## When Something Is Wrong
+
+<!-- #embed ../../../../documentation/device-status.md -->

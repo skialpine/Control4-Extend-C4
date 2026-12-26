@@ -1,5 +1,8 @@
 include resources/extend/notices.mk
 
+EXTRA_DOCS := quick-start
+EXTRA_DOC_TITLE_quick-start := C4 Extend Quick Start
+
 .PHONY: test-c4
 test: test-c4
 test-c4:
