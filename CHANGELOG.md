@@ -20,6 +20,17 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added the **C4 Extend Quick Start**, a two-page PDF with each release: two
+  projects paired and a first light working.
+- Added a troubleshooting table, the supported devices and the requirements to
+  C4 Extend Connector's documentation.
+
+### Changed
+
+- Changed the driver documentation to be shorter, with setup steps first.
+
 ## v2026122505 - 2026-12-25
 
 ### Changed

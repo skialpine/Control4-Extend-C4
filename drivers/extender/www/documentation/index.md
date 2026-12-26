@@ -1,16 +1,22 @@
 <img alt="Extend for Control4" src="./images/header.png" width="500"/>
 
-# Extend Contact/Relay Extender
+# <span style="color:#109EFF">Extend Contact/Relay Extender</span>
 
-This device switches the relays and reads the contacts of a CXZ-RCR1-B in
-another project. Add it once through C4 Extend Connector.
+<!-- #embed ../../../../documentation/from-connector.md -->
 
-In Connections, match Relay Port 1–4 and Contact Sensor 1–4 to the same numbers
-on the original module. Use the bound devices for Programming. Unbound inputs
-have no confirmed state. Reconnecting restores known states without triggering a
-new event.
+The four relays and four contacts of a Control4 CXZ-RCR1-B in another Control4
+project.
 
-Check Source Room and Source Device in Properties. Enable Latency Diagnostics to
-measure local feedback processing and print the summary under Actions.
+## Set It Up
 
-**SkiAlpine Labs** · Control4 Extend
+<!-- #embed ../../../../documentation/relay-wiring.md -->
+
+The ports are **Relay Port 1** to **4** and **Contact Sensor 1** to **4**.
+
+## When the Projects Are Disconnected
+
+<!-- #embed ../../../../documentation/relay-offline.md -->
+
+## When Something Is Wrong
+
+<!-- #embed ../../../../documentation/device-status.md -->

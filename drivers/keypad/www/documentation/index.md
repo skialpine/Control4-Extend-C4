@@ -1,44 +1,44 @@
 <img alt="Extend for Control4" src="./images/header.png" width="500"/>
 
-# Extend Keypad
+# <span style="color:#109EFF">Extend Keypad</span>
 
-Add this preview from Quick Setup in C4 Extend Connector. Quick Setup lists
-two-, three- and six-button keypads (KPZ-11, KPZ-31 and KPZ-61). The two- and
-six-button keypads have been tested with real presses. Check every button on a
-three-button keypad before you rely on it. Leave the original keypad, its links
+<!-- #embed ../../../../documentation/from-connector.md -->
+
+A copy of a two-, three- or six-button keypad (KPZ-11, KPZ-31 or KPZ-61) in
+another Control4 project. It receives each press, release and tap. Add it with
+**Quick Setup** on C4 Extend Connector, and leave the original keypad, its links
 and its Programming in place.
 
-**Source Room** and **Source Device** identify the original. The last known
-names remain visible if the connection drops. Check **Driver Status** and the
-paired project in C4 Extend Connector.
+The three-button keypad has not been tested with real presses. Check every
+button before you rely on it.
 
-In Programming, choose the button under **Keypad Events**, counting from top to
-bottom. **Pressed** and **Released** follow each physical stroke when the
-original supplies those events. **Double Tap** runs an action once for the whole
-double tap. Single and triple taps have their own choices. These are the same
-events the original keypad offers.
+## Program the Buttons
 
-Each button has a link in Composer's Connections, named as on the original
-keypad, such as **Button 1 Link**. Connect it to a light or another device that
-accepts button links. A short press clicks. Holding a dimmer's button ramps it
-until you let go.
+In Composer **Programming**, choose the button under **Keypad Events**, counting
+from top to bottom. The events are the same as on the original.
 
-## Button lights
+To control a light without Programming, open **Connections** and connect the
+button's link, such as **Button 1 Link**, to the light. A short press switches
+it. Holding dims it until you let go.
 
-Link a button to a light and the original button's light follows it on and off.
-The settings under **Button Lights** match those on the original keypad:
+## Button Lights
+
+When you link a button to a light, the original button's light follows it on and
+off. Set each button's colors in **Properties** under **Button Lights**:
 
 - **Follow Bound Color**: **Yes** uses the linked light's own button colors.
-  **No** uses the two colors below. Either way the button follows the light on
-  and off.
-- **On Color** and **Off Color**: Used with **No**, or when the linked device
+  **No** uses the two colors below.
+- **On Color** and **Off Color**: used with **No**, or when the linked device
   has no colors. The keypad shows very dark colors a little brighter.
 
-A button that is not linked here, or is linked to a device that does not report
-on and off, keeps its original light. While Extend sets a button's light, the
-original's own links and settings do not change it. Its color settings return
-when you remove the link or delete this driver, or 30 seconds after the projects
-lose their connection. Changes made to them in Composer in the meantime are
-replaced.
+A button with no link here keeps its original light. The original's colors come
+back when you remove the link or delete this driver, or half a minute after the
+projects lose their connection. Changes made to them in the original project in
+the meantime are replaced.
 
-## Diagnostics
+## When Something Is Wrong
+
+| Driver Status                    | What to do                                                                                                                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unassigned keypad. Preview only. | Nothing is connected yet. Delete this device and add the original in **Quick Setup** on C4 Extend Connector.                                                                                                              |
+| Waiting for C4 Extend Connector  | Check **Driver Status** on C4 Extend Connector. If the projects are disconnected, this device reconnects with them. If they are connected, the original may be gone: choose **Review missing source** in **Quick Setup**. |

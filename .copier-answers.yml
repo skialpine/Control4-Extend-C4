@@ -13,7 +13,7 @@ numbered_releases: true
 primary_color: '#109EFF'
 project_description: Control4 Extend Connector and Light
 project_name: Control4-Extend-C4
-readme_driver_slug: connector
+readme_driver_slug: root
 repo_visibility: public
 stale_issues: false
 vendor_modules: light ui
