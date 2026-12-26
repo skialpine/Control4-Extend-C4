@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122601 - 2026-12-26
+
 ### Removed
 
 - Removed the other drivers' files from the release page and the ZIP. C4 Extend
