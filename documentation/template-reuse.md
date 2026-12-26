@@ -113,7 +113,7 @@ replacement. Version 0.0.14 counts a keypad press that follows a lost release.
 Version 0.0.15 lets a light's ordinary scenes move when others can't be copied.
 Version 0.0.16 sends a relay state that changes without an event.
 
-## Extend Template v0.0.17 to v0.0.19
+## Extend Template v0.0.17 to v0.0.20
 
 The project gives up its own versions of these for the shared ones, which
 started in Control4-HA:
@@ -130,6 +130,9 @@ for their Top and Bottom Control Links.
 Version 0.0.19 extends `extend.keypad_lights` to older dimmers and switches. The
 Connector uses it to show a linked light's state on the original's buttons. It
 also keeps a button's saved colors for five seconds after returning them.
+
+Version 0.0.20 updates from the Connector's file only. `connector-only.mk` waits
+until a release with that change has been out for a week.
 
 ## Pending in the Finite Labs template
 

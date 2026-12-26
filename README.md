@@ -305,6 +305,10 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 ### Changed
 
 - Changed the driver documentation to be shorter, with setup steps first.
+- Changed updates to need one file, C4 Extend Connector's. It then updates the
+  other drivers from the copies it carries. A later release will list only C4
+  Extend Connector. A project that skips this release must load that one by hand
+  once.
 
 ## v2026122505 - 2026-12-25
 
