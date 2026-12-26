@@ -1,4 +1,5 @@
 include resources/extend/notices.mk
+include resources/extend/connector-only.mk
 
 EXTRA_DOCS := quick-start
 EXTRA_DOC_TITLE_quick-start := C4 Extend Quick Start
@@ -13,7 +14,7 @@ test-c4:
 verify: verify-keypad verify-connector
 verify-keypad:
 	@cd test && for buttons in 2 3 6; do \
-		unzip -p ../dist/oss/c4z/Extend.Keypad.c4z driver.xml | \
+		unzip -p ../dist/oss/carried/Extend.Keypad.c4z driver.xml | \
 		LUA_PATH='./?.lua;../vendor/?.lua;;' luajit fixtures/keypad_package.lua ../dist/oss/source/keypad.lua "$$buttons" || exit 1; \
 	done
 

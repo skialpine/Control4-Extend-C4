@@ -82,9 +82,9 @@ imported devices and test connectors.
 
 Run `python test/provision.py PATH/Extend.ProjectConnector.c4z` and
 `python test/picker.py PATH/Extend.ProjectConnector.c4z` with Playwright
-and Chromium. Keep the other five packages beside the Connector.
-The first test compares the bundled files, selects a non-lighting switch
-and rehearses a preparation failure. The second checks batch retry.
+and Chromium, on the package a build leaves in `dist/oss/c4z`. The first test
+compares the bundled files with `dist/oss/carried`, selects a non-lighting
+switch and rehearses a preparation failure. The second checks batch retry.
 
 Run `python test/fixtures/provisioning/build.py RENDER` only in a disposable
 full render. It replaces the entry point and renames the fixture packages.

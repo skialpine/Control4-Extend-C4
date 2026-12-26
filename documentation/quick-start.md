@@ -28,7 +28,6 @@ use it is the **destination** project.
 
 1. Download `Extend.ProjectConnector.c4z` from the latest
    [release](https://github.com/skialpine/Control4-Extend-C4/releases/latest).
-   Ignore any other driver file there.
 
 <!-- #endif -->
 

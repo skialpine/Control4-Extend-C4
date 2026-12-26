@@ -20,6 +20,13 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Removed
+
+- Removed the other drivers' files from the release page and the ZIP. C4 Extend
+  Connector contains them and is the only driver to load. If the installed
+  release is older than v2026122506, load the new C4 Extend Connector by hand
+  once.
+
 ## v2026122507 - 2026-12-25
 
 ### Changed
