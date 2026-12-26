@@ -18,8 +18,8 @@ New to C4 Extend? Start with the **C4 Extend Quick Start**, a PDF with each
 release: two projects paired and a first light working in about ten minutes.
 
 > [!NOTE]
-> These drivers are in beta. Until the first stable release, download the newest
-> pre-release and set **Update Channel** to **Prerelease** to receive updates.
+> These drivers are in beta. Install the **Latest** release. Pre-releases are
+> for testing.
 
 # <span style="color:#109EFF">Index</span>
 
@@ -72,9 +72,9 @@ release: two projects paired and a first light working in about ten minutes.
 > Connector.
 
 1. In Composer Pro, save a backup of each project.
-1. Download `Extend.ProjectConnector.c4z` from the newest
-   [release](https://github.com/skialpine/Control4-Extend-C4/releases). Ignore
-   any other driver file there.
+1. Download `Extend.ProjectConnector.c4z` from the latest
+   [release](https://github.com/skialpine/Control4-Extend-C4/releases/latest).
+   Ignore any other driver file there.
 1. In each project,
    [install](https://docs.control4.com/help/c4/software/cpro/dealer-composer-help/content/composerpro_userguide/adding_drivers_manually.htm)
    the file and add **C4 Extend Connector**.
@@ -261,7 +261,7 @@ Each driver has its own guide, on its **Documentation** tab in Composer and as a
 PDF with each release.
 
 Download the PDFs from the
-[release](https://github.com/skialpine/Control4-Extend-C4/releases). The
+[release](https://github.com/skialpine/Control4-Extend-C4/releases/latest). The
 [changelog](https://github.com/skialpine/Control4-Extend-C4/blob/main/CHANGELOG.md)
 lists what changed.
 
@@ -294,6 +294,14 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+## v2026122507 - 2026-12-25
+
+### Changed
+
+- Changed the release from pre-release to stable, the first one for C4 Extend.
+  With **Update Channel** on **Production**, the default, the drivers now update
+  by themselves. The drivers have not changed since v2026122506.
 
 ## v2026122506 - 2026-12-25
 
