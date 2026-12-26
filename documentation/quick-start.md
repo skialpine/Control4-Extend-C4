@@ -26,23 +26,15 @@ use it is the **destination** project.
 
 <!-- #else -->
 
-1. Download `Extend.ProjectConnector.c4z` from the newest
-   [release](https://github.com/skialpine/Control4-Extend-C4/releases). Ignore
-   any other driver file there.
+1. Download `Extend.ProjectConnector.c4z` from the latest
+   [release](https://github.com/skialpine/Control4-Extend-C4/releases/latest).
+   Ignore any other driver file there.
 
 <!-- #endif -->
 
 1. In Composer, save a backup of the project.
 1. Choose **Driver → Add or Update Driver or Agent** and open the file.
 1. Add **C4 Extend Connector** to the project.
-
-<!-- #ifndef DRIVERCENTRAL -->
-
-1. In its **Properties**, set **Update Channel** to **Prerelease** while the
-   drivers are in beta.
-
-<!-- #endif -->
-
 1. Repeat in the other project.
 
 ## 2. Pair the projects

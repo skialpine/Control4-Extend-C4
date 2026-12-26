@@ -18,8 +18,8 @@ release: two projects paired and a first light working in about ten minutes.
 <!-- #ifndef DRIVERCENTRAL -->
 
 > [!NOTE]
-> These drivers are in beta. Until the first stable release, download the newest
-> pre-release and set **Update Channel** to **Prerelease** to receive updates.
+> These drivers are in beta. Install the **Latest** release. Pre-releases are
+> for testing.
 
 <!-- #endif -->
 
@@ -85,9 +85,9 @@ release: two projects paired and a first light working in about ten minutes.
 
 <!-- #else -->
 
-1. Download `Extend.ProjectConnector.c4z` from the newest
-   [release](https://github.com/skialpine/Control4-Extend-C4/releases). Ignore
-   any other driver file there.
+1. Download `Extend.ProjectConnector.c4z` from the latest
+   [release](https://github.com/skialpine/Control4-Extend-C4/releases/latest).
+   Ignore any other driver file there.
 
 <!-- #endif -->
 
@@ -289,7 +289,7 @@ PDF with each release.
 <!-- #ifndef DRIVERCENTRAL -->
 
 Download the PDFs from the
-[release](https://github.com/skialpine/Control4-Extend-C4/releases). The
+[release](https://github.com/skialpine/Control4-Extend-C4/releases/latest). The
 [changelog](https://github.com/skialpine/Control4-Extend-C4/blob/main/CHANGELOG.md)
 lists what changed.
 

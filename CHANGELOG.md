@@ -20,6 +20,14 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122507 - 2026-12-25
+
+### Changed
+
+- Changed the release from pre-release to stable, the first one for C4 Extend.
+  With **Update Channel** on **Production**, the default, the drivers now update
+  by themselves. The drivers have not changed since v2026122506.
+
 ## v2026122506 - 2026-12-25
 
 ### Added
