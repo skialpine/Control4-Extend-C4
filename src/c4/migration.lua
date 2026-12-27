@@ -260,6 +260,8 @@ function Migration:view()
       row.new = record.new and label(proxyOf(record.new))
       row.old = label(record.proxy or record.device)
       if record.stage == "moved" then
+        -- Only a setting that was read back lets the move begin.
+        row.setting = record.setting
         snapshots = snapshots or self:snapshots(rows)
         row.remaining, row.problem = self:remaining(record, snapshots)
         row.online = self.host.online(record.new, record.id)

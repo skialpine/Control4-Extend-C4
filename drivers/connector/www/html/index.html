@@ -517,6 +517,7 @@
       item.append(detail);
     };
     const open = row.stage !== "moved" && !issues[row.issue];
+    const settings = say => { for (const [name,value] of Object.entries(row.setting || {})) note(name + say + value + "."); };
     const keypad = row.issue === "keypad";
     if (open) {
       const pick = document.createElement("input");
@@ -545,6 +546,7 @@
         pick.onchange = choose;
         note("Copies " + row.original + (row.stage === "started" ? ". Not finished. Replace it again to continue." : ""));
         if (row.issue === "renamed") note("The old driver knew it as " + row.previous + ". Select it only if this is the same device.");
+        settings(" will be set to ");
       }
     } else {
       item.append(title);
@@ -563,6 +565,7 @@
         }
         item.append(list);
       }
+      if (row.stage === "moved") settings(" was set to ");
     }
     return item;
   }

@@ -466,6 +466,7 @@ assert(replace(130, shade).stage == "moved")
 assert(replace(140, ceiling).waiting and wires["400:9"][1] == 140)
 properties[230] = settling[230]
 assert(properties[230]["Power on speed"] == "Preset speed" and migrate(140, ceiling).stage == "moved")
+assert(row(140).setting["Power on speed"] == "Preset speed" and not row(130).setting)
 local function at(consumer)
   return wires[consumer][1] .. ":" .. wires[consumer][2]
 end
