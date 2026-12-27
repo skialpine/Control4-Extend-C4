@@ -1,7 +1,5 @@
 <!-- The README: C4 Extend Connector's guide, then the changelog. -->
 
-[![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=Jeff.Heller&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://buymeacoffee.com/jeff.heller)
-
 <img alt="Extend for Control4" src="./images/header.png" width="500"/>
 
 ______________________________________________________________________
@@ -23,6 +21,11 @@ release: two projects paired and a first light working in about ten minutes.
 > [!NOTE]
 > These drivers are in beta. Install the **Latest** release. Pre-releases are
 > for testing.
+
+These drivers are free and open source. If they save you time, a coffee is much
+appreciated and helps support the work. Thank you!
+
+[![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=Jeff.Heller&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://buymeacoffee.com/jeff.heller)
 
 # <span style="color:#109EFF">Index</span>
 
