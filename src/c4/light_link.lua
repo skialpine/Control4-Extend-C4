@@ -1,5 +1,4 @@
-local Lighting = require("extend.lighting")
-local Range = require("lib.light.range")
+local Observed = require("extend.observed_light")
 -- One approved light per authenticated stream. The selected proxy supplies
 -- distinct native events and variable feedback on the same ordered connection.
 local paddles = require("c4.paddles")
@@ -7,7 +6,6 @@ local lights = require("extend.keypad_lights")
 local Source = require("extend.source")
 local json = require("JSON")
 local metrics = require("c4.performance")
-local Settle = require("extend.settle")
 local Link = {}
 -- How long a lost connection keeps the original's lights before they go back.
 local GRACE = 30000
@@ -21,63 +19,16 @@ Link.binary = {
   available = "Read only. Receiving events and switch state",
 }
 
-local function percent(value, dims)
-  if dims then
-    local n = tonumber(value)
-    -- Brightness Percent can be fractional during a native ramp.
-    if n and n >= 0 and n <= 100 then
-      return n == 0 and 0 or Range.percent(n / 100)
-    end
-  elseif value == "1" or value == "True" then
-    return 100
-  elseif value == "0" or value == "False" then
-    return 0
-  end
-end
+Link.color = {
+  writable = "Control enabled. Receiving brightness and color",
+  available = "Read only. Receiving brightness and color",
+}
 
 -- The level a press on the original's own paddle turns it on to.
-local function onLevel(proxy, kind)
-  local variable = kind == "light.c4i" and 1004 or 1006
+local function onLevel(proxy, legacy)
+  local variable = legacy and 1004 or Observed.ON_LEVEL
   return function()
-    return percent(C4:GetVariable(proxy, variable), true) or 0
-  end
-end
-
--- Local catalog adapter. Only discovery supplies the proxy and capabilities.
-local function watch(owner, proxy, dims, legacy)
-  local variable = dims and 1001 or 1000
-  return function(emit)
-    local stop = legacy and paddles.subscribe(proxy, function(key)
-      emit("event", key)
-    end)
-    local function read()
-      return percent(C4:GetVariable(proxy, variable), dims)
-    end
-    local initial = read()
-    RegisterVariableListener(proxy, variable, function(device, id, value)
-      local level = percent(value, dims)
-      -- Director repeats the current value to a new listener, so only a change is a report.
-      if device == proxy and id == variable and level and (Settle.ready(proxy) or level ~= initial) then
-        Settle.reported(proxy)
-        emit("state", level)
-      end
-    end)
-    Settle.wait(owner, proxy, function()
-      local level = read()
-      if level then
-        emit("state", level)
-      end
-    end)
-    return function()
-      Settle.cancel(proxy)
-      UnregisterVariableListener(proxy, variable)
-      if stop then
-        stop()
-        lights.release(owner, GRACE)
-      end
-    end, function()
-      return Settle.ready(proxy) and read() or nil
-    end
+    return Observed.percent(C4:GetVariable(proxy, variable), true) or 0
   end
 end
 
@@ -96,40 +47,40 @@ local function indicate(owner)
   end
 end
 
--- The peer supplies only a percentage and time, or a stop. Driver names,
--- device IDs and the available native operations are resolved here.
-local function command(proxy, profile)
-  return function(current, level, ms)
-    if level == "preset" then
-      if not profile.dims or ms < 1 or ms > 100 then
-        return false
-      end
-      C4:SendToDevice(proxy, "SET_PRESET_LEVEL", { LEVEL = ms })
-      return true
-    end
-    if level == "stop" then
-      if not profile.dims or not profile.stop then
-        return false
-      end
-      if profile.stop == "position" then
-        -- Legacy dimmers have no stop command. Use the source position read
-        -- for this authorized request, not an earlier network observation.
-        level, ms = current, 0
-      else
-        C4:SendToDevice(proxy, "SET_BRIGHTNESS_STOP", {})
-        return true
-      end
-    end
-    if level > 100 or ms > 65535 or (not profile.dims and level ~= 0 and level ~= 100) then
-      return false
-    end
-    local operation, action, params = Lighting.route(profile.dims, true, level, ms)
-    if not operation then
-      return false
-    end
-    C4:SendToDevice(proxy, action, params or {})
-    return true
-  end
+-- One light's catalog entry. `light` says what extend.observed_light needs to know of it. The peer
+-- supplies only a level, time or color. Driver names, device IDs and commands are resolved here.
+local function entry(proxy, owner, address, device, light)
+  local legacy = device.driverFileName == "light.c4i"
+  return {
+    origin = "local",
+    kind = light.shows and "color" or nil,
+    shows = light.shows and Observed.describe(light.shows) or nil,
+    name = device.deviceName,
+    dims = light.dims,
+    labels = Source.describe(proxy, device),
+    command = Observed.command(proxy, light),
+    onLevel = light.dims and onLevel(proxy, legacy) or nil,
+    indicate = legacy and indicate(owner) or nil,
+    watch = function(emit)
+      local gestures = legacy and paddles.subscribe(proxy, function(key)
+        emit("event", key)
+      end)
+      local stop, read = Observed.watch(address, proxy, light, emit)
+      return function()
+        stop()
+        if gestures then
+          gestures()
+          lights.release(address, GRACE)
+        end
+      end,
+        read
+    end,
+  }
+end
+
+-- The key of an original of any brand, or nil for a copy that these drivers made.
+function Link.key(kind, file, owner, proxy)
+  return not file:match("^Extend%.") and ("%s:%s/%d/%d"):format(kind, file:gsub("%s", "_"), owner, proxy) or nil
 end
 
 -- The device with the wireless address. A load connected to no module has none and can't work.
@@ -143,36 +94,23 @@ end
 
 -- Profiles come from the local adapter, never from the peer. A proxy type
 -- alone cannot distinguish an original light from an imported companion.
-function Link.discover(profiles)
+-- `colors` also offers other lights that have color.
+function Link.discover(profiles, colors)
   local scan = metrics:start("catalog.refresh")
   local channels = {}
-  for raw, device in pairs(C4:GetDevices({ C4iNames = "light.c4i,light_v2.c4i" }) or {}) do
-    local proxy = tonumber(raw)
-    local owners = device.protocol or {}
-    local owner, driver = next(owners)
-    local profile = driver and profiles[driver.driverFileName]
-    local address = profile and tonumber(owner) and radio(tonumber(owner), profile)
-    if
-      proxy
-      and profile
-      and address
-      and not next(owners, owner)
-      and profile.proxy == device.driverFileName
-      and type(profile.dims) == "boolean"
-    then
-      local key = table.concat({ driver.driverFileName, owner, proxy }, "/")
-      channels[key] = {
-        origin = "local",
-        name = device.deviceName,
-        dims = profile.dims,
-        labels = Source.describe(proxy, device),
-        command = command(proxy, profile),
-        onLevel = profile.dims and onLevel(proxy, profile.proxy) or nil,
-        indicate = profile.proxy == "light.c4i" and indicate(tonumber(owner)) or nil,
-        watch = watch(address, proxy, profile.dims, profile.proxy == "light.c4i"),
-      }
+  Source.each("light.c4i,light_v2.c4i", function(proxy, owner, file, device)
+    local profile = profiles[file]
+    local address = profile and profile.proxy == device.driverFileName and radio(owner, profile)
+    if address then
+      channels[table.concat({ file, owner, proxy }, "/")] = entry(proxy, owner, address, device, profile)
+    elseif colors and not profile and device.driverFileName == "light_v2.c4i" then
+      local key = Link.key("color", file, owner, proxy)
+      local light = key and Observed.colored(proxy)
+      if light then
+        channels[key] = entry(proxy, owner, owner, device, light)
+      end
     end
-  end
+  end)
   metrics:finish(scan, "ok")
   return channels
 end
@@ -183,13 +121,17 @@ end
 
 function Link.subscribe(session, channel, stream, write, onLevel)
   local sequence = 0
-  return session.subscribe(channel, function(kind, value)
+  return session.subscribe(channel, function(kind, value, color)
     if kind == "event" then
       sequence = sequence + 1
     elseif kind == "snapshot" then
       kind = "base"
     end
     local forward = kind == "event" and metrics:start(value == "level" and "level.forward" or "gesture.forward")
+    -- The color goes first, so the level that follows reports both.
+    if color then
+      write("color " .. stream .. " " .. Observed.text(color) .. "\n")
+    end
     write(table.concat({ kind, stream, sequence, value or "?" }, " ") .. "\n")
     metrics:finish(forward, "ok")
     -- The original takes settings once its state is known, which is later after a restart.
@@ -201,8 +143,10 @@ function Link.subscribe(session, channel, stream, write, onLevel)
 end
 
 -- Only a current offer for the previously selected channel may start a stream.
-function Link.receiver(stream, companion, target, write)
-  local session = companion:connect(target)
+-- `shows` comes with a light that has color.
+function Link.receiver(stream, companion, target, write, shows)
+  local session = companion:connect(target, shows)
+  local color
   local requested, reading, granted = false, false, false
   local subscription, feedback, targetLevel, readback
   local function read()
@@ -229,7 +173,12 @@ function Link.receiver(stream, companion, target, write)
         end
       end)
     else
-      write(table.concat({ "set", stream, change.percent, change.ms }, " ") .. "\n")
+      if change.percent then
+        write(table.concat({ "set", stream, change.percent, change.ms }, " ") .. "\n")
+      end
+      if change.color then
+        write(table.concat({ "color", stream, Observed.text(change.color), change.ms }, " ") .. "\n")
+      end
     end
     metrics:finish(dispatch, "ok")
     return true
@@ -252,6 +201,11 @@ function Link.receiver(stream, companion, target, write)
     if origin == stream and companion.endpoint.session == session then
       local ok, labels = pcall(json.decode, json, payload)
       return ok and Source.show(labels)
+    end
+    local colored, shown = frame:match("^color (%S+) (%S+)\n$")
+    if colored == stream and shows then
+      color = Observed.color(shown, shows.color, shows.cct) or color
+      return true
     end
     local owner, onLevel = frame:match("^preset (%S+) (%d+)\n$")
     if owner == stream and companion.endpoint.session == session then
@@ -280,7 +234,7 @@ function Link.receiver(stream, companion, target, write)
     end
     local level = tonumber(value)
     if kind == "base" and sequence == 0 and session.sequence == nil and (level or value == "?") then
-      local accepted = companion:feedback(session, sequence, level)
+      local accepted = companion:feedback(session, sequence, level, nil, color)
       metrics:finish(subscription, accepted and "ok" or "rejected")
       -- An earlier Connector offers a keypad without control of its lights.
       if accepted and granted and companion.showLights then
@@ -297,7 +251,7 @@ function Link.receiver(stream, companion, target, write)
       return false
     end
     if sequence == session.sequence and level then
-      local accepted = companion:feedback(session, sequence, level, kind ~= "state")
+      local accepted = companion:feedback(session, sequence, level, kind ~= "state", color)
       if accepted and kind == "denied" then
         feedback = nil
       elseif accepted and level == targetLevel then

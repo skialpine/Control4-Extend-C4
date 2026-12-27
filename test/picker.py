@@ -12,6 +12,10 @@ mock = """
 const fixture = [
   {id:"ext",name:"Workshop I/O",room:"Workshop",kind:"extender",dims:false,control:true},
   {id:"z2",name:"Theater I/O",room:"Workshop",kind:"z2io",dims:false,control:true},
+  {id:"shade",name:"Window shade",room:"Workshop",kind:"blind",dims:false,control:true},
+  {id:"vent",name:"Vent",room:"Workshop",kind:"fan-1",dims:false,control:true},
+  {id:"breeze",name:"Ceiling fan",room:"Workshop",kind:"fan-3",dims:false,control:true},
+  {id:"strip",name:"Light strip",room:"Workshop",kind:"color",dims:true,control:true},
   {id:"module",name:"Test module",room:"Workshop",kind:"relay",dims:false,control:true},
   {id:"pad",name:"Entry",room:"Porch",kind:"keypad",dims:false,control:false},
   {id:"b", name:"Reading lamp", room:"Office", dims:false, control:true},
@@ -123,6 +127,13 @@ with sync_playwright() as pl:
             page.wait_for_function(f"tries === {tries} && !document.querySelector('#browse').disabled")
             assert page.is_hidden("#outdated") == (tries == 2)
         page.wait_for_selector("#pick-a")
+        for kind, names in (("color", ["Color light"]), ("blind", ["Blind"]), ("fan", ["3-speed fan", "On/off fan"])):
+            page.select_option("#setup-kind", kind)
+            rows = page.locator("#choice-rows tr")
+            assert rows.count() == len(names)
+            for index, name in enumerate(names):
+                assert name in rows.nth(index).inner_text(), rows.nth(index).inner_text()
+            snap(kind)
         page.select_option("#setup-kind", "relay")
         assert page.locator("#choice-rows tr").count() == 3
         page.check("#pick-module")

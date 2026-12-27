@@ -2546,3 +2546,35 @@ them.
 
 The owner then confirmed on the released build that the switch's button lights
 follow the linked light. Their return after unlinking is simulated only.
+
+### Blinds, fans and color lights on 2026-12-26
+
+A lab controller with OS 3.4.3 held two blinds, a three-speed fan and a color
+light whose hardware was simulated. The Connector's source side fed its
+receiving side directly, without a project link. Quick Setup listed them and
+added the copies.
+
+| Check                                               | Result                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| Fan speed, off, on and preset, from either side     | Same on both                                                          |
+| Blind level, up, stop and down, from either side    | Same on both, with and without levels                                 |
+| Color, level, off and on, from either side          | Same on both, after the fix below                                     |
+| Link closed and opened again                        | States returned                                                       |
+| Legacy blind and three-speed fan replaced           | Names, room and originals kept                                        |
+| Button links of a legacy blind and of its own proxy | Moved to the copy that was already there                              |
+| Preset speed variable of a new fan copy             | Shows 1 until the preset first changes. On uses the original's preset |
+
+The color light found a fault that also affects dimmers and switches in earlier
+releases. The light library read the result of a sent command as the level where
+the light rests and stopped with an error. The copy then showed nothing new
+until its driver restarted. Commands still reached the original.
+
+After a restart of the controller, the color light first reported no color, then
+its color two seconds later, once its own driver had connected. A device list
+read in between leaves the light out, so the Connector now looks again, first
+after 10 seconds and then less often. That is tested in simulation.
+
+### Taps on an LDZ-101
+
+The owner confirmed on 2026-12-26 that taps on a physical LDZ-101 were tested.
+Five of them are in use between two projects, with on, off and dimming.

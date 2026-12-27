@@ -73,6 +73,7 @@ with `copier update`.
   [Custom Composer Tabs](#custom-composer-tabs))
 - `light.lua` and `light/`: the Light V2 library, which a light driver is an
   adapter over (see [Writing a Light Driver](#writing-a-light-driver))
+- `blind.lua`: the blind proxy library, which a shade driver is an adapter over
 - `github-updater.lua`: GitHub Releases self-updater (OSS builds)
 
 **Vendor libraries (`vendor/`):**
@@ -120,6 +121,8 @@ with `copier update`.
   `test/light_drivers.lua`, `test/light_conformance.lua`,
   `test/test_light_conformance.lua`, `test/light_contract_cases.lua` and
   `test/light_setup/`, the Light V2 conformance kit
+- `test/blind_rig.lua`, `test/blind_fake_proxy.lua` and
+  `test/test_blind_proxy.lua`, the blind library's tests
 - `.copier-answers.yml`, which Copier maintains; never edit it by hand
 
 ### What's Driver-Specific (Yours to Edit)

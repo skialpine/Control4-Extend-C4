@@ -1,0 +1,42 @@
+name: Hardware report
+description: Tell us how C4 Extend works with your hardware, good or bad.
+title: "Hardware: "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Brand and model, and its Control4 driver if it is not a Control4 device.
+      placeholder: Control4 CXZ-RCR1-B
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Everything I tried works
+        - Some of it works
+        - It does not work
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: What worked and what did not, such as on and off, dimming, taps, level, speed or color.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The C4 Extend release and the Control4 OS of both projects.
+      placeholder: v2026122601, original 3.3.0, destination 4.3.0
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Driver Status
+      description: For a problem, the exact Driver Status. Leave out addresses, certificates and keys.

@@ -3,6 +3,7 @@
 local Catalog = require("c4.catalog")
 local Keypad = require("c4.keypad")
 local IO = require("c4.wireless_io")
+local Motion = require("c4.motion")
 local Link = require("c4.light_link")
 local Source = require("extend.source")
 local Pages = require("extend.catalog")
@@ -69,7 +70,9 @@ local function attach(key, id)
     ORIGIN = link.origin,
     ROOM = row[2],
     NAME = row[3],
-    KIND = row[6],
+    -- Extend Light takes a light with color as it takes any other.
+    KIND = row[6] ~= "color" and row[6] or nil,
+    SHOWS = row[7],
     DIMS = row[4] and "yes" or "no",
     CONTROL = row[5] and "yes" or "no",
   })
@@ -89,6 +92,7 @@ local function missing()
       local kind = profile and (profile.dims and "dimmer" or "switch")
         or (Keypad.profiles[file] and "keypad")
         or IO.kinds[file]
+        or Catalog.kindOf(key)
       local row = device(id, { [6] = kind })
       if row then
         local props = GetDeviceProperties(id) or {}
@@ -149,6 +153,39 @@ local function view(showAll)
   return result
 end
 
+-- The original's name, its room or what a light with color can show.
+local function changed(old, row)
+  for _, field in ipairs({ 2, 3, 7 }) do
+    if old[field] ~= row[field] then
+      return true
+    end
+  end
+  return false
+end
+
+-- After the original's controller restarts, a color light reports no color until its own driver
+-- connects, so the list can leave it out. Look again, less often each time.
+local lookAgain, wait = "Extend.LookAgain", nil
+local awaitColor
+function awaitColor(browse)
+  CancelTimer(lookAgain)
+  for key in pairs(assigned) do
+    if Catalog.kindOf(key) == "color" and not snapshot.byId[key] then
+      wait = math.min((wait or 5000) * 2, 3600000)
+      SetTimer(lookAgain, wait, function()
+        -- A new list would end the additions still running from the old one.
+        if link and batch:running() then
+          awaitColor(browse)
+        elseif link then
+          browse()
+        end
+      end)
+      return
+    end
+  end
+  wait = nil
+end
+
 local function browse(done, all)
   if reading then
     if done then
@@ -167,7 +204,7 @@ local function browse(done, all)
       if not row then
         notify(route.id, "ExtendOffline", { TAG = route.tag })
         routes[key] = nil
-      elseif old[2] ~= row[2] or old[3] ~= row[3] then
+      elseif changed(old, row) then
         if route.kind then
           -- Port devices receive labels on attachment.
           routes[key] = nil
@@ -185,6 +222,7 @@ local function browse(done, all)
         attach(key, id)
       end
     end
+    awaitColor(browse)
     if pending then
       local request = pending
       pending = nil
@@ -205,6 +243,8 @@ function Imports.close()
     notify(route.id, "ExtendOffline", { TAG = route.tag })
   end
   metrics:finish(timing, "disconnected")
+  CancelTimer(lookAgain)
+  wait = nil
   routes, link, reading, snapshot, pending, timing = {}, nil, nil, nil, nil, nil
 end
 
@@ -255,11 +295,13 @@ function EC.ExtendWrite(p)
       and frame:match("^[^\r\n]+\n$")
       and (
         (IO.layouts[route.kind] and (frame:match("^relay ") or frame:match("^ir ")))
+        or (Motion.packages[route.kind] and (frame:match("^do ") or frame:match("^read ")))
         or (route.kind == "keypad" and (frame:match("^subscribe ") or frame:match("^light ")))
         or (
-          not route.kind
+          (not route.kind or route.kind == "color")
           and (
             frame:match("^subscribe ")
+            or frame:match("^color ")
             or frame:match("^read ")
             or frame:match("^set ")
             or frame:match("^stop ")
@@ -447,8 +489,9 @@ local function repair(p, done)
   end, true)
 end
 
-local connected = { [Keypads.eventStatus] = true }
-for _, modes in ipairs({ Link.connected, Link.binary }) do
+-- Extend Blind and Extend Fan have one status, "Connected".
+local connected = { [Keypads.eventStatus] = true, Connected = true }
+for _, modes in ipairs({ Link.connected, Link.binary, Link.color }) do
   for _, status in pairs(modes) do
     connected[status] = true
   end

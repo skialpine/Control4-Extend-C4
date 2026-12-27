@@ -1,12 +1,18 @@
 -- The authenticated project link carries a compact inventory. A separate
 -- subscription per mapped light keeps state and gesture sequences independent.
 local Pages = require("extend.catalog")
+local Observed = require("extend.observed_light")
+local Stream = require("extend.state_stream")
 local Exports = require("extend.exports")
 local Server = require("c4.light_server")
 local Relay = require("c4.relay_link")
 local IO = require("c4.wireless_io")
+local Motion = require("c4.motion")
 local Catalog = {}
 function Catalog.packageFor(kind)
+  if Motion.packages[kind] then
+    return Motion.packages[kind]
+  end
   if kind == "keypad" then
     return "Extend.Keypad.c4z"
   end
@@ -43,8 +49,15 @@ function Catalog.server(discover, stream, write)
     local rows = {}
     for key, item in pairs(channels) do
       if item.origin == "local" then
-        rows[#rows + 1] =
-          { key, item.labels.room, item.name, item.dims or false, type(item.command) == "function", item.kind }
+        rows[#rows + 1] = {
+          key,
+          item.labels.room,
+          item.name,
+          item.dims or false,
+          type(item.command) == "function",
+          item.kind,
+          item.shows,
+        }
       end
     end
     table.sort(rows, function(a, b)
@@ -72,6 +85,8 @@ function Catalog.server(discover, stream, write)
       local channel, child = channels[key]
       if IO.layouts[channel.kind] then
         child = Relay.open(channel, tag, write)
+      elseif Motion.packages[channel.kind] then
+        child = Stream.source(channel, tag, write)
       else
         local grant = { [key] = true }
         child =
@@ -93,6 +108,11 @@ function Catalog.server(discover, stream, write)
   return { receive = receive, close = close }
 end
 
+-- The kind of an original that is no longer listed, from its key.
+function Catalog.kindOf(key)
+  return key:match("^([%w-]+):")
+end
+
 function Catalog.key(row)
   if
     type(row) == "table"
@@ -102,7 +122,13 @@ function Catalog.key(row)
     and type(row[3]) == "string"
     and type(row[4]) == "boolean"
     and type(row[5]) == "boolean"
-    and (row[6] == nil or row[6] == "keypad" or IO.layouts[row[6]] ~= nil)
+    and (
+      row[6] == nil
+      or row[6] == "keypad"
+      or IO.layouts[row[6]] ~= nil
+      or Motion.packages[row[6]] ~= nil
+      or (row[6] == "color" and Observed.parse(row[7]) ~= nil)
+    )
   then
     return row[1]
   end

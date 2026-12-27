@@ -3,7 +3,8 @@
 local json = require("JSON")
 -- Protocol 2 accepts keypads in the catalog. Earlier receivers reject a list
 -- that contains a kind they do not know. Protocol 3 adds the C4-Z2IO.
-local Peer = { protocol = 3 }
+-- Protocol 4 adds blinds, fans and lights with color.
+local Peer = { protocol = 4 }
 
 local function projectName()
   local locations = C4:GetProjectItems("LOCATIONS", "LIMIT_DEVICE_DATA", "NO_ROOT_TAGS")
@@ -43,6 +44,6 @@ local function atLeast(protocol)
     return info ~= nil and type(info.protocol) == "number" and info.protocol >= protocol
   end
 end
-Peer.keypads, Peer.z2io = atLeast(2), atLeast(3)
+Peer.keypads, Peer.z2io, Peer.motion = atLeast(2), atLeast(3), atLeast(4)
 
 return Peer

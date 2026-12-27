@@ -1,12 +1,19 @@
 """Check that each product has an explicit Composer identity."""
 from pathlib import Path
+import re
 import unittest
 from xml.etree import ElementTree as XML
 
 
+def definition(family):
+    """The driver.xml with its shared parts in place, as the build has it."""
+    path = Path(__file__).resolve().parents[1] / "drivers" / family / "driver.xml"
+    return XML.fromstring(re.sub(r"<!-- #embed (\S+) -->", lambda part: (path.parent / part[1]).read_text(), path.read_text()))
+
+
 class DriverDefinitions(unittest.TestCase):
     def check_ports(self, family, expected):
-        xml = XML.parse(Path(__file__).resolve().parents[1] / "drivers" / family / "driver.xml")
+        xml = definition(family)
         ports = {int(c.findtext("id")): (c.findtext("connectionname"), c.findtext("classes/class/classname"),
                                          c.findtext("consumer")) for c in xml.findall("connections/connection")}
         self.assertEqual(ports, expected)
@@ -41,6 +48,14 @@ class DriverDefinitions(unittest.TestCase):
             600: ("Humidity", "HUMIDITY_VALUE", "False"),
         })
 
+    def test_blind_and_fan_bindings(self):
+        # The blind proxy has its own links for open, close, toggle and stop.
+        self.check_ports("blind", {5001: ("Blind", "BLIND", "False"),
+                                   203: ("Step-by-Step Button Link", "BUTTON_LINK", "False")})
+        links = ("On", "Off", "Toggle", "Cycle Up", "Cycle Down", "Cycle")
+        self.check_ports("fan", {5001: ("Fan", "FAN", "False"), **{
+            200 + i: (f"{name} Button Link", "BUTTON_LINK", "False") for i, name in enumerate(links)}})
+
     def test_keypad_binding(self):
         # Director leaves the proxy unbound, without buttons, unless this class matches its own.
         self.check_ports("keypad", {5001: ("Keypad", "KEYPAD", "False")})
@@ -50,7 +65,7 @@ class DriverDefinitions(unittest.TestCase):
             if not folder.is_dir():
                 continue
             with self.subTest(driver=folder.name):
-                xml = XML.parse(folder / "driver.xml")
+                xml = definition(folder.name)
                 package = XML.parse(folder / "driver.c4zproj").getroot().attrib["name"]
                 self.assertEqual(xml.findtext("manufacturer"), "SkiAlpine Labs")
                 fields = xml.findall("config/properties/property")

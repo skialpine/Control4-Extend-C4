@@ -28,6 +28,10 @@ Quick Setup SHALL offer to replace the legacy link lights and keypads of the des
 - **THEN** its replacement is added in the same room and joins the same scenes and button links
 - **AND** the old light stays, marked as old, with a list of the Programming that still uses it
 
+#### Scenario: Replace a blind or fan
+- **WHEN** the installer replaces a matched legacy blind or fan
+- **THEN** the new device takes its name, room and button links, and an original of another kind with the same ID is never offered
+
 #### Scenario: Replace many devices
 - **WHEN** the installer selects several old devices
 - **THEN** the page says about how long it takes and that Composer may stop responding before anything starts

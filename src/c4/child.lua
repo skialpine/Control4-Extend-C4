@@ -2,6 +2,7 @@
 -- channel. Credentials stay with the paired host.
 local persist = require("lib.persist")
 local Link = require("c4.light_link")
+local Observed = require("extend.observed_light")
 local Child = {}
 local target, companion, session, receive, control, refresh, access
 
@@ -61,15 +62,16 @@ function EC.ExtendAttach(p)
     persist:set("ImportedTarget", target)
   end
   session, access = p.TAG, nil
+  local shows = p.SHOWS and Observed.parse(p.SHOWS)
   local function write(frame)
     send("ExtendWrite", frame)
   end
   if companion.connectPorts then
     require("extend.source").show({ room = p.ROOM, device = p.NAME })
-    receive = companion.connectPorts(session, write, p.CONTROL == "yes")
+    receive = companion.connectPorts(session, write, p.CONTROL == "yes", target.key)
   else
-    companion.dims = p.DIMS == "yes"
-    receive, control, refresh = Link.receiver(session, companion, target.key, write)
+    companion.dims, companion.colored = p.DIMS == "yes", shows ~= nil
+    receive, control, refresh = Link.receiver(session, companion, target.key, write, shows)
   end
   send("ExtendWrite", "open " .. session .. " " .. target.key .. "\n")
 end
@@ -80,7 +82,8 @@ function EC.ExtendFrame(p)
   end
   local ok, mode = receive(C4:Base64Decode(p.DATA))
   if mode then
-    access = companion.eventStatus or (companion.dims and Link.connected or Link.binary)[mode]
+    access = companion.eventStatus
+      or (companion.colored and Link.color or companion.dims and Link.connected or Link.binary)[mode]
   end
   if ok and access and companion.endpoint.observation ~= nil then
     UpdateProperty("Driver Status", access)

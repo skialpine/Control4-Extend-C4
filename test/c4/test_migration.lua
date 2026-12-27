@@ -423,3 +423,46 @@ for _ = 1, 40 do
   ShimFireTimers("Extend.Migration.Online")
 end
 assert(problem:find("did not connect") and row(120).stage == "started")
+
+-- A blind and a fan have no scenes. The links of a blind's own proxy move with it.
+reset()
+local shade, ceiling = "blind:shade.c4z/70/71", "fan-3:fan.c4z/80/81"
+local function legacy(id, file, proxy, source)
+  devices[tostring(id)] = {
+    driverFileName = file,
+    deviceName = "Link",
+    roomName = "Den",
+    roomId = 9,
+    proxies = { [tostring(id + 1)] = { driverFileName = proxy } },
+  }
+  properties[id] = { ["Device ID"] = source }
+end
+legacy(130, "chowmain_link_blind.c4z", "blind.c4i", "71")
+legacy(140, "chowmain_link_fan_3.c4z", "fan.c4i", "81")
+names[131], names[141], proxies[220], proxies[230] = "Shade", "Ceiling", 221, 231
+created["220"] = { driverFileName = "Extend.Blind.c4z", roomName = "Den", roomId = 9 }
+created["230"] = { driverFileName = "Extend.Fan.3-speed.c4z", roomName = "Den", roomId = 9 }
+host.rows = {
+  { shade, "Den", "Shade", false, false, "blind" },
+  { ceiling, "Den", "Ceiling", false, false, "fan-3" },
+}
+function host.add(p, done)
+  assigned[p.id] = p.id == shade and 220 or 230
+  done({ added = true })
+end
+wires = { ["400:7"] = { 130, 90 }, ["400:8"] = { 131, 300 }, ["400:9"] = { 140, 90 }, ["400:10"] = { 140, 92 } }
+local scenesMoved = moves
+assert(replace(130, shade).stage == "moved" and replace(140, ceiling).stage == "moved")
+local function at(consumer)
+  return table.concat(wires[consumer], ":")
+end
+assert(at("400:7") == "220:203" and at("400:8") == "221:300", at("400:7") .. " " .. at("400:8"))
+assert(at("400:9") == "230:205" and at("400:10") == "230:204" and moves == scenesMoved)
+assert(names[131] == "Shade (old driver 130)" and names[221] == "Shade" and names[231] == "Ceiling")
+assert(retire(130).ready and retire(140).ready)
+
+-- A record of an earlier release doesn't say what it replaced.
+local saved = migration:records()
+saved["130"].family = nil
+require("lib.persist"):set(migration:slot(), saved)
+assert(migration:records()["130"].family == "light")

@@ -161,9 +161,9 @@
     <reduced_als_support>False</reduced_als_support>
     <brightness_on_mode_preset>True</brightness_on_mode_preset>
     <brightness_on_mode_previous>True</brightness_on_mode_previous>
-    <color_on_mode_fade>False</color_on_mode_fade>
-    <color_on_mode_preset>False</color_on_mode_preset>
-    <color_on_mode_previous>False</color_on_mode_previous>
+    <color_on_mode_fade>True</color_on_mode_fade>
+    <color_on_mode_preset>True</color_on_mode_preset>
+    <color_on_mode_previous>True</color_on_mode_previous>
     <has_extras>False</has_extras>
     <disable_flash>False</disable_flash>
     <cold_start>False</cold_start>

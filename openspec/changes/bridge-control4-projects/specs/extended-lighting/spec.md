@@ -91,3 +91,25 @@ Migration preview SHALL resolve each saved action by identity and wiring. It SHA
 - **WHEN** two actions name the same light and only one target has an outlet binding
 - **THEN** the preview identifies the unbound action and shows the connected candidate
 - **AND** browsing does not combine actions, change Programming or choose a replacement
+
+### Requirement: Color lights of any brand
+The bridge SHALL share a light of any brand whose native proxy reports color or an adjustable white. It SHALL offer only the colors and white range the original has.
+
+#### Scenario: Change the color from either project
+- **WHEN** the color changes at the original or at its copy
+- **THEN** both show the color the original reports
+
+#### Scenario: Status after a command
+- **WHEN** a copy sends a command and the original later changes by itself
+- **THEN** the copy shows the later change
+
+### Requirement: Blinds and fans of any brand
+The bridge SHALL share a blind or a fan with one to seven speeds of any brand. A copy SHALL show the state the original reports and SHALL offer only what the original can do.
+
+#### Scenario: Blind without levels
+- **WHEN** the original has no level
+- **THEN** its copy offers open and close, and a stop only if the original has one
+
+#### Scenario: Link lost
+- **WHEN** the link closes
+- **THEN** the copy shows offline and sends no request until the original's state is known again

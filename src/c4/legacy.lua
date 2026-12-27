@@ -1,8 +1,42 @@
--- Legacy link devices in the receiving project, and the original each one copies. A light
--- keeps its original's ID in its Device ID property, which is the last part of an Extend key.
+-- Legacy link devices in the receiving project, and the original each one copies. All but a keypad
+-- keep the original's ID in the Device ID property, which is the last part of an Extend key.
 local Catalog = require("c4.catalog")
 local Legacy = {}
-local LIGHT, KEYPAD = "chowmain_link_light.c4z", "chowmain_link_keypad.c4z"
+local KEYPAD = "chowmain_link_keypad.c4z"
+-- Each legacy driver by file: its family, its proxy, and its button links by ID with ours. The proxy
+-- of a blind also has links of its own, and Extend Blind has the same ones.
+local light = { family = "light", proxy = "light_v2.c4i", links = { [86] = 300, [91] = 301, [81] = 302 } }
+local fan = { family = "fan", proxy = "fan.c4i", links = { [90] = 205, [91] = 203, [92] = 204 } }
+local files = {
+  [KEYPAD] = { family = "keypad", links = {} },
+  ["chowmain_link_light.c4z"] = light,
+  ["chowmain_link_blind.c4z"] = { family = "blind", proxy = "blind.c4i", links = { [90] = 203 }, native = true },
+}
+for speeds = 1, 7 do
+  files["chowmain_link_fan_" .. speeds .. ".c4z"] = fan
+end
+local names = {}
+for file, driver in pairs(files) do
+  names[#names + 1], Legacy[driver.family] = file, driver
+end
+table.sort(names)
+
+local function each(visit)
+  for raw, device in pairs(C4:GetDevices({ C4iNames = table.concat(names, ",") }) or {}) do
+    if files[device.driverFileName] then
+      visit(tonumber(raw), device, files[device.driverFileName])
+    end
+  end
+end
+
+-- The family of an original in the catalog that a legacy device can copy, or nil.
+local function familyOf(row)
+  local kind = row[6]
+  if kind == "color" or Catalog.profiles[row[1]:match("^[^/]+")] then
+    return "light"
+  end
+  return kind == "blind" and kind or kind and kind:match("^(fan)%-") or nil
+end
 
 local function id(value)
   local n = tonumber(value)
@@ -12,7 +46,7 @@ end
 local function sources(rows)
   local found = {}
   for _, row in ipairs(rows) do
-    if Catalog.profiles[row[1]:match("^[^/]+")] then
+    if familyOf(row) then
       local source = id(row[1]:match("/(%d+)$"))
       if source then
         found[source] = row
@@ -22,12 +56,12 @@ local function sources(rows)
   return found
 end
 
--- The light's own proxy, which scenes and Programming refer to. More than one is a driver that
+-- The device's own proxy, which scenes and Programming refer to. More than one is a driver that
 -- this doesn't know.
-local function proxyOf(device)
+local function proxyOf(device, file)
   local proxies = device.proxies or {}
   local key, entry = next(proxies)
-  if key and not next(proxies, key) and type(entry) == "table" and entry.driverFileName == "light_v2.c4i" then
+  if key and not next(proxies, key) and type(entry) == "table" and entry.driverFileName == file then
     return id(key)
   end
 end
@@ -39,11 +73,9 @@ end
 
 function Legacy.count()
   local count = 0
-  for _, device in pairs(C4:GetDevices({ C4iNames = LIGHT .. "," .. KEYPAD }) or {}) do
-    if device.driverFileName == LIGHT or device.driverFileName == KEYPAD then
-      count = count + 1
-    end
-  end
+  each(function()
+    count = count + 1
+  end)
   return count
 end
 
@@ -55,27 +87,34 @@ end
 --   "unreadable" its settings could not be read, so what it copies isn't known
 function Legacy.review(rows)
   local originals, result, used = sources(rows), {}, {}
-  for raw, device in pairs(C4:GetDevices({ C4iNames = LIGHT .. "," .. KEYPAD }) or {}) do
-    local own = id(raw)
-    if own and (device.driverFileName == LIGHT or device.driverFileName == KEYPAD) then
+  each(function(own, device, driver)
+    if own then
       local properties = read(own)
       local source = id(properties and properties["Device ID"])
-      local row = { device = own, name = device.deviceName, room = device.roomName, roomId = id(device.roomId) }
+      local row = {
+        device = own,
+        name = device.deviceName,
+        room = device.roomName,
+        roomId = id(device.roomId),
+        family = driver.family,
+      }
       result[#result + 1] = row
-      if device.driverFileName == KEYPAD then
+      if not driver.proxy then
         row.issue = not properties and "unreadable" or source and "keypad" or "unselected"
       else
-        row.proxy = proxyOf(device)
+        row.proxy = proxyOf(device, driver.proxy)
         -- Rooms, scenes and Programming show the proxy's name, not the driver's.
         row.name = row.proxy and C4:GetDeviceDisplayName(row.proxy) or row.name
         local original = source and originals[source]
+        -- A family that doesn't match means that the ID now belongs to another device.
+        original = original and familyOf(original) == driver.family and original or nil
         row.issue = not properties and "unreadable"
           or not source and "unselected"
           or not row.proxy and "unknown"
           or not original and "unlisted"
           or nil
         if original then
-          row.id, row.original, row.dims = original[1], original[3], original[4]
+          row.id, row.original, row.dims, row.kind = original[1], original[3], original[4], original[6]
           local chosen = tostring(properties["Device ID Selected"] or ""):match("^%[%d+%]%s*(.-)%s*$")
           if not row.issue and chosen and chosen ~= "" and chosen ~= original[3] then
             row.issue, row.previous = "renamed", chosen
@@ -85,7 +124,7 @@ function Legacy.review(rows)
         end
       end
     end
-  end
+  end)
   for _, copies in pairs(used) do
     for _, row in ipairs(#copies > 1 and copies or {}) do
       row.issue = (not row.issue or row.issue == "renamed") and "duplicate" or row.issue
