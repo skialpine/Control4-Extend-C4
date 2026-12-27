@@ -20,6 +20,33 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+Update both projects before you add any of these.
+
+- Added single relays and contact sensors that use Control4's own relay and
+  contact drivers, such as a door contact or a fireplace, to **Extend Relay**.
+  Each has its own **Opened** and **Closed** events and button links.
+- Added dimmers and switches of any brand to **Extend Light**, without button
+  events.
+- Added direction to **Extend Fan** for originals that can reverse. A fan you
+  already added keeps working without it. To get it, delete the fan and add it
+  again.
+- Added relays and contact sensors to **Replace legacy devices**, with their
+  connections and button links.
+
+### Changed
+
+- **Extend Relay** now covers every relay and I/O module, and its connections
+  match the original. Devices you already added keep their connections.
+
+### Removed
+
+- Removed **Extend Contact/Relay Extender** and **Extend Z2IO**. Extend Relay
+  replaces them, and devices that use them stop working after this update.
+  Before you update, note their connections and Programming. Afterwards, delete
+  them, add the originals again in Quick Setup, and set them up from your notes.
+
 ## v2026122602 - 2026-12-26
 
 ### Added

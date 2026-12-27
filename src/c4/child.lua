@@ -46,7 +46,11 @@ function EC.ExtendAttach(p)
   if not companion or not host or not p.KEY or not p.TAG then
     return
   end
-  if p.KIND ~= companion.kind or (companion.accepts and not companion:accepts(p.KEY)) then
+  local known = p.KIND == companion.kind
+  if companion.kinds then
+    known = p.KIND ~= nil and companion.kinds[p.KIND] ~= nil
+  end
+  if not known or (companion.accepts and not companion:accepts(p.KEY)) then
     return
   end
   if target and (target.host ~= host or target.origin ~= p.ORIGIN) then

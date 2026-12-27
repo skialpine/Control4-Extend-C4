@@ -16,16 +16,13 @@ function Catalog.packageFor(kind)
   if kind == "keypad" then
     return "Extend.Keypad.c4z"
   end
-  if kind == "extender" then
-    return "Extend.Extender.c4z"
-  end
-  if kind == "z2io" then
-    return "Extend.Z2IO.c4z"
+  if IO.layouts[kind] then
+    return "Extend.Relay.c4z"
   end
   if kind == "experience" then
     return "Extend.Switch.c4z"
   end
-  return kind == "relay" and "Extend.Relay.c4z" or "Extend.Light.c4z"
+  return "Extend.Light.c4z"
 end
 
 Catalog.profiles = {

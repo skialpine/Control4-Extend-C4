@@ -81,6 +81,18 @@ add(240, "chowmain_link_blind.c4z", "81", "[81] Ceiling", proxied(240, "blind.c4
 add(250, "chowmain_link_fan_3.c4z", "", "", proxied(250, "light_v2.c4i"))
 assert(issues() == "210 ready, 220 ready, 230 ready, 240 unlisted, 250 unselected", issues())
 assert(Legacy.review(rows)[1].family == "blind" and Legacy.review(rows)[2].kind == "fan-3" and Legacy.count() == 5)
+-- So are sensors, relays and lights of other brands. An inverted relay isn't replaced.
+devices = {}
+rows[#rows + 1] = { "sensor:contactsingle_door.c4i/95", "Den", "Door", false, false, "sensor" }
+rows[#rows + 1] = { "single-relay:relaysingle_gate.c4i/96", "Den", "Gate", false, true, "single-relay" }
+rows[#rows + 1] = { "dimmer:other.c4z/97/98", "Den", "Sconce", true, true }
+add(260, "chowmain_link_sensor.c4z", "95", "[95] Door", {})
+add(270, "chowmain_link_relay.c4z", "96", "[96] Gate", {})
+add(280, "chowmain_link_relay.c4z", "95", "[95] Door", {})
+add(290, LIGHT, "98", "[98] Sconce")
+assert(issues() == "260 ready, 270 ready, 280 unlisted, 290 ready", issues())
+properties[270]["Invert Relay Input"] = "Invert"
+assert(issues() == "260 ready, 270 inverted, 280 unlisted, 290 ready", issues())
 devices = {}
 add(100, LIGHT, "31", "[31] Before")
 add(190, LIGHT, "31", "[31] Before")

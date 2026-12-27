@@ -2,12 +2,30 @@
 
 ## Purpose
 
-Expose Card Access WCS10-R, Control4 CXZ-RCR1-B and Control4 C4-Z2IO channels independently across projects.
+Expose single relays and contacts, and the channels of Card Access WCS10-R, Control4 CXZ-RCR1-B and Control4 C4-Z2IO, independently across projects.
 
 ## ADDED Requirements
 
+### Requirement: One relay driver
+Every relay module, single relay and contact SHALL use one destination driver, whose connections match the selected original. It SHALL restore them before the project's saved connections are applied, so an update or a restart keeps what is connected.
+
+#### Scenario: Update an earlier relay device
+- **WHEN** a device added by an earlier release starts with this driver
+- **THEN** it has the connections of its saved original under the same numbers, and their consumers stay connected
+
+### Requirement: Single relays and contacts
+Quick Setup SHALL offer every contact and relay device of the original project that uses Control4's contact or relay device types, whatever it is connected to. The installer decides which to add. The copy SHALL provide a contact on 10, a relay on 11 for a relay device, and button links on 71 and 72 for opened and closed. Commands SHALL go through the original device. The original SHALL be offered only to a Connector that accepts its kind.
+
+#### Scenario: The original changes
+- **WHEN** the original opens or closes
+- **THEN** the copy fires its Opened or Closed event once, presses the matching button link and notifies its consumers
+
+#### Scenario: The projects reconnect
+- **WHEN** the current state arrives after a lost connection
+- **THEN** the copy shows it without firing an event or pressing a link
+
 ### Requirement: Contact/Relay Extender
-The CXZ-RCR1-B SHALL provide four relay outputs and four independent contact inputs on one destination device. The Connector SHALL include the matching client package. A physical output SHALL accept commands only through its supported consumer in the source project, after that consumer verifies its state.
+The CXZ-RCR1-B SHALL provide four relay outputs and four independent contact inputs on one destination device. A physical output SHALL accept commands only through its supported consumer in the source project, after that consumer verifies its state.
 
 #### Scenario: Add a four-port extender
 - **WHEN** the installer selects the extender in Quick Setup and confirms the addition
@@ -39,7 +57,7 @@ The C4-Z2IO SHALL provide its two relay outputs, five contact inputs, two IR out
 - **AND** a value the original shows before its first reading, or without a probe, is not shared until another reading follows in the same session
 
 ### Requirement: Relay isolation
-Both SPST ports SHALL provide separate native relay connections with confirmed feedback or explicit unknown state. Programming SHALL remain on each bound consumer. The WCS10-R provider SHALL NOT declare duplicate events.
+Both SPST ports SHALL provide separate native relay connections with confirmed feedback or explicit unknown state. Programming SHALL remain on each bound consumer. The driver's own Opened and Closed events belong to single relays and contacts and SHALL NOT fire for a module.
 
 #### Scenario: Add one module
 - **WHEN** an installer adds a relay module in Quick Setup

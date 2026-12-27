@@ -12,6 +12,9 @@ mock = """
 const fixture = [
   {id:"ext",name:"Workshop I/O",room:"Workshop",kind:"extender",dims:false,control:true},
   {id:"z2",name:"Theater I/O",room:"Workshop",kind:"z2io",dims:false,control:true},
+  {id:"door",name:"Side door",room:"Workshop",kind:"sensor",dims:false,control:false},
+  {id:"gate",name:"Gate",room:"Workshop",kind:"single-relay",dims:false,control:true},
+  {id:"attic",name:"Attic fan",room:"Workshop",kind:"fan-4-reverse",dims:false,control:true},
   {id:"shade",name:"Window shade",room:"Workshop",kind:"blind",dims:false,control:true},
   {id:"vent",name:"Vent",room:"Workshop",kind:"fan-1",dims:false,control:true},
   {id:"breeze",name:"Ceiling fan",room:"Workshop",kind:"fan-3",dims:false,control:true},
@@ -127,7 +130,7 @@ with sync_playwright() as pl:
             page.wait_for_function(f"tries === {tries} && !document.querySelector('#browse').disabled")
             assert page.is_hidden("#outdated") == (tries == 2)
         page.wait_for_selector("#pick-a")
-        for kind, names in (("color", ["Color light"]), ("blind", ["Blind"]), ("fan", ["3-speed fan", "On/off fan"])):
+        for kind, names in (("color", ["Color light"]), ("blind", ["Blind"]), ("fan", ["4-speed reversible fan", "3-speed fan", "On/off fan"])):
             page.select_option("#setup-kind", kind)
             rows = page.locator("#choice-rows tr")
             assert rows.count() == len(names)
@@ -135,9 +138,10 @@ with sync_playwright() as pl:
                 assert name in rows.nth(index).inner_text(), rows.nth(index).inner_text()
             snap(kind)
         page.select_option("#setup-kind", "relay")
-        assert page.locator("#choice-rows tr").count() == 3
-        page.check("#pick-module")
-        page.select_option('#choice-rows select[data-field="room_id"]', "2")
+        assert page.locator("#choice-rows tr").count() == 5
+        for choice in ("module", "door", "gate"):
+            page.check("#pick-" + choice)
+            page.select_option(f'#choice-rows tr[data-choice="{choice}"] select[data-field="room_id"]', "2")
         page.check("#pick-ext")
         page.select_option('#choice-rows tr[data-choice="ext"] select[data-field="room_id"]', "2")
         page.check("#pick-z2")
@@ -147,7 +151,10 @@ with sync_playwright() as pl:
         assert "4 relay outputs · 4 contact inputs" in page.inner_text("#preview-rows")
         assert "Theater I/O · Z2IO · Up to 2 relay outputs and 5 contact inputs · 2 IR outputs · Temperature and humidity" in page.inner_text("#preview-rows")
         assert "These relays switch real equipment" in page.inner_text("#review-detail")
-        assert "Workshop · Test module → Study · Test module · Relay" in page.inner_text("#preview-rows")
+        assert "Workshop · Test module → Study · Test module · Relay module" in page.inner_text("#preview-rows")
+        assert "Study · Side door · Contact sensor · Open or closed" in page.inner_text("#preview-rows")
+        assert "Study · Gate · Relay · Relay and its state" in page.inner_text("#preview-rows")
+        assert "Read only" not in page.inner_text("#preview-rows")
         snap("relay")
         page.click("#edit")
         page.click("#clear")

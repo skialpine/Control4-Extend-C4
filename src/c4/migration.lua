@@ -116,18 +116,43 @@ local function connections(record)
   return found
 end
 
--- Where a button link of the old device goes: the new device and its connection, or nil for a link
+-- Where a connection of the old device goes: the new device and its connection, or nil for one
 -- that has no match, such as a light's color links.
 local function target(record, link)
+  local driver = Legacy[record.family]
+  if link.device == record.device then
+    local same = link.provides and driver.ports or not link.provides and driver.presses
+    if same and same[link.binding] then
+      return record.new, link.binding
+    end
+  end
   if not link.provides or link.class ~= LINK then
     return nil
   end
-  local driver = Legacy[record.family]
   if link.device == record.device and driver.links[link.binding] then
     return record.new, driver.links[link.binding]
   elseif link.device == record.proxy and driver.native then
     return proxyOf(record.new), link.binding
   end
+end
+
+-- Connects the other device to the new one. A button the old one pressed stays connected to both until that is
+-- confirmed, so an interrupted move still finds it.
+local function move(link, device, binding)
+  if link.provides then
+    -- That side has one connection, so this also takes it off the old device.
+    C4:Bind(device, binding, link.peer, link.peerBinding, link.class)
+  else
+    C4:Bind(link.peer, link.peerBinding, device, binding, link.class)
+  end
+end
+
+local function moved(link, device, binding)
+  if not link.provides then
+    return tointeger(C4:GetBoundProviderDevice(device, binding)) == link.peer
+  end
+  local bound = C4:GetBoundConsumerDevices(device, binding)
+  return bound and bound[link.peer] and tointeger(C4:GetBoundProviderDevice(link.peer, link.peerBinding)) == device
 end
 
 local function label(id)
@@ -173,7 +198,7 @@ function Migration:remaining(record, snapshots)
   -- the new one. Two buttons can have the same script, so each copy counts once.
   local claimed = {}
   local function eventFor(device, event)
-    if record.proxy then
+    if record.family ~= "keypad" then
       return event
     end
     for key, row in pairs(scripts) do
@@ -399,9 +424,8 @@ function Migration:moveLinks(record, done, guard)
   for _, link in ipairs(before) do
     local device, binding = target(record, link)
     if binding then
-      -- A button has one connection, so this also takes it off the old device.
       moving = true
-      C4:Bind(device, binding, link.peer, link.peerBinding, LINK)
+      move(link, device, binding)
     end
   end
   if not moving then
@@ -416,18 +440,18 @@ function Migration:moveLinks(record, done, guard)
     local left
     for _, link in ipairs(before) do
       local device, binding = target(record, link)
-      if binding then
-        local bound = C4:GetBoundConsumerDevices(device, binding)
-        left = left
-          or not (bound and bound[link.peer])
-          or tointeger(C4:GetBoundProviderDevice(link.peer, link.peerBinding)) ~= device
-      end
+      left = left or binding and not moved(link, device, binding)
     end
     if not left then
+      for _, link in ipairs(before) do
+        if not link.provides and target(record, link) then
+          C4:Unbind(record.device, link.binding)
+        end
+      end
       return done()
     end
     if checks >= CHECKS then
-      return done("Button links could not be confirmed. Check them in Composer Connections.")
+      return done("Connections could not be confirmed. Check them in Composer Connections.")
     end
     SetTimer("Extend.Migration.Links", INTERVAL, guard(check))
   end

@@ -2578,3 +2578,23 @@ after 10 seconds and then less often. That is tested in simulation.
 
 The owner confirmed on 2026-12-26 that taps on a physical LDZ-101 were tested.
 Five of them are in use between two projects, with on, off and dimming.
+
+### Single relays, contacts, plain lights and fan direction on 2026-12-26
+
+The same lab controller held a contact sensor, two Generic Gas Fireplaces on
+simulated relay ports, a three-speed fan that reverses, and a dimmer. The
+Connector's source side fed its receiving side directly, without a project link.
+
+| Check                                            | Result                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| Extend Relay from an earlier build updated       | Both connected relay devices stayed on their ports                      |
+| Contact opened and closed at the original        | A Contact Switch on the copy followed                                   |
+| Relay switched from the copy and at the original | A Generic Gas Fireplace on the copy and the original matched            |
+| **Opened** and **Closed** in Programming         | Ran once for each change                                                |
+| Button links from the copy to a color light      | Turned it on and off                                                    |
+| Fan direction and speed, from either side        | Same on both                                                            |
+| Legacy relay and contact sensor replaced         | Name, room, button link and connected devices moved. Programming listed |
+
+Programming doesn't list events that a one-part driver adds while it runs, so
+**Opened** and **Closed** are in the driver's definition. The dimmer's copy was
+added, but its lamp didn't respond, so dimming a plain light is only simulated.

@@ -23,6 +23,7 @@ local channel = {
   end,
 }
 local child = Relay.new()
+child.addConnections("cardaccess_wirelessrelay.c4i/60")
 local function connect(tag)
   local server
   local receive = child.connectPorts(tag, function(frame)

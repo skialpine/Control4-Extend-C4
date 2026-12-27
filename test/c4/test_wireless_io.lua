@@ -129,7 +129,8 @@ for i = 0, 3 do
   inputs[200 + i] = { id = 81 + i, driver = consumers[202].driver }
 end
 local channel = ioAdapter.channel(extender, 60, { room = "Workshop", device = "Extender" }, inputs)
-local child = Relay.new(channel.kind)
+local child = Relay.new()
+child.addConnections(extender .. "/60")
 local server
 local deliver = child.connectPorts("module", function(frame)
   assert(server.receive(frame))
@@ -157,8 +158,7 @@ server.close()
 local wireless = "cardaccess_wirelessrelay.c4i"
 local modules = { [60] = extender, [61] = wireless }
 function C4:GetDevices(query)
-  if query.C4iNames then
-    assert(query.C4iNames == "C4-Z2IO.c4z," .. wireless .. "," .. extender)
+  if not query then
     local found = { [62] = { driverFileName = "other.c4i" } }
     for id, file in pairs(modules) do
       found[id] = { driverFileName = file, deviceName = "Module", roomName = "Studio" }

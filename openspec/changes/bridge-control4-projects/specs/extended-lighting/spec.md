@@ -92,8 +92,8 @@ Migration preview SHALL resolve each saved action by identity and wiring. It SHA
 - **THEN** the preview identifies the unbound action and shows the connected candidate
 - **AND** browsing does not combine actions, change Programming or choose a replacement
 
-### Requirement: Color lights of any brand
-The bridge SHALL share a light of any brand whose native proxy reports color or an adjustable white. It SHALL offer only the colors and white range the original has.
+### Requirement: Lights of any brand
+The bridge SHALL share a light of any brand that uses Control4's light proxy and reports its state. It SHALL offer dimming, colors and a white range only as the original has them, and button events only for the LDZ-101, LDZ-102 and LDZ-5S1.
 
 #### Scenario: Change the color from either project
 - **WHEN** the color changes at the original or at its copy
@@ -110,6 +110,11 @@ The bridge SHALL share a blind or a fan with one to seven speeds of any brand. A
 - **WHEN** the original has no level
 - **THEN** its copy offers open and close, and a stop only if the original has one
 
+#### Scenario: Fan that reverses
+- **WHEN** the original says it can reverse
+- **THEN** Quick Setup adds a fan with a direction control, and either project can change the direction
+- **AND** a copy added earlier without that control keeps its original
+
 #### Scenario: Link lost
 - **WHEN** the link closes
-- **THEN** the copy shows offline and sends no request until the original's state is known again
+- **THEN** a fan shows offline, a blind keeps its last position, and neither sends a request until the original's state is known again

@@ -1,5 +1,5 @@
 <devicedata>
-  <name>Extend Fan (__SPEEDS__ Speed)</name>
+  <name>Extend Fan (__SPEEDS__ Speed__TURNS__)</name>
   <version/>
   <manufacturer>SkiAlpine Labs</manufacturer>
   <model>Extend Fan</model>
@@ -27,7 +27,7 @@
   <capabilities>
     <discrete_levels>__SPEEDS__</discrete_levels>
     <speed_names>__SPEED_NAMES__</speed_names>
-    <can_reverse>false</can_reverse>
+    <can_reverse>__REVERSE__</can_reverse>
     <can_set_preset>true</can_set_preset>
   </capabilities>
   <proxies>

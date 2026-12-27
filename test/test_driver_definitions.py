@@ -12,41 +12,16 @@ def definition(family):
 
 
 class DriverDefinitions(unittest.TestCase):
-    def check_ports(self, family, expected):
+    def check_ports(self, family, expected, events=()):
         xml = definition(family)
         ports = {int(c.findtext("id")): (c.findtext("connectionname"), c.findtext("classes/class/classname"),
                                          c.findtext("consumer")) for c in xml.findall("connections/connection")}
         self.assertEqual(ports, expected)
-        self.assertFalse(xml.findall("events/event"))
+        self.assertEqual(tuple(e.findtext("name") for e in xml.findall("events/event")), events)
 
     def test_relay_bindings(self):
-        self.check_ports("relay", {
-            100: ("SPST Relay Port 1", "RELAY", "False"),
-            101: ("SPST Relay Port 2", "RELAY", "False"),
-            202: ("Internal Magnetic Contact", "CONTACT_SENSOR", "False"),
-            300: ("Temperature", "TEMPERATURE_VALUE", "False"),
-        })
-
-    def test_extender_bindings(self):
-        self.check_ports("extender", {
-            base + i: (f"{name} {i+1}", kind, "False")
-            for base, name, kind in [(100, "Relay Port", "RELAY"), (200, "Contact Sensor", "CONTACT_SENSOR")]
-            for i in range(4)
-        })
-
-    def test_z2io_bindings(self):
-        # The original module's own numbers and names.
-        self.check_ports("z2io", {
-            101: ("SPST Relay 1", "RELAY", "False"),
-            102: ("SPST Relay 2", "RELAY", "False"),
-            201: ("IR Output 1", "IR_OUT", "False"),
-            202: ("IR Output 2", "IR_OUT", "False"),
-            300: ("Internal Contact", "CONTACT_SENSOR", "False"),
-            **{300 + i: (f"Contact Input {i}", "CONTACT_SENSOR", "False") for i in range(1, 5)},
-            500: ("Temperature Internal", "TEMPERATURE_VALUE", "False"),
-            501: ("Temperature External", "TEMPERATURE_VALUE", "False"),
-            600: ("Humidity", "HUMIDITY_VALUE", "False"),
-        })
+        # Extend Relay adds its connections from its original. Programming lists only events that are declared.
+        self.check_ports("relay", {}, ("Opened", "Closed"))
 
     def test_blind_and_fan_bindings(self):
         # The blind proxy has its own links for open, close, toggle and stop.

@@ -60,11 +60,13 @@ local function entry(proxy, owner, address, device, light)
     labels = Source.describe(proxy, device),
     command = Observed.command(proxy, light),
     onLevel = light.dims and onLevel(proxy, legacy) or nil,
-    indicate = legacy and indicate(owner) or nil,
+    indicate = light.proxy == "light.c4i" and indicate(owner) or nil,
     watch = function(emit)
-      local gestures = legacy and paddles.subscribe(proxy, function(key)
-        emit("event", key)
-      end)
+      local gestures = legacy
+        and light.proxy
+        and paddles.subscribe(proxy, function(key)
+          emit("event", key)
+        end)
       local stop, read = Observed.watch(address, proxy, light, emit)
       return function()
         stop()
@@ -94,8 +96,8 @@ end
 
 -- Profiles come from the local adapter, never from the peer. A proxy type
 -- alone cannot distinguish an original light from an imported companion.
--- `colors` also offers other lights that have color.
-function Link.discover(profiles, colors)
+-- `others` also offers lights of any other brand.
+function Link.discover(profiles, others)
   local scan = metrics:start("catalog.refresh")
   local channels = {}
   Source.each("light.c4i,light_v2.c4i", function(proxy, owner, file, device)
@@ -103,10 +105,10 @@ function Link.discover(profiles, colors)
     local address = profile and profile.proxy == device.driverFileName and radio(owner, profile)
     if address then
       channels[table.concat({ file, owner, proxy }, "/")] = entry(proxy, owner, address, device, profile)
-    elseif colors and not profile and device.driverFileName == "light_v2.c4i" then
-      local key = Link.key("color", file, owner, proxy)
-      local light = key and Observed.colored(proxy)
-      if light then
+    elseif others and not profile then
+      local light = Observed.light(proxy)
+      local key = light and Link.key(light.shows and "color" or light.dims and "dimmer" or "switch", file, owner, proxy)
+      if key then
         channels[key] = entry(proxy, owner, owner, device, light)
       end
     end
