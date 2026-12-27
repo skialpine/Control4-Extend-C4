@@ -265,7 +265,7 @@ Start with **Driver Status** on C4 Extend Connector.
 | Adding devices here needs OS 3.4.1 or later         | This controller can only share its devices. Update it to OS 3.4.3 or later, or choose **Share original lights**.                                                                                                             |
 | Reconnecting, Waiting for connector or Disconnected | Check that both controllers are on. If an address changed, choose **Forget pairing…** in both projects and pair them again. Your devices stay.                                                                               |
 | A device is missing from the list                   | Check that both projects have the same release of C4 Extend Connector, then choose **Refresh**. Choose **Show all devices** to include devices you already added. Check that it is a [supported device](#supported-devices). |
-| Some Extend devices could not be updated            | Choose **Try again** in Quick Setup.                                                                                                                                                                                         |
+| Some Extend devices could not be updated            | Choose **Try again** in Quick Setup. It takes about 5 minutes. Then choose **Refresh**. If the message comes back, the update failed.                                                                                        |
 | A new device does not respond                       | Read **Driver Status** on the device. Its own guide says what each message means.                                                                                                                                            |
 | Quick Setup is slow or says the controller is busy  | Wait. Anything already started goes on in the driver.                                                                                                                                                                        |
 
@@ -291,6 +291,11 @@ Channel** chooses stable releases only (**Production**) or pre-releases too
 Set **Log Mode** to **Print** first: the Lua tab then says **Updated driver(s)**
 or **No driver updates available**. **Driver Version** shows the installed
 release.
+
+An update takes about 10 minutes: 5 for C4 Extend Connector, then 5 for the
+Extend devices. The wait lets Control4 save settings you just changed. Don't
+change settings until it finishes, because an update can undo a very recent
+change.
 
 <!-- #endif -->
 

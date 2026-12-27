@@ -21,7 +21,7 @@ local function address(value)
 end
 
 -- Updates the Extend devices this package embeds. A failure stays on the setup page until an update
--- succeeds. The one at startup is tried again once, since Director can still be busy then.
+-- succeeds or is tried again. The one at startup is tried again once, since Director can still be busy then.
 local outdated = false
 local function updateDevices(retry)
   CancelTimer("DeviceUpdate")
@@ -74,9 +74,10 @@ function Setup.install(connector)
     view.share = source or sending or (not view.paired and not accepting and p.share == true)
     view.outdated = outdated
     if p.action == "update" then
-      return updateDevices(false):next(function()
-        done({ sent = true })
-      end)
+      -- The update takes minutes, so the page hears only that it started. A failure shows there again.
+      outdated = false
+      updateDevices(false)
+      return done({ sent = true })
     end
     if p.action == "forget" then
       if not view.link or not view.link.reference or p.check ~= view.link.reference or p.share ~= source then
