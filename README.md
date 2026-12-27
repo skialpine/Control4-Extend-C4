@@ -331,6 +331,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122602 - 2026-12-26
+
 ### Added
 
 - Added blinds as **Extend Blind**, fans with one to seven speeds as **Extend
