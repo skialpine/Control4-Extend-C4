@@ -183,11 +183,11 @@ paired with the project the devices came from.
 Each new device takes the old one's name and room. A light also takes its scenes
 and its On, Off and Toggle button links. A blind, fan, relay or contact takes
 its button links, and a relay or contact also takes the devices connected to it.
-A relay with **Invert Relay Input** set to **Invert** can't be replaced until
-you set it to **Normal**. That reverses what it shows and does, so check
-everything that uses it. The old device stays, with "(old driver" and its ID
-after its name, until you remove it. A device that can't be replaced is listed
-with the reason.
+A fan's power-on setting goes with it. A relay with **Invert Relay Input** set
+to **Invert** isn't replaced: add its replacement from the device list, set
+**Invert Relay** there if it needs it, and test it before you move anything to
+it. The old device stays, with "(old driver" and its ID after its name, until
+you remove it. A device that can't be replaced is listed with the reason.
 
 When nothing is left, delete the legacy link client in Composer, then its server
 devices in the original project.
@@ -341,6 +341,17 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+### Added
+
+- Added **Invert Relay** to **Extend Relay**, for a relay that shows open when
+  its equipment is on.
+- Added **Power on speed** to **Extend Fan**. It turns the fan on at its preset
+  speed, or lets the original choose.
+
+### Changed
+
+- **Replace legacy devices** carries over the power-on setting of a fan.
 
 ## v2026122603 - 2026-12-26
 

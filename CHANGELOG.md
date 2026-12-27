@@ -20,6 +20,17 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added **Invert Relay** to **Extend Relay**, for a relay that shows open when
+  its equipment is on.
+- Added **Power on speed** to **Extend Fan**. It turns the fan on at its preset
+  speed, or lets the original choose.
+
+### Changed
+
+- **Replace legacy devices** carries over the power-on setting of a fan.
+
 ## v2026122603 - 2026-12-26
 
 ### Added

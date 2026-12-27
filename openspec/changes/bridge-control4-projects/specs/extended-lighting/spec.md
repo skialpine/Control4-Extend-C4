@@ -115,6 +115,10 @@ The bridge SHALL share a blind or a fan with one to seven speeds of any brand. A
 - **THEN** Quick Setup adds a fan with a direction control, and either project can change the direction
 - **AND** a copy added earlier without that control keeps its original
 
+#### Scenario: Fan turned on without a speed
+- **WHEN** the destination turns a fan on
+- **THEN** the original chooses the speed, unless the installer chose to start at the preset speed
+
 #### Scenario: Link lost
 - **WHEN** the link closes
 - **THEN** a fan shows offline, a blind keeps its last position, and neither sends a request until the original's state is known again

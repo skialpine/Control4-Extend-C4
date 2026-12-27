@@ -21,6 +21,10 @@ Quick Setup adds the fan with the original's number of speeds. If that number
 changes later, delete this fan and add it again. The preset speed is the
 original's own, so a change in either project shows in both.
 
+In **Properties**, **Power on speed** chooses what turning the fan on does here.
+**Previous speed** lets the original choose, which is usually its last speed.
+**Preset speed** starts at the preset. An on/off fan does not have this setting.
+
 ## Direction
 
 If the original can reverse, Quick Setup lists it as a reversible fan. Change

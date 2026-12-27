@@ -16,6 +16,11 @@ Every relay module, single relay and contact SHALL use one destination driver, w
 ### Requirement: Single relays and contacts
 Quick Setup SHALL offer every contact and relay device of the original project that uses Control4's contact or relay device types, whatever it is connected to. The installer decides which to add. The copy SHALL provide a contact on 10, a relay on 11 for a relay device, and button links on 71 and 72 for opened and closed. Commands SHALL go through the original device. The original SHALL be offered only to a Connector that accepts its kind.
 
+#### Scenario: Inverted relay
+- **WHEN** the installer inverts the copy of a single relay
+- **THEN** its connections, events and button links show the reverse of the original, and it switches the reverse
+- **AND** changing the setting runs no event and switches nothing
+
 #### Scenario: The original changes
 - **WHEN** the original opens or closes
 - **THEN** the copy fires its Opened or Closed event once, presses the matching button link and notifies its consumers
