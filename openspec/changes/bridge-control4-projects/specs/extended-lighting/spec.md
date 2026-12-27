@@ -21,11 +21,20 @@ Physical keypad and paddle events SHALL remain distinct from commands, scene cha
 - **THEN** feedback updates without a physical tap
 
 ### Requirement: Keypad behavior
-The bridge SHALL support standard first- and second-generation two-, three- and six-button keypads. Each physical button SHALL expose the same Programming events as the original through the native keypad proxy: press, release and independent tap counts through three. It SHALL NOT add events the original lacks. Each button SHALL also expose button links and available LED feedback.
+The bridge SHALL support standard first- and second-generation two-, three- and six-button keypads, and keypads of any brand that use Control4's keypad proxy. Each physical button SHALL expose the same Programming events as the original through the native keypad proxy: press, release and independent tap counts through three. It SHALL NOT add events the original lacks. Each button SHALL also expose button links and available LED feedback.
 
 #### Scenario: Match the physical keypad
 - **WHEN** an installer extends a keypad
 - **THEN** the client offers exactly the original button count and preserves the identity of each button even when event or link IDs skip positions
+
+#### Scenario: Keypad with buttons chosen by its installer
+- **WHEN** the original uses the keypad proxy
+- **THEN** its copy has the same buttons, with their places, sizes and names, and starts with their colors
+- **AND** an earlier Connector is not offered it
+
+#### Scenario: Buttons changed at the original
+- **WHEN** a button of the original is renamed, added, removed or resized and the device list is refreshed
+- **THEN** the copy takes the same change, and the other buttons keep their Programming and links
 
 #### Scenario: Light a linked button
 - **WHEN** a copied button is linked to a light that reports its state

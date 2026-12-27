@@ -4,27 +4,31 @@
 
 <!-- #embed ../../../../documentation/from-connector.md -->
 
-A copy of a two-, three- or six-button keypad (KPZ-11, KPZ-31 or KPZ-61) in
-another Control4 project. It receives each press, release and tap. Add it with
-**Quick Setup** on C4 Extend Connector, and leave the original keypad, its links
-and its Programming in place.
+A copy of a keypad in another Control4 project: a KPZ-11, KPZ-31 or KPZ-61, or
+any keypad that uses Control4's keypad proxy, such as a configurable, wired or
+Lux keypad. It receives each press, release and tap. Add it with **Quick Setup**
+on C4 Extend Connector, and leave the original keypad, its links and its
+Programming in place.
 
-The three-button keypad has not been tested with real presses. Check every
-button before you rely on it.
+Only the KPZ-11 and KPZ-61 have been tested with real presses. Check every
+button of any other keypad before you rely on it.
 
 ## Program the Buttons
 
 In Composer **Programming**, choose the button under **Keypad Events**, counting
-from top to bottom. The events are the same as on the original.
+from top to bottom. The events are the same as on the original. A keypad on
+Control4's keypad proxy also keeps its button names. If you change its buttons
+in the original project, choose **Refresh** in **Quick Setup** here.
 
 To control a light without Programming, open **Connections** and connect the
-button's link, such as **Button 1 Link**, to the light. A short press switches
-it. Holding dims it until you let go.
+button's link, such as **Button 1 Link** or **Lamp Button Link**, to the light.
+A short press switches it. Holding dims it until you let go.
 
 ## Button Lights
 
 When you link a button to a light, the original button's light follows it on and
-off. Set each button's colors in **Properties** under **Button Lights**:
+off. Set each button's colors in **Properties** under **Button Lights**, where
+the buttons are numbered from top to bottom:
 
 - **Follow Bound Color**: **Yes** uses the linked light's own button colors.
   **No** uses the two colors below.

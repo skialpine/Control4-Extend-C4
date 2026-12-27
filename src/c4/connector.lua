@@ -74,7 +74,7 @@ local function subscribe()
     local skip = { z2io = not Peer.z2io(peer), sensor = new, ["single-relay"] = new }
     local found = require("c4.wireless_io").discover(Link.discover(profiles, all), skip)
     found = all and Motion.discover(found, not new) or found
-    return Peer.keypads(peer) and Keypad.discover(found) or found
+    return Peer.keypads(peer) and Keypad.discover(found, Peer.anyKeypad(peer)) or found
   end, stream, send)
   status("Connected. Sharing all supported devices")
 end

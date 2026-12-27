@@ -8,6 +8,7 @@ local Server = require("c4.light_server")
 local Relay = require("c4.relay_link")
 local IO = require("c4.wireless_io")
 local Motion = require("c4.motion")
+local Keypad = require("c4.keypad")
 local Catalog = {}
 function Catalog.packageFor(kind)
   if Motion.packages[kind] then
@@ -121,7 +122,7 @@ function Catalog.key(row)
     and type(row[5]) == "boolean"
     and (
       row[6] == nil
-      or row[6] == "keypad"
+      or (row[6] == "keypad" and (row[7] == nil or Keypad.parse(row[7]) ~= nil))
       or IO.layouts[row[6]] ~= nil
       or Motion.packages[row[6]] ~= nil
       or (row[6] == "color" and Observed.parse(row[7]) ~= nil)

@@ -50,7 +50,8 @@ function EC.ExtendAttach(p)
   if companion.kinds then
     known = p.KIND ~= nil and companion.kinds[p.KIND] ~= nil
   end
-  if not known or (companion.accepts and not companion:accepts(p.KEY)) then
+  local shows = p.SHOWS and (companion.parse or Observed.parse)(p.SHOWS)
+  if not known or (companion.accepts and not companion:accepts(p.KEY, shows)) then
     return
   end
   if target and (target.host ~= host or target.origin ~= p.ORIGIN) then
@@ -66,7 +67,6 @@ function EC.ExtendAttach(p)
     persist:set("ImportedTarget", target)
   end
   session, access = p.TAG, nil
-  local shows = p.SHOWS and Observed.parse(p.SHOWS)
   local function write(frame)
     send("ExtendWrite", frame)
   end

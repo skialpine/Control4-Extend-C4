@@ -26,6 +26,10 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   its equipment is on.
 - Added **Power on speed** to **Extend Fan**. It turns the fan on at its preset
   speed, or lets the original choose.
+- **Extend Keypad** copies any keypad that uses Control4's keypad proxy, such as
+  a configurable, wired or Lux keypad, with its buttons, names, taps, links and
+  lights. Update **C4 Extend Connector** in both projects. These keypads have
+  not been tested with real presses.
 
 ### Changed
 

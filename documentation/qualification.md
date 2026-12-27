@@ -2613,3 +2613,24 @@ On the same lab controller, with simulated relay ports and a simulated fan:
 
 What the legacy driver's **Invert Relay Input** reverses was not measured, so
 the replacement leaves an inverted relay for the installer.
+
+### Keypads on the keypad proxy on 2026-12-26
+
+On the same lab controller, without a physical keypad. Quick Setup listed a
+configurable, a wired and a Lux keypad and a ten-button wall mount of another
+brand. The configurable keypad was then copied and its buttons were pressed
+through its proxy.
+
+| Check                                              | Result                                                 |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| Button names, places and sizes                     | Same on the copy                                       |
+| Press, release, single, double and triple tap      | Ran once each at the copy, with the same event IDs     |
+| Copy's button linked to a light                    | The original's button light followed it on and off     |
+| **Follow Bound Color** set to **No**, then **Yes** | Showed the copy's own color, then the light's          |
+| Link removed                                       | The original's own color returned                      |
+| Original's button renamed, removed and added       | Same on the copy. The other button kept its connection |
+
+`SET_LED_ON` and `SET_LED_OFF` belong to the older drivers. On the proxy,
+`KEYPAD_BUTTON_INFO` sets what a light follows. With 10, "programmed", the light
+kept the color from `KEYPAD_BUTTON_COLOR` through presses and changes of its own
+link. With 0, "follow connection", it took its link's color again at once.

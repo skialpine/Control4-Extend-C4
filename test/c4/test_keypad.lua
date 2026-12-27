@@ -297,3 +297,150 @@ end
 assert(not link.receive("light other 2 original\n"))
 expect("")
 link.close()
+
+-- A keypad on Control4's keypad proxy has the buttons its installer gave it. The copy gets the same ones, at the
+-- same places, with their names, links and colors.
+local Catalog = require("c4.catalog")
+local Persist = require("lib.persist")
+link.close()
+Persist:delete("KeypadLights")
+local function proxied(list)
+  local xml = "<State><BUTTON_LIST_INFO>"
+  for _, button in ipairs(list) do
+    xml = xml
+      .. ("<KEYPAD_BUTTON_INFO><BUTTON_ID>%d</BUTTON_ID><NAME>%s</NAME><LED_BEHAVIOR>0</LED_BEHAVIOR>"):format(
+        button[1],
+        button[3]
+      )
+      .. "<ON_COLOR>00ff00</ON_COLOR><OFF_COLOR>000011</OFF_COLOR><CURRENT_COLOR>000011</CURRENT_COLOR>"
+      .. ("<SLOTS>%d</SLOTS></KEYPAD_BUTTON_INFO>"):format(button[2])
+  end
+  return xml .. "</BUTTON_LIST_INFO></State>"
+end
+local buttons = { { 0, 2, "All Off" }, { 2, 1, "Lamp" } }
+function SendUIRequest(device, command)
+  assert(command == "GET_PROPERTIES" and (device == 81 or device == 91))
+  return proxied(buttons)
+end
+function C4:GetDevices(p)
+  if p.C4iNames ~= "keypad_proxy.c4i" then
+    return {}
+  end
+  return {
+    ["81"] = { deviceName = "Wall", roomName = "Hall", protocol = { ["80"] = { driverFileName = "wall pad.c4z" } } },
+    -- One of ours is never offered back.
+    ["91"] = {
+      deviceName = "Copy",
+      roomName = "Hall",
+      protocol = { ["90"] = { driverFileName = "Extend.Keypad.c4z" } },
+    },
+  }
+end
+assert(not next(keypad.discover({})), "an earlier Connector can't add one")
+local found = keypad.discover({}, true)
+target = next(found)
+assert(target == "keypad:wall_pad.c4z/80/81" and not next(found, target))
+assert(Catalog.kindOf(target) == "keypad")
+local row = { target, "Hall", "Wall", false, false, "keypad", found[target].shows }
+assert(Catalog.key(row) == target)
+for _, bad in ipairs({
+  "",
+  "[]",
+  "[1]",
+  '[[0,1,"A"],[0,1,"B"]]',
+  '[[0,2,"A"],[1,1,"B"]]',
+  '[[0.5,1,"A"]]',
+  '[[0,0,"A"]]',
+}) do
+  row[7] = bad
+  assert(not Catalog.key(row), bad)
+end
+
+local proxy, bound = {}, {}
+function C4:SendToProxy(binding, command, p)
+  if binding == 5001 then
+    proxy[#proxy + 1] = command:gsub("_KEYPAD_BUTTON", ""):gsub("KEYPAD_BUTTON_", "")
+      .. " "
+      .. p.BUTTON_ID
+      .. (p.SLOTS and "+" .. p.SLOTS or "")
+      .. (p.NAME and " " .. p.NAME or "")
+  elseif command:match("^DO_") then
+    bound[#bound + 1] = binding .. command
+  end
+end
+function C4:AddDynamicBinding(id, _, _, name)
+  bound[#bound + 1] = id .. " " .. name
+end
+function C4:RemoveDynamicBinding(id)
+  bound[#bound + 1] = "-" .. id
+end
+local function took(list, text)
+  local got = table.concat(list, ", ")
+  assert(got == text, got)
+  for i in ipairs(list) do
+    list[i] = nil
+  end
+end
+for button = 1, 10 do
+  for _, name in ipairs({ "Follow Bound Color", "On Color", "Off Color" }) do
+    Properties["Button " .. button .. " " .. name] = name:find("Follow") and "Yes" or "0,0,0"
+  end
+end
+function C4:UpdateProperty(name, value)
+  Properties[name] = value
+end
+local function join(copy, key)
+  local offered, peer = keypad.discover({}, true), nil
+  local receive = Link.receiver("test", copy, key, function(frame)
+    peer.receive(frame)
+  end, keypad.parse(offered[key].shows))
+  peer = Server.open(Exports.new(offered), { [key] = true }, "test", function(frame)
+    assert(receive(frame))
+  end, { [key] = true })
+  peer.offer()
+  return peer
+end
+changes = {}
+function C4:SendToDevice(id, _, p)
+  changes[#changes + 1] = id .. "/" .. p.BUTTON_ID .. "=" .. (p.LED_BEHAVIOR or p.CURRENT_COLOR)
+end
+client = Client.new()
+link = join(client, target)
+took(proxy, "NEW 0+2 All Off, NEW 2+1 Lamp")
+took(bound, "300 All Off Button Link, 306 Lamp Button Link")
+assert(Properties["Button 2 On Color"] == "0,255,0" and Properties["Button 2 Off Color"] == "0,0,17")
+for _, event in ipairs({ 5201, 5200, 5203 }) do
+  OnDeviceEvent(81, event)
+end
+took(proxy, "ACTION 2, ACTION 2, CLICK_COUNT 2")
+took(bound, "306DO_PUSH, 306DO_CLICK")
+OBC[306](306, "BUTTON_LINK", true)
+RFP[306](306, "BUTTON_COLORS", { ON_COLOR = "ff0000", OFF_COLOR = "110000" })
+RFP[306](306, "MATCH_LED_STATE", { STATE = true })
+expect("81/2=10, 81/2=ff0000")
+
+-- The original's buttons were changed: one renamed, one gone and two new. Nothing else is added again.
+link.close()
+client:disconnect()
+changes = {}
+buttons = { { 0, 2, "Everything" }, { 3, 1, "Fan" }, { 9, 1, "Ten" } }
+Properties["Button 1 On Color"] = "1,2,3"
+link = join(client, target)
+took(proxy, "INFO 0 Everything, DELETE 2, NEW 3+1 Fan, NEW 9+1 Ten")
+took(bound, "-306, 309 Fan Button Link, 327 Ten Button Link")
+assert(not RFP[306] and Properties["Button 1 On Color"] == "1,2,3", "the installer's colors stay")
+OnDeviceEvent(81, 5901)
+took(proxy, "ACTION 9")
+link.close()
+client:disconnect()
+
+-- After a restart the saved buttons are there before the original is.
+bound = {}
+client = Client.new()
+client:addLinks(target)
+took(bound, "300 Everything Button Link, 309 Fan Button Link, 327 Ten Button Link")
+assert(client:configure(target, client.saved()))
+-- Another keypad takes over only with its buttons in the same places.
+local same, other = keypad.parse(found[target].shows), client.saved()
+assert(client:accepts(target, same) and not client:accepts("keypad:b.c4z/1/2", same))
+assert(client:accepts("keypad:b.c4z/1/2", other) and not client:accepts("control4_keypad_kpz-31-w.c4i/9"))
