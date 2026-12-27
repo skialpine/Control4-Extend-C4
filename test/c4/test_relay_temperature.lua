@@ -35,7 +35,8 @@ function C4:SendToProxy(binding, command, params, kind)
 end
 
 local frames = {}
-local child = Relay.new("relay")
+local child = Relay.new()
+child.addConnections(module .. "/61")
 local function connect(tag)
   local server
   local receive = child.connectPorts(tag, function(frame)
@@ -106,5 +107,5 @@ server.close()
 -- The module with eight ports has no temperature.
 OBC[300], RFP[300] = nil, nil
 assert(IO.channel(IO.extender, 61, { room = "Workshop", device = "Extender" }, {}).readings == nil)
-assert(not Relay.new("extender").connectPorts("three", error, true)("temp three 1003 60\n"))
+assert(not Relay.new().connectPorts("three", error, true, IO.extender .. "/61")("temp three 1003 60\n"))
 assert(OBC[300] == nil and RFP[300] == nil)

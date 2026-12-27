@@ -19,7 +19,19 @@
     <category>Utility</category>
   </composer_categories>
   <conditionals/>
-  <events/>
+  <events>
+    <!-- Declared here because a combo driver's events don't show in Programming when it adds them itself. -->
+    <event>
+      <id>1</id>
+      <name>Opened</name>
+      <description>When NAME opens (a single relay or contact)</description>
+    </event>
+    <event>
+      <id>2</id>
+      <name>Closed</name>
+      <description>When NAME closes (a single relay or contact)</description>
+    </event>
+  </events>
   <config>
     <script file="driver.lua" jit="1"/>
     <documentation file="www/documentation/index.html"/>
@@ -142,50 +154,5 @@
   </config>
   <capabilities/>
   <proxies/>
-  <connections>
-    <connection>
-      <id>100</id>
-      <facing>6</facing>
-      <connectionname>SPST Relay Port 1</connectionname>
-      <type>1</type>
-      <consumer>False</consumer>
-      <audiosource>False</audiosource>
-      <videosource>False</videosource>
-      <linelevel>True</linelevel>
-      <classes><class><classname>RELAY</classname></class></classes>
-    </connection>
-    <connection>
-      <id>101</id>
-      <facing>6</facing>
-      <connectionname>SPST Relay Port 2</connectionname>
-      <type>1</type>
-      <consumer>False</consumer>
-      <audiosource>False</audiosource>
-      <videosource>False</videosource>
-      <linelevel>True</linelevel>
-      <classes><class><classname>RELAY</classname></class></classes>
-    </connection>
-    <connection>
-      <id>202</id>
-      <facing>6</facing>
-      <connectionname>Internal Magnetic Contact</connectionname>
-      <type>1</type>
-      <consumer>False</consumer>
-      <audiosource>False</audiosource>
-      <videosource>False</videosource>
-      <linelevel>True</linelevel>
-      <classes><class><classname>CONTACT_SENSOR</classname></class></classes>
-    </connection>
-    <connection>
-      <id>300</id>
-      <facing>6</facing>
-      <connectionname>Temperature</connectionname>
-      <type>1</type>
-      <consumer>False</consumer>
-      <audiosource>False</audiosource>
-      <videosource>False</videosource>
-      <linelevel>True</linelevel>
-      <classes><class><classname>TEMPERATURE_VALUE</classname></class></classes>
-    </connection>
-  </connections>
+  <connections/>
 </devicedata>

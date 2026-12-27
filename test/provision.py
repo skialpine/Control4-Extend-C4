@@ -12,8 +12,8 @@ args = parser.parse_args()
 with ZipFile(args.package) as archive:
     html = archive.read("www/html/index.html").decode()
     lua = archive.read("driver.lua").decode()
-    for child in ("Extend.Light.c4z", "Extend.Relay.c4z", "Extend.Switch.c4z", "Extend.Extender.c4z", "Extend.Z2IO.c4z", "Extend.Keypad.c4z", "Extend.Blind.c4z",
-                  *(f"Extend.Fan.{n}-speed.c4z" for n in range(1, 8))):
+    for child in ("Extend.Light.c4z", "Extend.Relay.c4z", "Extend.Switch.c4z", "Extend.Keypad.c4z", "Extend.Blind.c4z",
+                  *(f"Extend.Fan.{n}-speed{turns}.c4z" for n in range(1, 8) for turns in ("", "-reverse"))):
         assert archive.read("c4z/" + child) == (args.package.parent.parent / "carried" / child).read_bytes()
 assert "package.preload['lib.embedded']" in lua
 pos = html.rindex("Kit.connectDriver({")

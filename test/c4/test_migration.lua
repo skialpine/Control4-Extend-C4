@@ -79,10 +79,13 @@ function C4:GetBindingsByDevice(id)
   end
   return { bindings = rows }
 end
-function C4:Bind(provider, binding, consumer, consumerBinding)
+function C4:Bind(provider, binding, consumer, consumerBinding, class)
   if not stuck then
-    wires[consumer .. ":" .. consumerBinding] = { provider, binding }
+    wires[consumer .. ":" .. consumerBinding] = { provider, binding, class }
   end
+end
+function C4:Unbind(consumer, binding)
+  wires[consumer .. ":" .. binding] = nil
 end
 function C4:GetBoundConsumerDevices(provider, binding)
   for consumer, wire in pairs(wires) do
@@ -230,7 +233,7 @@ for _ = 1, 10 do
     ShimFireTimers("Extend.Migration.Links")
   end
 end
-assert(answer.error:match("Button links") and row(100).stage == "started")
+assert(answer.error:match("Connections could not") and row(100).stage == "started")
 stuck = false
 
 assert(migrate(100, lamp).stage == "moved" and #added == 1)
@@ -454,7 +457,7 @@ wires = { ["400:7"] = { 130, 90 }, ["400:8"] = { 131, 300 }, ["400:9"] = { 140, 
 local scenesMoved = moves
 assert(replace(130, shade).stage == "moved" and replace(140, ceiling).stage == "moved")
 local function at(consumer)
-  return table.concat(wires[consumer], ":")
+  return wires[consumer][1] .. ":" .. wires[consumer][2]
 end
 assert(at("400:7") == "220:203" and at("400:8") == "221:300", at("400:7") .. " " .. at("400:8"))
 assert(at("400:9") == "230:205" and at("400:10") == "230:204" and moves == scenesMoved)
@@ -466,3 +469,45 @@ local saved = migration:records()
 saved["130"].family = nil
 require("lib.persist"):set(migration:slot(), saved)
 assert(migration:records()["130"].family == "light")
+
+-- A relay keeps its contact, its relay and the lights it presses, on the same connections. Its events have
+-- the same IDs, so a script counts once it is on the same event of the new device.
+reset()
+local gate = "single-relay:relaysingle_gate.c4i/70"
+devices =
+  { ["130"] = { driverFileName = "chowmain_link_relay.c4z", deviceName = "Gate", roomName = "Den", roomId = 9 } }
+properties[130] = { ["Device ID"] = "70", ["Device ID Selected"] = "[70] Gate", ["Invert Relay Input"] = "Normal" }
+created["240"] = { driverFileName = "Extend.Relay.c4z", roomName = "Den", roomId = 9 }
+names[130], names[240] = "Gate", "New gate"
+host.rows = { { gate, "Yard", "Gate", false, true, "single-relay" } }
+function host.add(p, done)
+  assigned[p.id] = 240
+  done({ added = true })
+end
+wires = {
+  ["600:1"] = { 130, 10, "CONTACT_SENSOR" },
+  ["601:1"] = { 130, 11, "RELAY" },
+  ["130:71"] = { 602, 300, "BUTTON_LINK" },
+  ["130:1"] = { 700, 1, "CHOWMAIN_LINK" },
+}
+programs = { event_mgr = { script(130, 1, 500) } }
+-- A button link that doesn't take stays on the old device, so another try moves it.
+local bind = C4.Bind
+function C4:Bind(provider, ...)
+  return provider ~= 602 and bind(self, provider, ...) or nil
+end
+assert(not replace(130, gate), "it is still being checked")
+for _ = 1, 10 do
+  ShimFireTimers("Extend.Migration.Links")
+end
+assert(wires["130:71"] and row(130).stage ~= "moved")
+C4.Bind = bind
+assert(migrate(130, gate).stage == "moved")
+assert(wires["600:1"][1] == 240 and wires["600:1"][2] == 10 and wires["600:1"][3] == "CONTACT_SENSOR")
+assert(wires["601:1"][1] == 240 and wires["601:1"][2] == 11 and wires["601:1"][3] == "RELAY")
+assert(wires["240:71"][1] == 602 and wires["240:71"][2] == 300 and wires["130:71"] == nil and wires["130:1"])
+assert(names[240] == "Gate" and #row(130).remaining == 1 and row(130).remaining[1].todo == "copy")
+programs = { event_mgr = { script(130, 1, 500), script(240, 2, 500) } }
+assert(#row(130).remaining == 1, "the same script on another event isn't a copy")
+programs = { event_mgr = { script(130, 1, 500), script(240, 1, 500) } }
+assert(#row(130).remaining == 0 and retire(130).ready)

@@ -53,7 +53,8 @@ end
 
 local channel = IO.channel(file, 61, { room = "Workshop", device = "Module" }, {})
 assert(channel.kind == "z2io")
-local child = Relay.new("z2io")
+local child = Relay.new()
+child.addConnections(file .. "/61")
 local function connect(tag, control)
   local server
   local receive = child.connectPorts(tag, function(frame)
@@ -184,12 +185,8 @@ C4.GetVariable, C4.GetBoundConsumerDevices = direct, bindings
 local other = Relay.open(IO.channel(IO.extender, 61, { room = "Workshop", device = "Extender" }, {}), "four", error)
 assert(not other.receive("ir four 202 PULSE " .. data .. "\n") and #codes == 5)
 assert(Peer.z2io({ protocol = 3 }) and not Peer.z2io({ protocol = 2 }) and not Peer.z2io(nil))
-local wanted
-function C4:GetDevices(query)
-  assert((query.C4iNames:find(file, 1, true) ~= nil) == wanted)
-  return {}
+function C4:GetDevices()
+  return { [61] = { driverFileName = file, deviceName = "Module", roomName = "Den" } }
 end
-for _, value in ipairs({ true, false }) do
-  wanted = value
-  IO.discover({}, not wanted)
-end
+C4.GetRoomID = nil
+assert(IO.discover({})[file .. "/61"].kind == "z2io" and not next(IO.discover({}, { z2io = true })))

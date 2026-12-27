@@ -97,7 +97,7 @@
 <!-- #embed ../../../../src/extend/batch.html -->
   <section class="card" id="migrate" aria-labelledby="migrate-title" hidden>
     <h2 id="migrate-title" tabindex="-1">Replace legacy devices</h2>
-    <p class="setup-detail">Each new device takes the old one’s name, room, scenes and button links. The old device stays until you remove it.</p>
+    <p class="setup-detail">Each new device takes the old one’s name and room, and its scenes, button links and connections where it can. The old device stays until you remove it.</p>
     <p class="setup-detail" id="migrate-status" role="status"></p>
     <ul class="add-list" id="migrate-rows"></ul>
     <label><input id="migrate-backup" type="checkbox"> I have a current backup of this project</label>
@@ -127,8 +127,10 @@
   "use strict";
   let busy = false, opening = true, catalog, action, paired, poll, controllers = [], manual = false;
   const label = (...parts) => parts.filter(Boolean).join(" · ");
-  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay", extender:"Contact/Relay Extender", z2io:"Z2IO", keypad:"Keypad", color:"Color light", blind:"Blind", "fan-1":"On/off fan" })[family] || family.replace(/^fan-(\d)$/, "$1-speed fan");
+  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay module", "single-relay":"Relay", sensor:"Contact sensor", extender:"Contact/Relay Extender", z2io:"Z2IO", keypad:"Keypad", color:"Color light", blind:"Blind", "fan-1":"On/off fan" })[family] || family.replace(/^fan-(\d)-reverse$/, "$1-speed reversible fan").replace(/^fan-(\d)$/, "$1-speed fan");
   const modules = {
+    sensor:"Open or closed",
+    "single-relay":"Relay and its state",
     relay:"2 relay outputs · 1 magnetic contact",
     extender:"4 relay outputs · 4 contact inputs",
     z2io:"Up to 2 relay outputs and 5 contact inputs · 2 IR outputs · Temperature and humidity"
@@ -241,15 +243,15 @@
       const family = light.kind || (light.dims ? "dimmer" : "switch");
       seen[light.id] = {
         recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" ? ["switch","experience"] : [family],
-        originFamily:family in modules ? "relay" : family.replace(/^fan-\d$/, "fan"),
-        description:family in modules ? modules[family] + (light.control ? "" : " · Read only") : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
+        originFamily:family in modules ? "relay" : family.replace(/^fan-\d(-reverse)?$/, "fan"),
+        description:family in modules ? modules[family] + (light.control || family === "sensor" ? "" : " · Read only") : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
         existing:!!light.destination, locked:!!light.destination, status:light.status,
         mapping:light.destination && label(light.localRoom, light.destination)
       };
     }
     const type = el("setup-kind");
     type.options[0].text = "All devices";
-    for (const [value, name] of [["color","Color lights"],["blind","Blinds"],["fan","Fans"],["relay","Relays"],["keypad","Keypads"]]) {
+    for (const [value, name] of [["color","Color lights"],["blind","Blinds"],["fan","Fans"],["relay","Relays and contacts"],["keypad","Keypads"]]) {
       const option = Array.from(type.options).find(item => item.value === value);
       const present = Object.values(seen).some(row => row.originFamily === value);
       if (present && !option) type.add(new Option(name, value));
@@ -328,8 +330,8 @@
     if (busy || el("review").disabled) return;
     const items = picker.selected;
     show("preview");
-    text("review-detail", (items.some(item => item.family in modules)
-      ? "These relays switch real equipment. Bind each port separately in Connections. "
+    text("review-detail", (items.some(item => item.family in modules && item.family !== "sensor")
+      ? "These relays switch real equipment. Follow Extend Relay’s guide to connect them. "
       : "Check the original and destination before adding devices. ") +
       batchNotice(items.length, items.length * catalog.seconds.add));
     text("preview-rows","");
@@ -453,6 +455,7 @@
   const issues = {
     unselected:"It copies nothing. Choose its device in the old driver, or delete it in Composer.",
     unlisted:"Its original is not shared by the other project, or is a type Extend does not support.",
+    inverted:"It is set to Invert Relay Input, which Extend Relay does not have. Set it to Normal and check what uses it, then refresh.",
     duplicate:"Another old device copies the same original. Delete one in Composer, then refresh.",
     unreadable:"Its settings could not be read. Choose Refresh to try again.",
     unknown:"This version of the old driver is not recognized. Add its replacement from the device list."

@@ -23,6 +23,7 @@ local devices = {
   [51] = row("Copied shade", "blind.c4i", 50, "Extend.Blind.c4z"),
   [61] = row("Copied lamp", "light_v2.c4i", 60, "Extend.Light.c4z"),
   [71] = row("Fast fan", "fan.c4i", 70, "fast.c4i"),
+  [81] = row("Plug", "light.c4i", 80, "old.c4i"),
 }
 function C4:GetDevices(filter)
   local found = {}
@@ -47,11 +48,13 @@ local vars = {
   [31] = { [1000] = "1", [1001] = "60", [1006] = "80", [1200] = "0.64,0.33,0", [6661] = color },
   [41] = { [1000] = "1", [1001] = "60", [6661] = "<DynamicCapabilities><dimmer>True</dimmer></DynamicCapabilities>" },
   [61] = { [1000] = "1", [1001] = "60", [6661] = color },
+  [81] = { [1000] = "1" },
 }
 function C4:GetVariable(device, id)
   return vars[device] and vars[device][id]
 end
-local fan = "<fan_setup><speeds_count>%d</speeds_count><preset_speed>1</preset_speed></fan_setup>"
+local fan =
+  "<fan_setup><speeds_count>%d</speeds_count><can_reverse>False</can_reverse><preset_speed>1</preset_speed></fan_setup>"
 function SendUIRequest(device)
   return device == 21 and fan:format(3)
     or device == 71 and fan:format(9)
@@ -67,21 +70,31 @@ function C4:SendToDevice(device, command, params)
   sent[#sent + 1] = { device, command, params }
 end
 local function discover()
-  return Motion.discover(Link.discover(Catalog.profiles, true))
+  return Motion.discover(Link.discover(Catalog.profiles, true), true)
 end
 
 -- The catalog lists every original of any brand, and no copy.
 local blindKey, fanKey, lampKey = "blind:some_shade.c4z/10/11", "fan-3:fan.c4i/20/21", "color:color.c4z/30/31"
+local plainKey, plugKey = "dimmer:plain.c4z/40/41", "switch:old.c4i/80/81"
 local count = 0
 for key, item in pairs(discover()) do
   count = count + 1
   assert(({ [blindKey] = "blind", [fanKey] = "fan-3", [lampKey] = "color" })[key] == item.kind, key)
+  if key == plainKey or key == plugKey then
+    assert(item.dims == (key == plainKey) and item.command and not item.indicate and not item.shows)
+  end
 end
-assert(count == 3)
-assert(not next(Link.discover(Catalog.profiles)), "an earlier Connector is offered no color lights")
+assert(count == 5)
+assert(not next(Link.discover(Catalog.profiles)), "an earlier Connector is offered no other lights")
 for key, kind in pairs({ [blindKey] = "blind", [fanKey] = "fan-3", [lampKey] = "color" }) do
   assert(Catalog.kindOf(key) == kind)
 end
+-- A fan's direction control is another package, which an earlier Connector doesn't know.
+fan = fan:gsub("False", "True")
+-- The key stays, so a copy added before keeps its original.
+assert(discover()[fanKey].kind == "fan-3-reverse" and Motion.discover({}, false)[fanKey].kind == "fan-3")
+assert(Catalog.packageFor("fan-3-reverse") == "Extend.Fan.3-speed-reverse.c4z")
+fan = fan:gsub("True", "False")
 assert(Catalog.packageFor("fan-3") == "Extend.Fan.3-speed.c4z" and Catalog.packageFor("blind") == "Extend.Blind.c4z")
 assert(Catalog.packageFor("color") == "Extend.Light.c4z")
 assert(Catalog.key({ lampKey, "Den", "Lamp", true, true, "color", "1 2000 6500 65535" }) == lampKey)
@@ -265,3 +278,20 @@ Imports.close()
 clock.run(3600000)
 assert(browses == 4, "a closed link asks nothing")
 side.close()
+
+-- A fan added without its direction keeps following an original that reverses, and so does one added with it.
+fan = fan:gsub("False", "True")
+for _, file in ipairs({ "Extend.Fan.3-speed.c4z", "Extend.Fan.3-speed-reverse.c4z" }) do
+  local kind
+  function C4:GetDevices(filter)
+    return filter.DeviceIds and { [91] = { driverFileName = file } } or list(self, filter)
+  end
+  function C4:SendToDevice(device, command, params)
+    kind = device == 91 and command == "ExtendAttach" and params.KIND or kind
+  end
+  persist:set("ImportedLights/origin", { [fanKey] = 91 })
+  connect()
+  assert(kind == "fan-3", file)
+  Imports.close()
+  side.close()
+end

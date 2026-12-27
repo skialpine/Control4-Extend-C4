@@ -25,8 +25,8 @@ original. This has been tested with a simulated light, not with a real one.
 
 In Composer **Programming**, select this light under Device Events. Under
 **Buttons Events**, choose **Top** or **Bottom**, then **Pressed**,
-**Released**, **Single Tap**, **Double Tap** or **Triple Tap**. Outlets and
-color lights have no buttons here.
+**Released**, **Single Tap**, **Double Tap** or **Triple Tap**. Only LDZ-101,
+LDZ-102 and LDZ-5S1 originals have these events.
 
 <!-- #embed ../../../../documentation/control-another-light.md -->
 

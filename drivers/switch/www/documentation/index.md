@@ -20,7 +20,7 @@ confirmed state.
 ## Program It
 
 In Composer **Programming**, use **Turn On**, **Turn Off** and **Toggle**, and
-the events for the original's **Top** and **Bottom** buttons.
+the events for an LDZ-5S1's **Top** and **Bottom** buttons.
 
 <!-- #embed ../../../../documentation/control-another-light.md -->
 

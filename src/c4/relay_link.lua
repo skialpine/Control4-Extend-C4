@@ -1,11 +1,16 @@
--- One project subscription per module, with independent sequences per port.
+-- Extend Relay and the original it copies: a module, a single relay or a contact. One project subscription
+-- per original, with independent sequences per port. The original's layout decides the connections.
 local Binary = require("extend.binary")
 local Relay = require("extend.relay")
 local Link = require("c4.binary_link")
 local IO = require("c4.wireless_io")
 local metrics = require("c4.performance")
 local values = require("lib.values")
+local constants = require("constants")
+local Buttons = require("extend.button_links")
 local M = {}
+-- A single device's events in driver.xml, and the button links that are pressed with them.
+local OPENED, CLOSED = { event = 1, link = 71, name = "Opened" }, { event = 2, link = 72, name = "Closed" }
 local actions = { OPEN = "open", CLOSE = "close", TOGGLE = "toggle" }
 local infrared = { PULSE = true, START = true, FORCE_START = true, STOP = true }
 
@@ -114,12 +119,34 @@ local function reading(layout, tag, frame)
   return true
 end
 
-function M.new(kind)
-  kind = kind or "relay"
-  local layout = IO.layouts[kind]
-  local targets, retire, dispatch, transmit = {}
-  connectSensors(layout.sensors or {})
+-- Fires the event of a single device's change and presses the button linked to it.
+local function announce(buttons, change)
+  C4:FireEventByID(change.event)
+  buttons:event(change.link, "down")
+  buttons:event(change.link, "up")
+end
+
+local function addConnections(layout, buttons)
   for port, class in pairs(layout.ports) do
+    C4:AddDynamicBinding(port, "CONTROL", true, layout.names[port], class, false, false)
+  end
+  for binding, sensor in pairs(layout.sensors or {}) do
+    local class = sensor.scale == "PERCENT" and "HUMIDITY_VALUE" or "TEMPERATURE_VALUE"
+    C4:AddDynamicBinding(binding, "CONTROL", true, sensor.name, class, false, false)
+  end
+  if layout.reports then
+    for _, change in ipairs({ OPENED, CLOSED }) do
+      buttons:add(change.link, change.name .. " Button Link")
+    end
+  end
+end
+
+function M.new()
+  local relay, layout = { kinds = IO.layouts }, nil
+  local buttons = Buttons.new()
+  local targets, retire, dispatch, transmit = {}, nil, nil, nil
+
+  local function addPort(port, class)
     local target = Binary.new(port)
     if class == "IR_OUT" then
       RFP[port] = function(_, verb, params)
@@ -148,15 +175,55 @@ function M.new(kind)
         end, action)
       end)
     end
+    if port == layout.reports then
+      target.changed = function(closed)
+        announce(buttons, closed and CLOSED or OPENED)
+      end
+    end
   end
-  local function disconnect()
+
+  -- Call this from OnDriverInit for a saved original. Director then keeps what is connected.
+  function relay.addConnections(key)
+    local kind = IO.kindOf(key)
+    if layout or not kind then
+      return
+    end
+    layout = IO.layouts[kind]
+    addConnections(layout, buttons)
+    connectSensors(layout.sensors or {})
+    for port, class in pairs(layout.ports) do
+      addPort(port, class)
+    end
+  end
+
+  -- What Composer shows besides the connections. It needs a device that has started.
+  function relay.show()
+    local scale = false
+    for _, sensor in pairs(layout and layout.sensors or {}) do
+      scale = scale or not sensor.scale
+    end
+    C4:SetPropertyAttribs("Temperature Scale", scale and constants.SHOW_PROPERTY or constants.HIDE_PROPERTY)
+  end
+
+  -- An original of another kind has other connections.
+  function relay:accepts(key)
+    local kind = IO.kindOf(key)
+    return kind ~= nil and (layout == nil or layout == IO.layouts[kind])
+  end
+
+  function relay.disconnect()
     if retire then
       retire()
     end
     retire, dispatch, transmit = nil, nil, nil
   end
-  local function connect(tag, write, control)
-    disconnect()
+
+  function relay.connectPorts(tag, write, control, key)
+    relay.disconnect()
+    if not layout then
+      relay.addConnections(key)
+      relay.show()
+    end
     local receive
     receive, retire = Link.receiver(tag, targets)
     UpdateProperty("Driver Status", "Waiting for feedback")
@@ -168,16 +235,20 @@ function M.new(kind)
         write(table.concat({ "ir", tag, port, verb, C4:Base64Encode(data) }, " ") .. "\n")
       end
     end
+    local connected = "Connected"
+    for _, class in pairs(control and {} or layout.ports) do
+      connected = class == "CONTACT_SENSOR" and connected or "Connected. Outputs are read only"
+    end
     return function(frame)
       local started = metrics:start("relay.feedback")
       local accepted = receive(frame) or reading(layout, tag, frame)
       metrics:finish(started, accepted and "ok" or "rejected")
       if accepted then
-        UpdateProperty("Driver Status", control and "Connected" or "Connected. Outputs are read only")
+        UpdateProperty("Driver Status", connected)
       end
       return accepted
     end
   end
-  return { kind = kind, connectPorts = connect, disconnect = disconnect }
+  return relay
 end
 return M

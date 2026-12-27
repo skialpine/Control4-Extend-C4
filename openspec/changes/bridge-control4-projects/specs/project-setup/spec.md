@@ -21,7 +21,7 @@ A missing source SHALL disable control and offer reviewed reassignment while ret
 - **THEN** setup identifies the missing target and requires confirmation before mapping another keypad
 
 ### Requirement: Guided migration
-Quick Setup SHALL offer to replace the legacy link lights and keypads of the destination project. Each replacement SHALL be selected and confirmed by the installer. It SHALL take the old device's name and room, and a light's scenes and button links, with readback. Programming, keypad links and anything else that cannot be moved SHALL be listed for the installer to finish in Composer.
+Quick Setup SHALL offer to replace the legacy link lights, keypads, blinds, fans, relays and contact sensors of the destination project. Each replacement SHALL be selected and confirmed by the installer. It SHALL take the old device's name and room, and a light's scenes and button links, with readback. Programming, keypad links and anything else that cannot be moved SHALL be listed for the installer to finish in Composer.
 
 #### Scenario: Replace a matched light
 - **WHEN** the installer selects an old light whose original is shared and confirms a current backup
@@ -31,6 +31,11 @@ Quick Setup SHALL offer to replace the legacy link lights and keypads of the des
 #### Scenario: Replace a blind or fan
 - **WHEN** the installer replaces a matched legacy blind or fan
 - **THEN** the new device takes its name, room and button links, and an original of another kind with the same ID is never offered
+
+#### Scenario: Replace a relay or contact sensor
+- **WHEN** the installer replaces a matched legacy relay or contact sensor
+- **THEN** the new device takes its name, room, button links and connected devices
+- **AND** a relay set to show the reverse of its original is listed as one that can't be replaced
 
 #### Scenario: Replace many devices
 - **WHEN** the installer selects several old devices

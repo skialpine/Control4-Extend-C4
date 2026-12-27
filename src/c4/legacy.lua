@@ -4,13 +4,18 @@ local Catalog = require("c4.catalog")
 local Legacy = {}
 local KEYPAD = "chowmain_link_keypad.c4z"
 -- Each legacy driver by file: its family, its proxy, and its button links by ID with ours. The proxy
--- of a blind also has links of its own, and Extend Blind has the same ones.
+-- of a blind also has links of its own, and Extend Blind has the same ones. A sensor and a relay have no
+-- proxy. Extend Relay has their events and connections under the same IDs: `ports` for a contact or relay,
+-- and `presses` for the button links that they press.
 local light = { family = "light", proxy = "light_v2.c4i", links = { [86] = 300, [91] = 301, [81] = 302 } }
 local fan = { family = "fan", proxy = "fan.c4i", links = { [90] = 205, [91] = 203, [92] = 204 } }
+local ports, presses = { [10] = true, [11] = true }, { [71] = true, [72] = true }
 local files = {
   [KEYPAD] = { family = "keypad", links = {} },
   ["chowmain_link_light.c4z"] = light,
   ["chowmain_link_blind.c4z"] = { family = "blind", proxy = "blind.c4i", links = { [90] = 203 }, native = true },
+  ["chowmain_link_sensor.c4z"] = { family = "sensor", links = {}, ports = ports, presses = presses },
+  ["chowmain_link_relay.c4z"] = { family = "relay", links = {}, ports = ports, presses = presses },
 }
 for speeds = 1, 7 do
   files["chowmain_link_fan_" .. speeds .. ".c4z"] = fan
@@ -32,10 +37,13 @@ end
 -- The family of an original in the catalog that a legacy device can copy, or nil.
 local function familyOf(row)
   local kind = row[6]
-  if kind == "color" or Catalog.profiles[row[1]:match("^[^/]+")] then
+  local named = Catalog.kindOf(row[1])
+  if kind == "color" or named == "dimmer" or named == "switch" or Catalog.profiles[row[1]:match("^[^/]+")] then
     return "light"
+  elseif kind == "single-relay" then
+    return "relay"
   end
-  return kind == "blind" and kind or kind and kind:match("^(fan)%-") or nil
+  return (kind == "blind" or kind == "sensor") and kind or kind and kind:match("^(fan)%-") or nil
 end
 
 local function id(value)
@@ -83,6 +91,7 @@ end
 --   "unselected" it copies nothing          "unlisted" the original isn't shared
 --   "renamed"    the original's name differs, so its ID may now belong to another device
 --   "duplicate"  another device copies the same original
+--   "inverted"   a relay that shows and switches the reverse of its original, which Extend Relay can't
 --   "keypad"     the installer chooses its original          "unknown" an unexpected driver
 --   "unreadable" its settings could not be read, so what it copies isn't known
 function Legacy.review(rows)
@@ -99,10 +108,10 @@ function Legacy.review(rows)
         family = driver.family,
       }
       result[#result + 1] = row
-      if not driver.proxy then
+      if driver.family == "keypad" then
         row.issue = not properties and "unreadable" or source and "keypad" or "unselected"
       else
-        row.proxy = proxyOf(device, driver.proxy)
+        row.proxy = driver.proxy and proxyOf(device, driver.proxy)
         -- Rooms, scenes and Programming show the proxy's name, not the driver's.
         row.name = row.proxy and C4:GetDeviceDisplayName(row.proxy) or row.name
         local original = source and originals[source]
@@ -110,7 +119,8 @@ function Legacy.review(rows)
         original = original and familyOf(original) == driver.family and original or nil
         row.issue = not properties and "unreadable"
           or not source and "unselected"
-          or not row.proxy and "unknown"
+          or driver.proxy and not row.proxy and "unknown"
+          or properties["Invert Relay Input"] == "Invert" and "inverted"
           or not original and "unlisted"
           or nil
         if original then

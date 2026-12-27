@@ -13,14 +13,19 @@ in its room's **Lights** menu, as Control4's own fans are.
 
 > [!NOTE]
 > This has been tested with a simulated fan, not with a real one. Try every
-> speed before you rely on it.
+> speed, and the direction, before you rely on it.
 
 ## Speeds
 
 Quick Setup adds the fan with the original's number of speeds. If that number
 changes later, delete this fan and add it again. The preset speed is the
-original's own, so a change in either project shows in both. Reversing the fan
-is not supported.
+original's own, so a change in either project shows in both.
+
+## Direction
+
+If the original can reverse, Quick Setup lists it as a reversible fan. Change
+the direction in the app or Programming in either project. A fan added before
+this was supported has no direction control. Delete it and add it again.
 
 ## Buttons
 

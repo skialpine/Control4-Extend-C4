@@ -41,7 +41,11 @@ local function device(id, entry)
   local result = C4:GetDevices({ DeviceIds = tostring(id) }) or {}
   local row = result[id] or result[tostring(id)]
   if
-    row and (row.driverFileName == Catalog.packageFor(entry[6]) or (binary(entry) and row.driverFileName == experience))
+    row
+    and (
+      Motion.plain(row.driverFileName) == Motion.plain(Catalog.packageFor(entry[6]))
+      or (binary(entry) and row.driverFileName == experience)
+    )
   then
     return row
   end
@@ -71,7 +75,7 @@ local function attach(key, id)
     ROOM = row[2],
     NAME = row[3],
     -- Extend Light takes a light with color as it takes any other.
-    KIND = row[6] ~= "color" and row[6] or nil,
+    KIND = row[6] ~= "color" and Motion.plain(row[6]) or nil,
     SHOWS = row[7],
     DIMS = row[4] and "yes" or "no",
     CONTROL = row[5] and "yes" or "no",
@@ -95,6 +99,7 @@ local function missing()
         or Catalog.kindOf(key)
       local row = device(id, { [6] = kind })
       if row then
+        kind = kind .. (row.driverFileName:match("%-reverse") or "")
         local props = GetDeviceProperties(id) or {}
         result[#result + 1] = {
           old = key,
@@ -163,19 +168,20 @@ local function changed(old, row)
   return false
 end
 
--- After the original's controller restarts, a color light reports no color until its own driver
--- connects, so the list can leave it out. Look again, less often each time.
+-- After the original's controller restarts, a light of another brand reports no color, and may report no
+-- dimming, until its own driver connects, so the list can leave it out. Look again, less often each time.
 local lookAgain, wait = "Extend.LookAgain", nil
-local awaitColor
-function awaitColor(browse)
+local late = { color = true, dimmer = true, switch = true }
+local awaitLights
+function awaitLights(browse)
   CancelTimer(lookAgain)
   for key in pairs(assigned) do
-    if Catalog.kindOf(key) == "color" and not snapshot.byId[key] then
+    if late[Catalog.kindOf(key)] and not snapshot.byId[key] then
       wait = math.min((wait or 5000) * 2, 3600000)
       SetTimer(lookAgain, wait, function()
         -- A new list would end the additions still running from the old one.
         if link and batch:running() then
-          awaitColor(browse)
+          awaitLights(browse)
         elseif link then
           browse()
         end
@@ -222,7 +228,7 @@ local function browse(done, all)
         attach(key, id)
       end
     end
-    awaitColor(browse)
+    awaitLights(browse)
     if pending then
       local request = pending
       pending = nil

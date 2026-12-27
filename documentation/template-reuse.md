@@ -148,6 +148,15 @@ The answers add `motion: true`, and the Finite Labs answers add `blind`.
 - `extend.lighting` now carries color. It also no longer stops the light library
   when the transport's `send` returns `true`.
 
+## Extend Template v0.0.22
+
+- `extend.fan` and `extend.observed_motion` carry a fan's direction. `c4.motion`
+  adds a package for each speed count with it.
+- `Observed.light` replaces `Observed.colored`, so `c4.light_link` finds dimmers
+  and switches of any brand too.
+- `extend.binary` reports each change through `changed`, which Extend Relay's
+  events and button links use.
+
 ## Pending in the Finite Labs template
 
 `src/lib/light/caps.lua` and `types.lua` carry
