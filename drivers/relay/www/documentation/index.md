@@ -40,7 +40,9 @@ ways:
 
 If the relay shows open when the equipment is on, set **Invert Relay** to **On**
 in Properties. It then shows and switches the reverse of the original, on its
-connections, events and button links. Check everything that uses it afterwards.
+connections, events and button links. Changing it does not switch the relay.
+Check everything that uses it afterwards. Contacts and modules don't have this
+setting.
 
 If **Driver Status** stays at **Waiting for feedback**, the original has not
 reported its state. Check it in the original project.

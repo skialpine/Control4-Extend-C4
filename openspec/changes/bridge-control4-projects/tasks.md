@@ -75,6 +75,8 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [x] 3.10 Share blinds, fans and color lights of any brand. Simulate each, then add them through Quick Setup on the lab controller and compare every command and report with its original.
 - [ ] 3.10a Verify a physical blind, fan and color light.
 - [x] 3.11 Share sensors, relays, plain dimmers and switches of any brand, and a fan's direction, as a second change.
+- [x] 3.12 Share keypads of any brand that use Control4's keypad proxy, with their buttons, names, taps, links and lights. Simulate them, then press every kind of button on the lab controller.
+- [ ] 3.12a Verify a physical keypad that uses the keypad proxy.
 
 ## 4. Migrate and qualify
 

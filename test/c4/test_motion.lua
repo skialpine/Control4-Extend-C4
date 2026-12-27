@@ -279,6 +279,17 @@ clock.run(3600000)
 assert(browses == 4, "a closed link asks nothing")
 side.close()
 
+-- So does a keypad whose proxy hasn't said its buttons yet. One of the older keypads is always listed.
+for key, looks in pairs({ ["keypad:wired.c4i/95/96"] = 2, ["control4_keypad_kpz-61.c4i/95"] = 1 }) do
+  browses = 0
+  persist:set("ImportedLights/origin", { [key] = 90 })
+  connect()
+  clock.run(10000)
+  assert(browses == looks, key)
+  Imports.close()
+  side.close()
+end
+
 -- A fan added without its direction keeps following an original that reverses, and so does one added with it.
 fan = fan:gsub("False", "True")
 for _, file in ipairs({ "Extend.Fan.3-speed.c4z", "Extend.Fan.3-speed-reverse.c4z" }) do

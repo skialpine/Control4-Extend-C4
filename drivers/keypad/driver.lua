@@ -17,7 +17,7 @@ foundation.install({
   start = function()
     local target = saved()
     if target then
-      client:configure(target.key)
+      client:configure(target.key, client.saved())
     end
     if not Child.start(client) then
       client.showSettings(0)

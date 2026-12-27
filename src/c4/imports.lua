@@ -169,9 +169,10 @@ local function changed(old, row)
 end
 
 -- After the original's controller restarts, a light of another brand reports no color, and may report no
--- dimming, until its own driver connects, so the list can leave it out. Look again, less often each time.
+-- dimming, until its own driver connects, and a keypad may not say its buttons yet. So the list can leave
+-- it out. Look again, less often each time.
 local lookAgain, wait = "Extend.LookAgain", nil
-local late = { color = true, dimmer = true, switch = true }
+local late = { color = true, dimmer = true, switch = true, keypad = true }
 local awaitLights
 function awaitLights(browse)
   CancelTimer(lookAgain)

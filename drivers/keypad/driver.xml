@@ -211,6 +211,94 @@
         <default>0,0,0</default>
       </property>
       <property>
+        <name>Button 7 Follow Bound Color</name>
+        <description>Use the colors of the device linked to this button. Choose No to use the colors below.</description>
+        <type>LIST</type>
+        <default>Yes</default>
+        <items>
+          <item>Yes</item>
+          <item>No</item>
+        </items>
+      </property>
+      <property>
+        <name>Button 7 On Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,255</default>
+      </property>
+      <property>
+        <name>Button 7 Off Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>
+      <property>
+        <name>Button 8 Follow Bound Color</name>
+        <description>Use the colors of the device linked to this button. Choose No to use the colors below.</description>
+        <type>LIST</type>
+        <default>Yes</default>
+        <items>
+          <item>Yes</item>
+          <item>No</item>
+        </items>
+      </property>
+      <property>
+        <name>Button 8 On Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,255</default>
+      </property>
+      <property>
+        <name>Button 8 Off Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>
+      <property>
+        <name>Button 9 Follow Bound Color</name>
+        <description>Use the colors of the device linked to this button. Choose No to use the colors below.</description>
+        <type>LIST</type>
+        <default>Yes</default>
+        <items>
+          <item>Yes</item>
+          <item>No</item>
+        </items>
+      </property>
+      <property>
+        <name>Button 9 On Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,255</default>
+      </property>
+      <property>
+        <name>Button 9 Off Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>
+      <property>
+        <name>Button 10 Follow Bound Color</name>
+        <description>Use the colors of the device linked to this button. Choose No to use the colors below.</description>
+        <type>LIST</type>
+        <default>Yes</default>
+        <items>
+          <item>Yes</item>
+          <item>No</item>
+        </items>
+      </property>
+      <property>
+        <name>Button 10 On Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,255</default>
+      </property>
+      <property>
+        <name>Button 10 Off Color</name>
+        <description>Used when Follow Bound Color is No, or the linked device has no colors.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>
+      <property>
         <name>Advanced</name>
         <type>LABEL</type>
         <default>Advanced</default>

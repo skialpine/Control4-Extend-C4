@@ -56,20 +56,21 @@ release: two projects paired and a first light working in about ten minutes.
 
 # <span style="color:#109EFF">Supported Devices</span>
 
-| Original device                                    | Driver added                                        | In the destination project                                                    |
-| -------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| LDZ-101 or LDZ-102 dimmer                          | Extend Light                                        | A dimmable light with its button events                                       |
-| LDZ-5S1 switch                                     | Extend Light or Extend Switch                       | An on/off light, or an on/off button outside Lighting, with its button events |
-| LDZ-5D1 dimmable outlet                            | Extend Light                                        | A dimmable light for each outlet                                              |
-| Any other dimmer, switch or color light, any brand | Extend Light, or Extend Switch for an on/off switch | A light with its level and color, if it has them, without button events       |
-| KPZ-11, KPZ-31 or KPZ-61 keypad                    | Extend Keypad                                       | Button events, button links and button lights                                 |
-| Blind or shade, any brand                          | Extend Blind                                        | A blind with its level and stop, if it has them                               |
-| Fan with one to seven speeds, any brand            | Extend Fan                                          | A fan with its speeds, preset speed and direction, if it can reverse          |
-| Contact device, such as Contact Switch             | Extend Relay                                        | A contact with its events and button links                                    |
-| Relay device, such as Generic Gas Fireplace        | Extend Relay                                        | A relay and its contact, with events and button links                         |
-| Card Access WCS10-R relay module                   | Extend Relay                                        | Two relays, a contact and a temperature                                       |
-| Control4 CXZ-RCR1-B contact/relay extender         | Extend Relay                                        | Four relays and four contacts                                                 |
-| Control4 C4-Z2IO                                   | Extend Relay                                        | Its relays, contacts, IR outputs, temperature and humidity                    |
+| Original device                                                            | Driver added                                        | In the destination project                                                    |
+| -------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| LDZ-101 or LDZ-102 dimmer                                                  | Extend Light                                        | A dimmable light with its button events                                       |
+| LDZ-5S1 switch                                                             | Extend Light or Extend Switch                       | An on/off light, or an on/off button outside Lighting, with its button events |
+| LDZ-5D1 dimmable outlet                                                    | Extend Light                                        | A dimmable light for each outlet                                              |
+| Any other dimmer, switch or color light, any brand                         | Extend Light, or Extend Switch for an on/off switch | A light with its level and color, if it has them, without button events       |
+| KPZ-11, KPZ-31 or KPZ-61 keypad                                            | Extend Keypad                                       | Button events, button links and button lights                                 |
+| Most other keypads, any brand, such as a configurable, wired or Lux keypad | Extend Keypad                                       | The same, with the original's buttons and their names                         |
+| Blind or shade, any brand                                                  | Extend Blind                                        | A blind with its level and stop, if it has them                               |
+| Fan with one to seven speeds, any brand                                    | Extend Fan                                          | A fan with its speeds, preset speed and direction, if it can reverse          |
+| Contact device, such as Contact Switch                                     | Extend Relay                                        | A contact with its events and button links                                    |
+| Relay device, such as Generic Gas Fireplace                                | Extend Relay                                        | A relay and its contact, with events and button links                         |
+| Card Access WCS10-R relay module                                           | Extend Relay                                        | Two relays, a contact and a temperature                                       |
+| Control4 CXZ-RCR1-B contact/relay extender                                 | Extend Relay                                        | Four relays and four contacts                                                 |
+| Control4 C4-Z2IO                                                           | Extend Relay                                        | Its relays, contacts, IR outputs, temperature and humidity                    |
 
 # <span style="color:#109EFF">Tested Hardware</span>
 
@@ -81,6 +82,7 @@ release: two projects paired and a first light working in about ten minutes.
 | LDZ-5D1 dimmable outlet           | On, off and dimming       |                                 |
 | KPZ-11 and KPZ-61 keypads         | Buttons and button lights |                                 |
 | KPZ-31 keypad                     |                           | Everything                      |
+| Other keypads                     |                           | Everything                      |
 | Card Access WCS10-R               | Relays and temperature    | Contact                         |
 | Control4 CXZ-RCR1-B               |                           | Everything                      |
 | Control4 C4-Z2IO                  |                           | Everything                      |
@@ -183,11 +185,12 @@ paired with the project the devices came from.
 Each new device takes the old one's name and room. A light also takes its scenes
 and its On, Off and Toggle button links. A blind, fan, relay or contact takes
 its button links, and a relay or contact also takes the devices connected to it.
-A fan's power-on setting goes with it. A relay with **Invert Relay Input** set
-to **Invert** isn't replaced: add its replacement from the device list, set
-**Invert Relay** there if it needs it, and test it before you move anything to
-it. The old device stays, with "(old driver" and its ID after its name, until
-you remove it. A device that can't be replaced is listed with the reason.
+A fan also takes its power-on speed. A relay with **Invert Relay Input** set to
+**Invert** isn't replaced for you. Add the original from the device list, set
+**Invert Relay** there if it needs it, and test it. Then move the connections
+and Programming to it, and delete the old one in Composer. The old device stays,
+with "(old driver" and its ID after its name, until you remove it. A device that
+can't be replaced is listed with the reason.
 
 When nothing is left, delete the legacy link client in Composer, then its server
 devices in the original project.
@@ -197,7 +200,8 @@ devices in the original project.
 **If the original was deleted**, keep the Extend device. In **Quick Setup**,
 choose **Refresh**, then **Review missing source**, and select an original of
 the same type that no Extend device uses yet. A keypad needs one with the same
-buttons. The device keeps its room, connections and Programming.
+buttons in the same places. The device keeps its room, connections and
+Programming.
 
 **To use a different original**, replace the Extend device:
 
@@ -208,6 +212,12 @@ buttons. The device keeps its room, connections and Programming.
 1. In **Quick Setup**, choose **Refresh** and add the new original with the same
    name and room.
 1. Set it up again from your notes.
+
+**If you changed a keypad's buttons**, choose **Refresh** in **Quick Setup** in
+the destination project. The Extend Keypad takes the same change. A button that
+you removed goes here too, with its Programming and connection. A button that
+you resized loses its Programming here. If you added or removed a button, check
+the colors in **Properties**, because they are numbered from top to bottom.
 
 ## Link More Projects
 
@@ -348,6 +358,10 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   its equipment is on.
 - Added **Power on speed** to **Extend Fan**. It turns the fan on at its preset
   speed, or lets the original choose.
+- **Extend Keypad** now copies most other keypads of any brand, such as a
+  configurable, wired or Lux keypad, with their button names, taps, button links
+  and button lights. Update **C4 Extend Connector** in both projects. These
+  keypads have not been tested with real presses.
 
 ### Changed
 
