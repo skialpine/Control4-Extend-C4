@@ -352,6 +352,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026122604 - 2026-12-26
+
 ### Added
 
 - Added **Invert Relay** to **Extend Relay**, for a relay that shows open when
