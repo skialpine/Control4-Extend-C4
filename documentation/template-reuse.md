@@ -185,7 +185,9 @@ once that request is released.
 `test/test_companions.lua`, `test_embedded_drivers.lua` and
 `test_github_updater.lua` carry
 [pull request 380](https://github.com/finitelabs/control4-driver-template/pull/380)
-at `534ed5a`. A driver update puts back the properties Director last saved, so
+at `d8b8df4`. A driver update puts back the properties Director last saved, so
 `InstallDrivers` now writes the files at once and asks Director to update the
 devices five minutes later. `embedded:prepare` doesn't wait, so Quick Setup
-stays quick. Take the six files as delivered once that request merges or closes.
+stays quick. `GetDriverVersion` gives the oldest version a device runs, so an
+interrupted update is still tried again after a device was added. Take the six
+files as delivered once that request merges or closes.
