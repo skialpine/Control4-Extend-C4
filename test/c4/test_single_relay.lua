@@ -46,9 +46,9 @@ end
 function C4:AddDynamicBinding(id, _, provider, name, class)
   added[id] = (provider and "" or "from ") .. name .. " " .. class
 end
-local scale
-function C4:SetPropertyAttribs(_, value)
-  scale = value
+local scale = {}
+function C4:SetPropertyAttribs(name, value)
+  scale[name] = value
 end
 function UpdateProperty(_, value)
   shown = value
@@ -69,7 +69,7 @@ end
 local child, server = connect(gate, "one")
 assert(added[10] == "Contact Sensor CONTACT_SENSOR" and added[11] == "Relay RELAY" and not added[100])
 assert(added[71] == "from Opened Button Link BUTTON_LINK" and added[72] == "from Closed Button Link BUTTON_LINK")
-assert(scale == 1, "there is no temperature")
+assert(scale["Temperature Scale"] == 1 and scale["Invert Relay"] == 0, "there is no temperature")
 table.sort(sent)
 assert(table.concat(sent, ",") == "10 STATE_OPENED,11 STATE_OPENED" and #fired == 0 and #ordered == 0)
 assert(shown == "Connected")
@@ -104,10 +104,28 @@ server.close()
 OnDeviceEvent(70, 2)
 assert(#fired == 2)
 
+-- Inverted, it shows and switches the reverse. Turning that on is not a change of the relay.
+vars[70][1002], Properties["Invert Relay"], sent, fired = "1", "On", {}, {}
+child, server = connect(gate, "four")
+assert(table.concat(sent, ","):find("11 STATE_OPENED", 1, true) and scale["Invert Relay"] == 0)
+RFP[11](11, "CLOSE")
+assert(ordered[#ordered] == "70 OPEN", ordered[#ordered])
+vars[70][1000], sent = "0", {}
+OnDeviceEvent(70, 1)
+assert(#fired == 1 and fired[1] == 2 and table.concat(sent, ","):find("11 CLOSED", 1, true))
+Properties["Invert Relay"], sent = "Off", {}
+OPC.Invert_Relay()
+assert(#fired == 1 and table.concat(sent, ","):find("11 STATE_OPENED", 1, true))
+child.disconnect()
+server.close()
+
 -- A contact has no relay, and isn't called read only.
+Properties["Invert Relay"] = "On"
 added, sent = {}, {}
 child, server = connect(door, "three")
-assert(added[10] and not added[11] and shown == "Connected" and sent[1] == "10 STATE_CLOSED")
+assert(
+  scale["Invert Relay"] == 1 and added[10] and not added[11] and shown == "Connected" and sent[1] == "10 STATE_CLOSED"
+)
 assert(child:accepts(door) and not child:accepts(gate) and not child:accepts("dimmer:x.c4z/1/2"))
 assert(Relay.new():accepts(gate))
 child.disconnect()

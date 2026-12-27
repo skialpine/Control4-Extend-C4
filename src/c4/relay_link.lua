@@ -158,7 +158,7 @@ function M.new()
       targets[port] = target
       OBC[port] = function(_, _, connected)
         if connected then
-          Relay.notify(port, target.endpoint.observation, false)
+          Relay.notify(port, target:showing(), false)
         end
       end
     end
@@ -169,7 +169,7 @@ function M.new()
         end
         return target.endpoint:request(function()
           local started = metrics:start("relay.dispatch")
-          dispatch(port, action)
+          dispatch(port, target:asks(action))
           metrics:finish(started, "ok")
           return true
         end, action)
@@ -196,8 +196,22 @@ function M.new()
     end
   end
 
+  -- Only a single relay can be inverted: a module's ports would all turn together.
+  local function invertible()
+    return layout ~= nil and layout == IO.layouts["single-relay"]
+  end
+
+  local function invert()
+    for _, target in pairs(targets) do
+      target:invert(invertible() and Properties["Invert Relay"] == "On")
+    end
+  end
+  OPC.Invert_Relay = invert
+
   -- What Composer shows besides the connections. It needs a device that has started.
   function relay.show()
+    C4:SetPropertyAttribs("Invert Relay", invertible() and constants.SHOW_PROPERTY or constants.HIDE_PROPERTY)
+    invert()
     local scale = false
     for _, sensor in pairs(layout and layout.sensors or {}) do
       scale = scale or not sensor.scale

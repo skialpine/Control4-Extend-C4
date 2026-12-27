@@ -20,6 +20,7 @@
     <documentation file="www/documentation/index.html"/>
     <properties>
 <!-- #embed ../../src/c4/device-properties.xml -->
+<!-- #embed ../../src/c4/advanced-properties.xml -->
     </properties>
     <commands/>
 <!-- #embed ../../src/c4/device-actions.xml -->

@@ -37,7 +37,12 @@ function C4:GetDevices(p)
   return devices
 end
 function GetDeviceProperties(id)
-  return properties[id]
+  return properties[id] or {}
+end
+-- Another device takes a setting a moment after it is sent.
+local settling = {}
+function SetDeviceProperties(id, values)
+  settling[id] = values
 end
 function C4:GetProxyDevicesById(id)
   return proxies[id]
@@ -455,7 +460,13 @@ function host.add(p, done)
 end
 wires = { ["400:7"] = { 130, 90 }, ["400:8"] = { 131, 300 }, ["400:9"] = { 140, 90 }, ["400:10"] = { 140, 92 } }
 local scenesMoved = moves
-assert(replace(130, shade).stage == "moved" and replace(140, ceiling).stage == "moved")
+properties[140]["Default Fan Power State"] = "Preset"
+assert(replace(130, shade).stage == "moved")
+-- A setting is on the new device before anything is connected to it.
+assert(replace(140, ceiling).waiting and wires["400:9"][1] == 140)
+properties[230] = settling[230]
+assert(properties[230]["Power on speed"] == "Preset speed" and migrate(140, ceiling).stage == "moved")
+assert(row(140).setting["Power on speed"] == "Preset speed" and not row(130).setting)
 local function at(consumer)
   return wires[consumer][1] .. ":" .. wires[consumer][2]
 end

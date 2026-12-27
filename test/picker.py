@@ -28,9 +28,9 @@ const fixture = [
 ];
 window.writes = [];
 window.old = [
-  {device:100,name:"Lamp",room:"Den",id:"x",original:"Lamp"},
+  {device:100,name:"Lamp",room:"Den",id:"x",original:"Lamp",setting:{"Power on speed":"Previous speed"}},
   {device:110,name:"Pad",room:"Hall",issue:"keypad"},
-  {device:120,name:"Fan",room:"Den",id:"y",original:"Ceiling fan",issue:"renamed",previous:"Fan"},
+  {device:120,name:"Fan",room:"Den",id:"y",original:"Ceiling fan",issue:"renamed",previous:"Fan",setting:{"Power on speed":"Preset speed"}},
   {device:130,name:"Spare",room:"Den",issue:"unlisted"}
 ];
 window.steps = [];
@@ -226,6 +226,7 @@ with sync_playwright() as pl:
         assert [box.is_checked() for box in picks.all()] == [True, False, False]
         assert page.is_disabled("#migrate-apply")
         assert "The old driver knew it as Fan" in page.inner_text("#migrate-rows")
+        assert "Power on speed will be set to Preset speed." in page.inner_text("#migrate-rows")
         page.select_option("#migrate-rows select", "pad")
         page.uncheck("#migrate-rows input >> nth=0")
         page.click("#migrate-refresh")
@@ -254,6 +255,7 @@ with sync_playwright() as pl:
         page.wait_for_function("document.querySelector('#migrate-status').textContent.startsWith('Replaced 2 of 2.')", timeout=8000)
         assert page.evaluate("steps") == ["1 100 x", "1 110 pad", "2 100 x", "2 110 pad"]
         assert "Programming on Pad (old driver 110): copy the script to the new device, or delete it if you don’t need it (2 times)" in page.inner_text("#migrate-rows")
+        assert "Power on speed was set to Previous speed." in page.inner_text("#migrate-rows")
         # Without the controller's session the installer deletes the old device in Composer.
         assert page.is_hidden("#migrate-remove") and "Lamp (old driver 100)” in Composer" in page.inner_text("#migrate-rows")
         snap("migrated")

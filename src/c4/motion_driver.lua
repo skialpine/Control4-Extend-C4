@@ -6,7 +6,8 @@ local log = require("lib.logging")
 local Stream = require("extend.state_stream")
 local Child = require("c4.child")
 
-return function(Device, kind)
+-- `options` go to the Device. `ready(device)` runs once it has started.
+return function(Device, kind, options, ready)
   local device, copy, current
   local side = {}
   function side.state()
@@ -56,13 +57,16 @@ return function(Device, kind)
   end)
   foundation.install({
     start = function()
-      device = Device.new(5001, side)
+      device = Device.new(5001, side, options)
       companion.kind = kind(device)
       device:bind(function(handlers, key, handler)
         handlers[key] = handler
       end)
       if device.start then
         device:start()
+      end
+      if ready then
+        ready(device)
       end
       if not Child.start(companion) then
         UpdateProperty("Driver Status", "Add through C4 Extend Connector")

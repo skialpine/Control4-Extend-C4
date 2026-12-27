@@ -454,8 +454,8 @@
   }
   const issues = {
     unselected:"It copies nothing. Choose its device in the old driver, or delete it in Composer.",
+    inverted:"It is set to Invert Relay Input. Add its replacement from the device list, set Invert Relay there if it needs it, and test it.",
     unlisted:"Its original is not shared by the other project, or is a type Extend does not support.",
-    inverted:"It is set to Invert Relay Input, which Extend Relay does not have. Set it to Normal and check what uses it, then refresh.",
     duplicate:"Another old device copies the same original. Delete one in Composer, then refresh.",
     unreadable:"Its settings could not be read. Choose Refresh to try again.",
     unknown:"This version of the old driver is not recognized. Add its replacement from the device list."
@@ -517,6 +517,7 @@
       item.append(detail);
     };
     const open = row.stage !== "moved" && !issues[row.issue];
+    const settings = say => { for (const [name,value] of Object.entries(row.setting || {})) note(name + say + value + "."); };
     const keypad = row.issue === "keypad";
     if (open) {
       const pick = document.createElement("input");
@@ -545,6 +546,7 @@
         pick.onchange = choose;
         note("Copies " + row.original + (row.stage === "started" ? ". Not finished. Replace it again to continue." : ""));
         if (row.issue === "renamed") note("The old driver knew it as " + row.previous + ". Select it only if this is the same device.");
+        settings(" will be set to ");
       }
     } else {
       item.append(title);
@@ -563,6 +565,7 @@
         }
         item.append(list);
       }
+      if (row.stage === "moved") settings(" was set to ");
     }
     return item;
   }

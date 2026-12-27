@@ -91,6 +91,16 @@
         <readonly>true</readonly>
       </property>
       <property>
+        <name>Invert Relay</name>
+        <description>On shows and switches the reverse of the original: closed here is open there.</description>
+        <type>LIST</type>
+        <default>Off</default>
+        <items>
+          <item>Off</item>
+          <item>On</item>
+        </items>
+      </property>
+      <property>
         <name>Temperature Scale</name>
         <description>Unit the original module reports. If the displayed temperature is wrong, try the other one.</description>
         <type>LIST</type>

@@ -260,6 +260,8 @@ function Migration:view()
       row.new = record.new and label(proxyOf(record.new))
       row.old = label(record.proxy or record.device)
       if record.stage == "moved" then
+        -- Only a setting that was read back lets the move begin.
+        row.setting = record.setting
         snapshots = snapshots or self:snapshots(rows)
         row.remaining, row.problem = self:remaining(record, snapshots)
         row.online = self.host.online(record.new, record.id)
@@ -337,6 +339,7 @@ function Migration:begin(p)
     -- A device that was replaced before still has the ending.
     name = Project.originalName(reviewed.name, reviewed.device),
     room = reviewed.roomId,
+    setting = reviewed.setting,
     stage = "started",
   }
   -- Check that everything can be read before the first change.
@@ -501,6 +504,21 @@ function Migration:step(p, done, only)
   if unfit then
     return done({ error = unfit })
   end
+  -- Before anything is connected to it, so that nothing switches the wrong way.
+  if record.setting then
+    SetDeviceProperties(record.new, record.setting, true)
+    local now = GetDeviceProperties(record.new)
+    for name, value in pairs(record.setting) do
+      if now[name] ~= value then
+        return done({
+          stage = "added",
+          waiting = "The new device did not take its "
+            .. name
+            .. " setting. Update its driver, then replace this one again.",
+        })
+      end
+    end
+  end
   self.busy = true
   local over = false
   local function finish(problem, stop)
@@ -569,7 +587,8 @@ function Migration:finish(p, done)
       waits = waits + 1
       if waits >= WAITS then
         return done(
-          "The new device did not connect to its original. Check it in Composer, then replace this one again."
+          type(result.waiting) == "string" and result.waiting
+            or "The new device did not connect to its original. Check it in Composer, then replace this one again."
         )
       end
       SetTimer("Extend.Migration.Online", 1000, try)

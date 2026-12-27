@@ -20,6 +20,17 @@
     <documentation file="www/documentation/index.html"/>
     <properties>
 <!-- #embed ../../src/c4/device-properties.xml -->
+      <property>
+        <name>Power on speed</name>
+        <description>Previous speed lets the original choose, usually its last speed. Preset speed starts at the preset chosen on the fan control.</description>
+        <type>LIST</type>
+        <default>Previous speed</default>
+        <items>
+          <item>Previous speed</item>
+          <item>Preset speed</item>
+        </items>
+      </property>
+<!-- #embed ../../src/c4/advanced-properties.xml -->
     </properties>
     <commands/>
 <!-- #embed ../../src/c4/device-actions.xml -->

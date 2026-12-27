@@ -2598,3 +2598,18 @@ Connector's source side fed its receiving side directly, without a project link.
 Programming doesn't list events that a one-part driver adds while it runs, so
 **Opened** and **Closed** are in the driver's definition. The dimmer's copy was
 added, but its lamp didn't respond, so dimming a plain light is only simulated.
+
+### Invert Relay and Power on speed on 2026-12-26
+
+On the same lab controller, with simulated relay ports and a simulated fan:
+
+| Check                                              | Result                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| **Invert Relay** turned on and off                 | Nothing switched                                           |
+| Inverted: Close, Open and Toggle at the copy       | The original opened, closed and changed over               |
+| **Previous speed**: fan turned on at the copy      | The original was asked to turn on, and chose its speed     |
+| **Preset speed**: fan turned on at the copy        | The original was asked for the preset speed, and ran at it |
+| **Preset speed**: Toggle at the copy while running | The original turned off                                    |
+
+What the legacy driver's **Invert Relay Input** reverses was not measured, so
+the replacement leaves an inverted relay for the installer.

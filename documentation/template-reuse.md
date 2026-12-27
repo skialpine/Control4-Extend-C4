@@ -157,6 +157,13 @@ The answers add `motion: true`, and the Finite Labs answers add `blind`.
 - `extend.binary` reports each change through `changed`, which Extend Relay's
   events and button links use.
 
+## Extend Template v0.0.23
+
+- `extend.fan` takes `startsAtPreset`, which Extend Fan answers from **Power on
+  speed**.
+- `extend.binary` can show and switch the reverse of its original. Extend Relay
+  uses it for **Invert Relay**.
+
 ## Pending in the Finite Labs template
 
 `src/lib/light/caps.lua` and `types.lua` carry
