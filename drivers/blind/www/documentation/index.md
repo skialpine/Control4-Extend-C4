@@ -24,7 +24,10 @@ other motor settings stay on the original.
 ## Buttons
 
 In Composer **Connections**, connect a keypad button to one of the blind's own
-button links.
+button links. To use one button for everything, connect **Step-by-Step Button
+Link**. A press stops a moving blind, opens a closed one, closes an open one,
+and otherwise reverses the last direction. If the blind is partway and its last
+direction isn't known, a press does nothing: use open or close first.
 
 ## When Something Is Wrong
 

@@ -27,7 +27,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   brand with a Control4 driver. Update both projects, then find them in Quick
   Setup. They have been tested with simulated devices, not real ones yet.
 - Added blinds, fans and color lights to **Replace legacy devices**, with their
-  button links. Move button links for a light's color by hand.
+  button links. Extend Light has no button links for color. Disconnect those
+  from the old light and use Programming instead.
 
 ### Changed
 

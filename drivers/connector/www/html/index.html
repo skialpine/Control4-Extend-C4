@@ -467,7 +467,7 @@
     const counts = new Map();
     for (const row of rows) {
       const task = row.kind === "programming" ? "Programming on " + (row.todo === "action" ? row.device : old) + ": " + left[row.todo] :
-        row.kind === "link" ? "Connections: move " + row.name + " (" + row.device + ") to the new device" :
+        row.kind === "link" ? "Connections: move " + row.name + " (" + row.device + ") to the new device, or disconnect it if the new device has no such link" :
           (row.kind === "scene" ? "Lighting scene " : "Lighting group ") + row.name + ": replace the old device with the new one";
       counts.set(task,(counts.get(task) || 0) + 1);
     }
