@@ -4,21 +4,26 @@
 
 <!-- #embed ../../../../documentation/from-connector.md -->
 
-A copy of a keypad in another Control4 project: a KPZ-11, KPZ-31 or KPZ-61, or
-any keypad that uses Control4's keypad proxy, such as a configurable, wired or
-Lux keypad. It receives each press, release and tap. Add it with **Quick Setup**
-on C4 Extend Connector, and leave the original keypad, its links and its
-Programming in place.
+A copy of a keypad in another Control4 project. It works with the KPZ-11, KPZ-31
+and KPZ-61, and with most other keypads of any brand, such as a configurable,
+wired or Lux keypad. If Quick Setup lists the keypad, you can add it. A keypad
+with no buttons is not listed, so set up its buttons in the original project
+first.
+
+The copy receives each press, release and tap. Add it with **Quick Setup** on C4
+Extend Connector, and leave the original keypad, its links and its Programming
+in place.
 
 Only the KPZ-11 and KPZ-61 have been tested with real presses. Check every
 button of any other keypad before you rely on it.
 
 ## Program the Buttons
 
-In Composer **Programming**, choose the button under **Keypad Events**, counting
-from top to bottom. The events are the same as on the original. A keypad on
-Control4's keypad proxy also keeps its button names. If you change its buttons
-in the original project, choose **Refresh** in **Quick Setup** here.
+In Composer **Programming**, choose the button under **Keypad Events**, by its
+name or, on a KPZ model, counting from top to bottom. The events are the same as
+on the original. Keypads other than the KPZ models also keep their button names.
+If you change the original's buttons, choose **Refresh** in **Quick Setup**
+here.
 
 To control a light without Programming, open **Connections** and connect the
 button's link, such as **Button 1 Link** or **Lamp Button Link**, to the light.
@@ -28,7 +33,8 @@ A short press switches it. Holding dims it until you let go.
 
 When you link a button to a light, the original button's light follows it on and
 off. Set each button's colors in **Properties** under **Button Lights**, where
-the buttons are numbered from top to bottom:
+the buttons are numbered from top to bottom. Buttons after the tenth always use
+the linked light's colors.
 
 - **Follow Bound Color**: **Yes** uses the linked light's own button colors.
   **No** uses the two colors below.

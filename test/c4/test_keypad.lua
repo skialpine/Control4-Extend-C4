@@ -420,14 +420,15 @@ RFP[306](306, "MATCH_LED_STATE", { STATE = true })
 expect("81/2=10, 81/2=ff0000")
 
 -- The original's buttons were changed: one renamed, one gone and two new. Nothing else is added again.
+client:buttonAction("Button2/down")
+took(bound, "306DO_PUSH")
 link.close()
-client:disconnect()
-changes = {}
+changes, proxy = {}, {}
 buttons = { { 0, 2, "Everything" }, { 3, 1, "Fan" }, { 9, 1, "Ten" } }
 Properties["Button 1 On Color"] = "1,2,3"
 link = join(client, target)
 took(proxy, "INFO 0 Everything, DELETE 2, NEW 3+1 Fan, NEW 9+1 Ten")
-took(bound, "-306, 309 Fan Button Link, 327 Ten Button Link")
+took(bound, "306DO_RELEASE, -306, 309 Fan Button Link, 327 Ten Button Link")
 assert(not RFP[306] and Properties["Button 1 On Color"] == "1,2,3", "the installer's colors stay")
 OnDeviceEvent(81, 5901)
 took(proxy, "ACTION 9")

@@ -182,6 +182,8 @@ function Client:link(event)
 end
 
 function Client:connect(key, buttons)
+  -- Before a changed keypad loses a link, so that nothing linked keeps ramping.
+  self.links:release()
   if buttons and not self.layout then
     takeColors(buttons)
   end
@@ -189,7 +191,6 @@ function Client:connect(key, buttons)
   if buttons then
     persist:set("KeypadButtons", buttons)
   end
-  self.links:release()
   return self.endpoint:select(key)
 end
 

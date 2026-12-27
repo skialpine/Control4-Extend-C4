@@ -164,6 +164,14 @@ The answers add `motion: true`, and the Finite Labs answers add `blind`.
 - `extend.binary` can show and switch the reverse of its original. Extend Relay
   uses it for **Invert Relay**.
 
+## Extend Template v0.0.24
+
+- `extend.observed_keypad` finds the keypads of other models and brands, with
+  their buttons and event IDs. `c4.keypad` adds them to the catalog.
+- `extend.keypad_lights` borrows the button lights of those keypads too.
+- `extend.button_links` and `extend.link_lights` can remove a link. Extend
+  Keypad uses it when the original's buttons change.
+
 ## Pending in the Finite Labs template
 
 `src/lib/light/caps.lua` and `types.lua` carry
