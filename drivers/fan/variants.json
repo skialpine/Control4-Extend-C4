@@ -1,0 +1,12 @@
+{
+  "pdf": "Extend Fan",
+  "variants": [
+    { "suffix": "1-speed", "PACKAGE": "Extend.Fan.1-speed", "SPEEDS": "1", "SPEED_NAMES": "On" },
+    { "suffix": "2-speed", "PACKAGE": "Extend.Fan.2-speed", "SPEEDS": "2", "SPEED_NAMES": "Low,High" },
+    { "suffix": "3-speed", "PACKAGE": "Extend.Fan.3-speed", "SPEEDS": "3", "SPEED_NAMES": "Low,Medium,High" },
+    { "suffix": "4-speed", "PACKAGE": "Extend.Fan.4-speed", "SPEEDS": "4", "SPEED_NAMES": "Low,Medium Low,Medium High,High" },
+    { "suffix": "5-speed", "PACKAGE": "Extend.Fan.5-speed", "SPEEDS": "5", "SPEED_NAMES": "Low,Low Medium,Medium,Medium High,High" },
+    { "suffix": "6-speed", "PACKAGE": "Extend.Fan.6-speed", "SPEEDS": "6", "SPEED_NAMES": "1,2,3,4,5,6" },
+    { "suffix": "7-speed", "PACKAGE": "Extend.Fan.7-speed", "SPEEDS": "7", "SPEED_NAMES": "1,2,3,4,5,6,7" }
+  ]
+}

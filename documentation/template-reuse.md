@@ -135,6 +135,19 @@ Version 0.0.20 updates from the Connector's file only, and `connector-only.mk`
 lists only that file on a release. The other drivers are still built, and are
 inside the Connector's package.
 
+## Extend Template v0.0.21
+
+The answers add `motion: true`, and the Finite Labs answers add `blind`.
+
+- `extend.fan` and `extend.blind` run Extend Fan's and Extend Blind's proxies
+  and button links. They came from Control4-Extend-HA, which uses the same ones.
+- `extend.observed_motion` and `extend.observed_light` find, watch and command
+  the original blinds, fans and color lights.
+- `extend.state_stream` carries a blind's or fan's state and requests.
+  `c4.motion` maps them to the catalog and packages.
+- `extend.lighting` now carries color. It also no longer stops the light library
+  when the transport's `send` returns `true`.
+
 ## Pending in the Finite Labs template
 
 `src/lib/light/caps.lua` and `types.lua` carry

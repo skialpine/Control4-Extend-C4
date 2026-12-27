@@ -12,9 +12,6 @@ local persist = require("lib.persist")
 local Migration = {}
 Migration.__index = Migration
 
--- A light's button links, from the legacy driver's IDs to ours. It also has color links, which
--- a Control4 dimmer or switch has no use for.
-local links = { [86] = 300, [91] = 301, [81] = 302 }
 local LINK, LIGHT = "BUTTON_LINK", require("c4.catalog").packageFor("light")
 local CHECKS, INTERVAL, WAITS = 10, 300, 30
 
@@ -29,7 +26,12 @@ function Migration:slot()
 end
 
 function Migration:records()
-  return persist:get(self:slot(), {}) or {}
+  local records = persist:get(self:slot(), {}) or {}
+  for _, record in pairs(records) do
+    -- Earlier releases replaced only lights and keypads, and didn't save which.
+    record.family = record.family or (record.proxy and "light" or "keypad")
+  end
+  return records
 end
 
 function Migration:save(record)
@@ -114,8 +116,18 @@ local function connections(record)
   return found
 end
 
+-- Where a button link of the old device goes: the new device and its connection, or nil for a link
+-- that has no match, such as a light's color links.
 local function target(record, link)
-  return record.proxy and link.provides and link.class == LINK and link.device == record.device and links[link.binding]
+  if not link.provides or link.class ~= LINK then
+    return nil
+  end
+  local driver = Legacy[record.family]
+  if link.device == record.device and driver.links[link.binding] then
+    return record.new, driver.links[link.binding]
+  elseif link.device == record.proxy and driver.native then
+    return proxyOf(record.new), link.binding
+  end
 end
 
 local function label(id)
@@ -133,7 +145,7 @@ end
 function Migration:snapshots(legacy)
   local records, all, lights = self:records(), {}, {}
   for _, row in ipairs(legacy) do
-    if row.proxy then
+    if row.proxy and row.family == "light" then
       lights[row.proxy] = true
     end
     local record = records[tostring(row.device)]
@@ -191,7 +203,7 @@ function Migration:remaining(record, snapshots)
   for _, link in ipairs(wired) do
     rows[#rows + 1] = { kind = "link", name = link.name, device = label(link.peer) }
   end
-  if record.proxy then
+  if record.family == "light" then
     local lighting = snapshots.lighting
     if not Scenes.complete(lighting) then
       return nil, "Lighting scenes could not be read. Refresh and try again."
@@ -279,7 +291,7 @@ function Migration:begin(p)
   end
   local keypad = reviewed.issue == "keypad"
   local matched = keypad and source[6] == "keypad" and not self.host.assigned(p.id)
-    or not source[6] and reviewed.id == p.id and (not reviewed.issue or reviewed.issue == "renamed")
+    or not keypad and reviewed.id == p.id and (not reviewed.issue or reviewed.issue == "renamed")
   if not matched then
     return nil, "Check this device’s original and refresh."
   end
@@ -287,13 +299,14 @@ function Migration:begin(p)
     return nil, "Put the old device in a room in Composer, then refresh."
   end
   local existing = self.host.assigned(p.id)
-  local problem = existing and unsuitable(existing, reviewed.proxy, reviewed.roomId)
+  local problem = existing and unsuitable(existing, reviewed.family == "light", reviewed.roomId)
   if problem then
     return nil, problem
   end
   local record = {
     device = reviewed.device,
     proxy = reviewed.proxy,
+    family = reviewed.family,
     id = p.id,
     original = source[3],
     -- A device that was replaced before still has the ending.
@@ -305,7 +318,7 @@ function Migration:begin(p)
   if not Programming.read(replacements(record)) then
     return nil, "Programming could not be read, so nothing was changed. Refresh and try again."
   end
-  if record.proxy and not Scenes.complete(readLighting({ [record.proxy] = true })) then
+  if record.family == "light" and not Scenes.complete(readLighting({ [record.proxy] = true })) then
     return nil, "Lighting scenes could not be read, so nothing was changed. Refresh and try again."
   end
   self:save(record)
@@ -325,7 +338,7 @@ function Migration:moveScenes(record, done)
   -- Another light of the same scene may have been replaced since.
   local approved = {}
   for _, other in pairs(self:records()) do
-    if other.stage == "moved" and other.proxy then
+    if other.stage == "moved" and other.family == "light" then
       approved[other.proxy] = proxyOf(other.new)
     end
   end
@@ -384,11 +397,11 @@ function Migration:moveLinks(record, done, guard)
   end
   local moving = false
   for _, link in ipairs(before) do
-    local binding = target(record, link)
+    local device, binding = target(record, link)
     if binding then
       -- A button has one connection, so this also takes it off the old device.
       moving = true
-      C4:Bind(record.new, binding, link.peer, link.peerBinding, LINK)
+      C4:Bind(device, binding, link.peer, link.peerBinding, LINK)
     end
   end
   if not moving then
@@ -402,12 +415,12 @@ function Migration:moveLinks(record, done, guard)
     checks = checks + 1
     local left
     for _, link in ipairs(before) do
-      local binding = target(record, link)
+      local device, binding = target(record, link)
       if binding then
-        local bound = C4:GetBoundConsumerDevices(record.new, binding)
+        local bound = C4:GetBoundConsumerDevices(device, binding)
         left = left
           or not (bound and bound[link.peer])
-          or tointeger(C4:GetBoundProviderDevice(link.peer, link.peerBinding)) ~= record.new
+          or tointeger(C4:GetBoundProviderDevice(link.peer, link.peerBinding)) ~= device
       end
     end
     if not left then
@@ -460,7 +473,7 @@ function Migration:step(p, done, only)
   if not self.host.online(record.new, record.id) then
     return done({ stage = "added", waiting = true })
   end
-  local unfit = unsuitable(record.new, record.proxy, record.room)
+  local unfit = unsuitable(record.new, record.family == "light", record.room)
   if unfit then
     return done({ error = unfit })
   end
@@ -480,10 +493,7 @@ function Migration:step(p, done, only)
     end
     record.stage = "moved"
     self:save(record)
-    RenameDevice(
-      record.proxy or record.device,
-      Project.oldName(record.name, record.device, record.proxy and "light" or "keypad")
-    )
+    RenameDevice(record.proxy or record.device, Project.oldName(record.name, record.device, record.family))
     RenameDevice(proxyOf(record.new), record.name)
     done({ stage = "moved" })
   end
@@ -504,7 +514,7 @@ function Migration:step(p, done, only)
     self:moveLinks(record, finish, guard)
   end)
   guard(function()
-    if record.proxy then
+    if record.family == "light" then
       return self:moveScenes(record, wire)
     end
     wire()

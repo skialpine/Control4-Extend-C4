@@ -1,6 +1,7 @@
 -- The transport supplies a fresh stream and local grants only after the
 -- peer authenticates. One selected light per ordered stream.
 local Link = require("c4.light_link")
+local Observed = require("extend.observed_light")
 local Server = {}
 
 function Server.open(catalog, approved, stream, write, controls)
@@ -13,6 +14,12 @@ function Server.open(catalog, approved, stream, write, controls)
       end
       if frame == "stop " .. stream .. "\n" then
         return access.command(selected, "stop")
+      end
+      local colored, text, fade = frame:match("^color (%S+) (%S+) (%d+)\n$")
+      if colored == stream then
+        local color = Observed.color(text, true, true)
+        return color ~= nil
+          and access.command(selected, "color", { x = color.x, y = color.y, mode = color.mode, ms = tonumber(fade) })
       end
       local peer, onLevel = frame:match("^preset (%S+) (%d+)\n$")
       if peer == stream then

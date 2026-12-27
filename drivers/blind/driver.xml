@@ -1,0 +1,59 @@
+<devicedata>
+  <name>Extend Blind</name>
+  <version/>
+  <manufacturer>SkiAlpine Labs</manufacturer>
+  <model>Extend Blind</model>
+  <creator>skialpine</creator>
+  <control>lua_gen</control>
+  <driver>DriverWorks</driver>
+  <copyright>Copyright 2026 skialpine; template components copyright Finite Labs and their respective authors. Licensed under the GNU AGPL-3.0.</copyright>
+  <created>12/26/2026 12:00:00 PM</created>
+  <modified/>
+  <minimum_os_version>3.3.0</minimum_os_version>
+  <composer_categories>
+    <category>Motorization</category>
+  </composer_categories>
+  <conditionals/>
+  <events/>
+  <config>
+    <script file="driver.lua" jit="1"/>
+    <documentation file="www/documentation/index.html"/>
+    <properties>
+<!-- #embed ../../src/c4/device-properties.xml -->
+    </properties>
+    <commands/>
+<!-- #embed ../../src/c4/device-actions.xml -->
+  </config>
+  <capabilities>
+    <has_level>True</has_level>
+    <level_closed>0</level_closed>
+    <level_open>100</level_open>
+    <level_unknown>101</level_unknown>
+    <level_discrete_control>True</level_discrete_control>
+    <can_stop>True</can_stop>
+    <driver_handles_toggle>False</driver_handles_toggle>
+    <always_send_level>True</always_send_level>
+  </capabilities>
+  <proxies>
+    <proxy proxybindingid="5001" primary="True" name="Extend Blind">blind</proxy>
+  </proxies>
+  <connections>
+    <connection>
+      <id>5001</id>
+      <facing>6</facing>
+      <connectionname>Blind</connectionname>
+      <type>2</type>
+      <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>False</linelevel>
+      <classes>
+        <class>
+          <classname>BLIND</classname>
+        </class>
+      </classes>
+      <hidden>True</hidden>
+    </connection>
+<!-- #embed ../../src/extend/blind-step-connection.xml -->
+  </connections>
+</devicedata>

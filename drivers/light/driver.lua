@@ -12,7 +12,11 @@ end
 function transport:readState()
   return Child.read()
 end
-local light = Lighting.proxy(transport, { links = { top = 300, toggle = 301, bottom = 302 } })
+local light = Lighting.proxy(transport, {
+  links = { top = 300, toggle = 301, bottom = 302 },
+  color = true,
+  cct = true,
+})
 
 require("extend.source").register(function()
   return persist:get("ImportedTarget")

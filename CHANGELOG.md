@@ -20,10 +20,29 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added blinds as **Extend Blind**, fans with one to seven speeds as **Extend
+  Fan**, and color and adjustable white lights as **Extend Light**, from any
+  brand with a Control4 driver. Update both projects, then find them in Quick
+  Setup. They have been tested with simulated devices, not real ones yet.
+- Added blinds, fans and color lights to **Replace legacy devices**, with their
+  button links. Extend Light has no button links for color. Disconnect those
+  from the old light and use Programming instead.
+
 ### Changed
 
+- Added a **Tested Hardware** chart to the guide, and a form to report how your
+  hardware works.
 - Changed the **Support** section of the guide: questions and ideas now go to
   GitHub Discussions, and problems still go to Issues.
+
+### Fixed
+
+- Fixed an Extend Light that no longer showed changes made at the original after
+  it was first controlled from the destination project, until the controller or
+  driver restarted. Commands still reached the original. Update the destination
+  project.
 
 ## v2026122601 - 2026-12-26
 

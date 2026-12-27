@@ -1,0 +1,10 @@
+    <actions>
+      <action>
+        <name>Print timing summary to Lua</name>
+        <command>PrintTiming</command>
+      </action>
+      <action>
+        <name>Reset timing samples</name>
+        <command>ResetTiming</command>
+      </action>
+    </actions>

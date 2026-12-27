@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or idea
+    url: https://github.com/skialpine/Control4-Extend-C4/discussions
+    about: Start a discussion.

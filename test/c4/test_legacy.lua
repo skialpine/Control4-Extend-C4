@@ -28,7 +28,8 @@ add(160, LIGHT, "31", "[31] Lamp", {})
 add(170, KEYPAD, "1950", "[1950] Keypad", {})
 add(180, KEYPAD, "", "", {})
 function C4:GetDevices(p)
-  assert(p.C4iNames == LIGHT .. "," .. KEYPAD)
+  assert(p.C4iNames:find(LIGHT, 1, true) and p.C4iNames:find(KEYPAD, 1, true))
+  assert(p.C4iNames:find("chowmain_link_fan_7.c4z", 1, true) and p.C4iNames:find("chowmain_link_blind.c4z", 1, true))
   return devices
 end
 function GetDeviceProperties(id)
@@ -65,6 +66,26 @@ assert(issues() == "100 duplicate, 190 duplicate, 200 unknown", issues())
 add(100, LIGHT, "31", "[31] Before")
 add(190, LIGHT, "31", "[31] Before")
 assert(issues() == "100 duplicate, 190 duplicate, 200 unknown", issues())
+-- Blinds, fans and color lights are matched by ID within their own kind.
+devices = {}
+rows[#rows + 1] = { "blind:shade.c4z/70/71", "Den", "Shade", false, false, "blind" }
+rows[#rows + 1] = { "fan-3:fan.c4z/80/81", "Den", "Ceiling", false, false, "fan-3" }
+rows[#rows + 1] = { "color:strip.c4z/90/91", "Den", "Strip", true, true, "color", "1 2000 6500 65535" }
+local function proxied(id, file)
+  return { [tostring(id + 1)] = { driverFileName = file } }
+end
+add(210, "chowmain_link_blind.c4z", "71", "[71] Shade", proxied(210, "blind.c4i"))
+add(220, "chowmain_link_fan_3.c4z", "81", "[81] Ceiling", proxied(220, "fan.c4i"))
+add(230, LIGHT, "91", "[91] Strip")
+add(240, "chowmain_link_blind.c4z", "81", "[81] Ceiling", proxied(240, "blind.c4i"))
+add(250, "chowmain_link_fan_3.c4z", "", "", proxied(250, "light_v2.c4i"))
+assert(issues() == "210 ready, 220 ready, 230 ready, 240 unlisted, 250 unselected", issues())
+assert(Legacy.review(rows)[1].family == "blind" and Legacy.review(rows)[2].kind == "fan-3" and Legacy.count() == 5)
+devices = {}
+add(100, LIGHT, "31", "[31] Before")
+add(190, LIGHT, "31", "[31] Before")
+add(200, LIGHT, "41", "[41] Fan", {})
+
 -- An unreadable device is never matched, nor said to copy nothing.
 GetDeviceProperties = function()
   error("busy")

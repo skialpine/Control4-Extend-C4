@@ -10,11 +10,12 @@ ______________________________________________________________________
 
 > DISCLAIMER: This software is neither affiliated with nor endorsed by Control4.
 
-Use lights, keypads and relays from one Control4 project in another. Install
-**C4 Extend Connector** in both projects and pair them. Its **Quick Setup** then
-lists the devices in the **original** project and adds the ones you choose to
-the **destination** project. The original devices stay where they are and keep
-working on their own. The connection is encrypted and stays on your network.
+Use lights, keypads, blinds, fans and relays from one Control4 project in
+another. Install **C4 Extend Connector** in both projects and pair them. Its
+**Quick Setup** then lists the devices in the **original** project and adds the
+ones you choose to the **destination** project. The original devices stay where
+they are and keep working on their own. The connection is encrypted and stays on
+your network.
 
 New to C4 Extend? Start with the **C4 Extend Quick Start**, a PDF with each
 release: two projects paired and a first light working in about ten minutes.
@@ -29,6 +30,7 @@ release: two projects paired and a first light working in about ten minutes.
 
 - [System Requirements](#system-requirements)
 - [Supported Devices](#supported-devices)
+- [Tested Hardware](#tested-hardware)
 - [Installer Setup](#installer-setup): [install](#driver-installation),
   [pair](#pair-the-projects), [add devices](#add-devices),
   [replace legacy devices](#replace-legacy-devices),
@@ -54,15 +56,41 @@ release: two projects paired and a first light working in about ten minutes.
 
 # <span style="color:#109EFF">Supported Devices</span>
 
-| Original device                            | Driver added                  | In the destination project                                                                                   |
-| ------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| LDZ-101 or LDZ-102 dimmer                  | Extend Light                  | A dimmable light with its button events                                                                      |
-| LDZ-5S1 switch                             | Extend Light or Extend Switch | An on/off light, or an on/off button outside Lighting, with its button events                                |
-| LDZ-5D1 dimmable outlet                    | Extend Light                  | A dimmable light for each outlet                                                                             |
-| KPZ-11, KPZ-31 or KPZ-61 keypad            | Extend Keypad                 | Button events, button links and button lights. The three-button KPZ-31 has not been tested with real presses |
-| Card Access WCS10-R relay module           | Extend Relay                  | Two relays, a contact and a temperature                                                                      |
-| Control4 CXZ-RCR1-B contact/relay extender | Extend Contact/Relay Extender | Four relays and four contacts                                                                                |
-| Control4 C4-Z2IO                           | Extend Z2IO                   | Its relays, contacts, IR outputs, temperature and humidity. Not tested with a real module                    |
+| Original device                                  | Driver added                  | In the destination project                                                    |
+| ------------------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------- |
+| LDZ-101 or LDZ-102 dimmer                        | Extend Light                  | A dimmable light with its button events                                       |
+| LDZ-5S1 switch                                   | Extend Light or Extend Switch | An on/off light, or an on/off button outside Lighting, with its button events |
+| LDZ-5D1 dimmable outlet                          | Extend Light                  | A dimmable light for each outlet                                              |
+| KPZ-11, KPZ-31 or KPZ-61 keypad                  | Extend Keypad                 | Button events, button links and button lights                                 |
+| Color light or adjustable white light, any brand | Extend Light                  | A dimmable light with its color                                               |
+| Blind or shade, any brand                        | Extend Blind                  | A blind with its level and stop, if it has them                               |
+| Fan with one to seven speeds, any brand          | Extend Fan                    | A fan with its speeds and preset speed                                        |
+| Card Access WCS10-R relay module                 | Extend Relay                  | Two relays, a contact and a temperature                                       |
+| Control4 CXZ-RCR1-B contact/relay extender       | Extend Contact/Relay Extender | Four relays and four contacts                                                 |
+| Control4 C4-Z2IO                                 | Extend Z2IO                   | Its relays, contacts, IR outputs, temperature and humidity                    |
+
+# <span style="color:#109EFF">Tested Hardware</span>
+
+| Original device                   | Real hardware             | Simulated only |
+| --------------------------------- | ------------------------- | -------------- |
+| LDZ-101 dimmer                    | On, off, dimming and taps |                |
+| LDZ-102 dimmer                    | On, off, dimming and taps |                |
+| LDZ-5S1 switch                    | On, off and taps          |                |
+| LDZ-5D1 dimmable outlet           | On, off and dimming       |                |
+| KPZ-11 and KPZ-61 keypads         | Buttons and button lights |                |
+| KPZ-31 keypad                     |                           | Everything     |
+| Card Access WCS10-R               | Relays and temperature    | Contact        |
+| Control4 CXZ-RCR1-B               |                           | Everything     |
+| Control4 C4-Z2IO                  |                           | Everything     |
+| Blinds and shades                 |                           | Everything     |
+| Fans                              |                           | Everything     |
+| Color and adjustable white lights |                           | Everything     |
+
+**Have you used C4 Extend with real hardware?** Tell us what worked and what did
+not, even if everything worked. Reports for hardware in the last column help the
+most. Choose **Hardware report** here:
+
+https://github.com/skialpine/Control4-Extend-C4/issues/new/choose
 
 # <span style="color:#109EFF">Installer Setup</span>
 
@@ -87,16 +115,16 @@ Start in either project. You don't need to do anything in the other one.
 1. Open **Quick Setup** on C4 Extend Connector.
 1. Under **This project**, choose **Use lights from another project** in the
    destination project, or **Share original lights** in the original project.
-   Either choice covers keypads and relays too.
+   Either choice covers every supported device.
 1. Under **Other controller**, choose the other project's controller. If it
    isn't listed, choose **Enter an address…**. If that project has several
    controllers, use its main one.
 1. Choose **Pair**. It can take up to two minutes.
 
 > [!IMPORTANT]
-> Pairing lets the destination project control every supported light and relay
-> in the original project. Until it is paired, a Connector accepts pairing from
-> any Control4 controller it can see on the network, so pair it soon after you
+> Pairing lets the destination project control every supported device in the
+> original project. Until it is paired, a Connector accepts pairing from any
+> Control4 controller it can see on the network, so pair it soon after you
 > install it.
 
 ## Add Devices
@@ -124,15 +152,15 @@ and type. Quick Setup offers to finish it instead of adding a second one.
 
 ## Replace Legacy Devices
 
-Quick Setup can replace lights and keypads that use a legacy link driver. It
-offers **Replace legacy devices** when it finds any. Pair the projects first.
-With several Connectors, use the one paired with the project the devices came
-from.
+Quick Setup can replace lights, blinds, fans and keypads that use a legacy link
+driver. It offers **Replace legacy devices** when it finds any. Pair the
+projects first. With several Connectors, use the one paired with the project the
+devices came from.
 
 1. Back up the destination project.
-1. Choose **Replace legacy devices**. Lights with a clear match are already
-   selected. Choose the original for each keypad, and check any light that is
-   not selected.
+1. Choose **Replace legacy devices**. Devices with a clear match are already
+   selected. Choose the original for each keypad, and check any other device
+   that is not selected.
 1. Tick **I have a current backup of this project** and choose **Replace
    selected**. The page says how long it takes. Composer may stop responding for
    short periods. Leave it open and wait, then go back to C4 Extend Connector to
@@ -146,9 +174,9 @@ from.
    yourself first.
 
 Each new device takes the old one's name and room. A light also takes its scenes
-and its On, Off and Toggle button links. The old device stays, with "(old
-driver" and its ID after its name, until you remove it. A device that can't be
-replaced is listed with the reason.
+and its On, Off and Toggle button links. A blind or fan takes its button links.
+The old device stays, with "(old driver" and its ID after its name, until you
+remove it. A device that can't be replaced is listed with the reason.
 
 When nothing is left, delete the legacy link client in Composer, then its server
 devices in the original project.
@@ -191,19 +219,20 @@ removed and must be entered again.
 
 Start with **Driver Status** on C4 Extend Connector.
 
-| What you see                                        | What to do                                                                                                                                                                                                |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No answer when pairing                              | Check that both projects have the same release of C4 Extend Connector and that the other one is not paired. Then choose **Pair** in both projects within two minutes, one to use lights and one to share. |
-| Adding devices here needs OS 3.4.1 or later         | This controller can only share its devices. Update it to OS 3.4.3 or later, or choose **Share original lights**.                                                                                          |
-| Reconnecting, Waiting for connector or Disconnected | Check that both controllers are on. If an address changed, choose **Forget pairing…** in both projects and pair them again. Your devices stay.                                                            |
-| A device is missing from the list                   | Choose **Refresh**. Choose **Show all devices** to include devices you already added. Check that it is a [supported device](#supported-devices).                                                          |
-| Some Extend devices could not be updated            | Choose **Try again** in Quick Setup.                                                                                                                                                                      |
-| A new device does not respond                       | Read **Driver Status** on the device. Its own guide says what each message means.                                                                                                                         |
-| Quick Setup is slow or says the controller is busy  | Wait. Anything already started goes on in the driver.                                                                                                                                                     |
+| What you see                                        | What to do                                                                                                                                                                                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No answer when pairing                              | Check that both projects have the same release of C4 Extend Connector and that the other one is not paired. Then choose **Pair** in both projects within two minutes, one to use lights and one to share.                    |
+| Adding devices here needs OS 3.4.1 or later         | This controller can only share its devices. Update it to OS 3.4.3 or later, or choose **Share original lights**.                                                                                                             |
+| Reconnecting, Waiting for connector or Disconnected | Check that both controllers are on. If an address changed, choose **Forget pairing…** in both projects and pair them again. Your devices stay.                                                                               |
+| A device is missing from the list                   | Check that both projects have the same release of C4 Extend Connector, then choose **Refresh**. Choose **Show all devices** to include devices you already added. Check that it is a [supported device](#supported-devices). |
+| Some Extend devices could not be updated            | Choose **Try again** in Quick Setup.                                                                                                                                                                                         |
+| A new device does not respond                       | Read **Driver Status** on the device. Its own guide says what each message means.                                                                                                                                            |
+| Quick Setup is slow or says the controller is busy  | Wait. Anything already started goes on in the driver.                                                                                                                                                                        |
 
 While the projects are disconnected, commands are not sent and are not repeated
-later. Lights go offline, an Extend Switch shows **Unavailable**, and devices
-connected to relay modules keep their last state.
+later. Lights and fans go offline, blinds keep their last position, an Extend
+Switch shows **Unavailable**, and devices connected to relay modules keep their
+last state.
 
 # <span style="color:#109EFF">Updating the Drivers</span>
 
@@ -302,10 +331,29 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Added blinds as **Extend Blind**, fans with one to seven speeds as **Extend
+  Fan**, and color and adjustable white lights as **Extend Light**, from any
+  brand with a Control4 driver. Update both projects, then find them in Quick
+  Setup. They have been tested with simulated devices, not real ones yet.
+- Added blinds, fans and color lights to **Replace legacy devices**, with their
+  button links. Extend Light has no button links for color. Disconnect those
+  from the old light and use Programming instead.
+
 ### Changed
 
+- Added a **Tested Hardware** chart to the guide, and a form to report how your
+  hardware works.
 - Changed the **Support** section of the guide: questions and ideas now go to
   GitHub Discussions, and problems still go to Issues.
+
+### Fixed
+
+- Fixed an Extend Light that no longer showed changes made at the original after
+  it was first controlled from the destination project, until the controller or
+  driver restarted. Commands still reached the original. Update the destination
+  project.
 
 ## v2026122601 - 2026-12-26
 

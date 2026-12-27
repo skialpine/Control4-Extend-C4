@@ -4,9 +4,9 @@
 
 <!-- #embed ../../../../documentation/from-connector.md -->
 
-A light in this project that controls a dimmer, switch or outlet in another
-Control4 project and follows its state. Add it with **Quick Setup** on C4 Extend
-Connector.
+A light in this project that controls a dimmer, switch, outlet or color light in
+another Control4 project and follows its state. Add it with **Quick Setup** on
+C4 Extend Connector.
 
 Use it like any other Control4 light, in the app, scenes and Programming. The
 original keeps running its own Programming.
@@ -18,12 +18,15 @@ original turns on to when someone presses it. A new light starts with the
 original's level. Change it here from then on, because a change in the original
 project is replaced the next time the projects connect.
 
+A color light or adjustable white light offers the same colors and whites as the
+original. This has been tested with a simulated light, not with a real one.
+
 ## Program the Buttons
 
 In Composer **Programming**, select this light under Device Events. Under
 **Buttons Events**, choose **Top** or **Bottom**, then **Pressed**,
-**Released**, **Single Tap**, **Double Tap** or **Triple Tap**. An outlet has no
-buttons.
+**Released**, **Single Tap**, **Double Tap** or **Triple Tap**. Outlets and
+color lights have no buttons here.
 
 <!-- #embed ../../../../documentation/control-another-light.md -->
 

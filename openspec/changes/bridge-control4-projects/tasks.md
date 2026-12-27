@@ -72,12 +72,17 @@ For every task, check Finite Labs first. Land any missing reusable behavior and 
 - [ ] 3.9f Confirm at a physical switch that both button lights follow a linked light on and off and return after unlinking.
 - [x] 3.9d List the KPZ-31 and KPZ-61 in Quick Setup at the owner's request, before physical presses. State in the documentation that only the KPZ-11 has been pressed.
 - [ ] 3.9 Verify the native keypad layout, physical button identity, independent gestures, links, LEDs and replacement on the KPZ-11 and KPZ-61. The KPZ-31 is excluded as in 1.4.
+- [x] 3.10 Share blinds, fans and color lights of any brand. Simulate each, then add them through Quick Setup on the lab controller and compare every command and report with its original.
+- [ ] 3.10a Verify a physical blind, fan and color light.
+- [ ] 3.11 Share sensors, relays, plain dimmers and switches of any brand, and a fan's direction, as a second change.
 
 ## 4. Migrate and qualify
 
 - [x] 4.1a Preview explicit staged device mappings, supported light settings, bindings, scene members and Programming in a backup. Withhold the proposal for unresolved references and verify both Light V2 parent bindings after transfer.
 - [x] 4.1b Replace legacy link lights and keypads from Quick Setup. Match originals, move scenes and light button links, list remaining work and remove unused old devices. Test against synthetic devices and both page widths.
 - [x] 4.1c Rehearse the replacement on the lab controller with stand-in devices, including an interrupted move, a refused scene change and removal from the page in Composer.
+- [x] 4.1d Replace legacy blinds, fans and color lights, with their button links. Rehearse a blind and a fan on the lab controller with the legacy drivers.
+- [ ] 4.1e Replace legacy relays and sensors, with 3.11.
 - [x] 4.1 Replace one light in an authorized installation.
 - [x] 4.2 Exercise transfer, readback and rollback against synthetic projects including a missing keypad. Verify originals remain usable on failure.
 - [ ] 4.3 Complete remaining timing coverage for source gesture classification, physical feedback, scenes, LEDs, discovery, provisioning, startup and full outage recovery. Report sample counts, distributions, clocks and logging with bounded opt-in instrumentation.

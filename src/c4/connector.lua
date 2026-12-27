@@ -30,6 +30,7 @@ local function status(value)
   UpdateProperty("Driver Status", value)
 end
 local Link = require("c4.light_link")
+local Motion = require("c4.motion")
 local Frames = require("extend.frames")
 local ready, stream, incoming
 
@@ -69,7 +70,9 @@ local function subscribe()
     return
   end
   inventory = Catalog.server(function()
-    local found = require("c4.wireless_io").discover(Link.discover(profiles), not Peer.z2io(peer))
+    local all = Peer.motion(peer)
+    local found = require("c4.wireless_io").discover(Link.discover(profiles, all), not Peer.z2io(peer))
+    found = all and Motion.discover(found) or found
     return Peer.keypads(peer) and Keypad.discover(found) or found
   end, stream, send)
   status("Connected. Sharing all supported devices")
