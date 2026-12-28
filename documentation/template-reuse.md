@@ -1,8 +1,9 @@
 # Finite Labs v0.10.30
 
 `embedded:install()` now reports a failed install. The Connector shows it in
-Quick Setup until an update succeeds, tries once more a minute after startup and
-offers **Try again**. This project keeps the default Sketch icon source.
+Quick Setup until an update succeeds or is tried again, tries once more a minute
+after a failure at startup and offers **Try again**. This project keeps the
+default Sketch icon source.
 
 # Finite Labs v0.10.25
 
@@ -179,3 +180,14 @@ The answers add `motion: true`, and the Finite Labs answers add `blind`.
 which lets a driver declare `multi_click`. Without it the library rejects the
 setting that makes Composer offer a light's taps. Take both files as delivered
 once that request is released.
+
+`src/lib/utils.lua`, `src/lib/embedded.lua`, `CONTRIBUTING.md` and
+`test/test_companions.lua`, `test_embedded_drivers.lua` and
+`test_github_updater.lua` carry
+[pull request 380](https://github.com/finitelabs/control4-driver-template/pull/380)
+at `d8b8df4`. A driver update puts back the properties Director last saved, so
+`InstallDrivers` now writes the files at once and asks Director to update the
+devices five minutes later. `embedded:prepare` doesn't wait, so Quick Setup
+stays quick. `GetDriverVersion` gives the oldest version a device runs, so an
+interrupted update is still tried again after a device was added. Take the six
+files as delivered once that request merges or closes.

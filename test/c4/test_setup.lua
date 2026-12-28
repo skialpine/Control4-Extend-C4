@@ -130,6 +130,9 @@ for family, file in pairs(packages) do
   bundle[file] = "newer"
   assert(prepare(family).ready and store[file] == "current")
 end
+-- Preparing a package doesn't wait for the update of the devices that run it.
+assert(#updates.writes == 0)
+ShimFireTimers()
 assert(#updates.writes == 4)
 updates.restore()
 
@@ -164,25 +167,41 @@ end
 local function start()
   store[light], attempts = nil, 0
   require("c4.setup").install(owner)
+  ShimFireTimers()
 end
 start()
 assert(attempts == 1 and request(false).outdated == true)
 -- One automatic retry, then only when asked.
 store[light] = nil
 ShimFireTimers("DeviceUpdate")
+ShimFireTimers()
 assert(attempts == 2 and request(false).outdated)
 store[light] = nil
-ShimFireTimers("DeviceUpdate")
+ShimFireTimers()
 assert(attempts == 2)
+-- It answers before the update's wait is over, and a failure shows again after it.
+assert(request(false, "update").sent and attempts == 2 and not request(false).outdated)
+ShimFireTimers()
+assert(attempts == 3 and request(false).outdated)
+-- A file that can't be written fails at once.
+local write = C4.FileWrite
+function C4:FileWrite()
+  error("no room", 0)
+end
+store[light] = nil
 assert(request(false, "update").sent and attempts == 3 and request(false).outdated)
+C4.FileWrite = write
 store[light], failing = nil, false
-assert(request(false, "update").sent and attempts == 4 and not request(false).outdated)
+assert(request(false, "update").sent)
+ShimFireTimers()
+assert(attempts == 4 and not request(false).outdated)
 -- The automatic retry clears it too.
 failing = true
 start()
 assert(request(false).outdated)
 store[light], failing = nil, false
 ShimFireTimers("DeviceUpdate")
+ShimFireTimers()
 assert(attempts == 2 and not request(false).outdated)
 C4.CreateTCPClient = client
 
