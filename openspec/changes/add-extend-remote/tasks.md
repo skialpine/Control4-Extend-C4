@@ -18,7 +18,7 @@
 - [x] 3.3 SR-250 and SR-260 pairing through Composer with the link driver
 - [ ] 3.4 Number keys and page keys while a menu is open, on both models
 - [x] 3.6 Menus after Control4's own, on a real SR-250 (see `documentation/qualification.md`)
-- [ ] 3.7 The same menus on a real SR-260, with its on and off marks
-- [ ] 3.8 A music service's menus, and sharing music between rooms
+- [x] 3.7 The same menus on a real SR-260, with its on and off marks
+- [x] 3.8 A music service's menus, and sharing music between rooms
 - [ ] 3.9 Now Playing's Queue, Shuffle, Repeat and Clear for Control4's own player, after a recording
-- [ ] 3.5 Real installation: a remote on the original mesh controls a destination room
+- [x] 3.5 Real installation: a remote on the original mesh controls a destination room

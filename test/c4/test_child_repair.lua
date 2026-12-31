@@ -18,7 +18,7 @@ function SendUIRequest(host, command, p)
 end
 function C4:SendToDevice(host, command, p)
   assert(host == 14)
-  frames[#frames + 1] = { command, p.KEY, p.TAG }
+  frames[#frames + 1] = { command, p.KEY, p.TAG, p.DATA and C4:Base64Decode(p.DATA) }
 end
 local function assignment(key, host)
   return { HOST = tostring(host or 14), KEY = key, ORIGIN = "project", TAG = key .. "Session", DIMS = "yes" }
@@ -46,6 +46,12 @@ EC.ExtendFrame(stale)
 assert(endpoint.session == session and not session.sequence and #frames == 2)
 ShimPersistLand()
 assert(UIR.EXTEND_SELECTED(assignment(owned)) == "<selected>yes</selected>")
+-- Deleting the device ends its session, if it has one.
+OnDriverRemovedFromProject()
+assert(#frames == 3 and frames[3][1] == "ExtendWrite" and frames[3][4] == "close " .. owned .. "Session\n")
+EC.ExtendOffline(assignment(owned))
+OnDriverRemovedFromProject()
+assert(#frames == 3)
 package.loaded["c4.child"] = nil
 assert(require("c4.child").start(light))
-assert(frames[3][1] == "ExtendReady" and frames[3][2] == owned)
+assert(frames[4][1] == "ExtendReady" and frames[4][2] == owned)

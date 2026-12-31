@@ -43,8 +43,10 @@ end
 
 -- Each kind of page: build(argument, detail, room) returns its title, its entries and what it shows the
 -- state of: { device, variable }, or { device } for an experience button. The remote keeps a page without states.
--- An entry is { id, text, page to open, mark }. The marks are "current", "on", "off", "closed" and "open".
--- act(pick, argument, detail) does what an entry says, and can return the page to show next.
+-- An entry is { id, text, page to open, mark }. The marks are "current", "on", "off", "closed", "open",
+-- "locked" and "unlocked".
+-- act(pick, argument, detail) does what an entry says, and can return the page to show next, and in how many
+-- seconds to look at the page again.
 local kinds = {}
 
 -- Watch and Listen. A source with its own menus opens them.
@@ -104,13 +106,16 @@ kinds.ROOMS = {
     return "Change Rooms", entries
   end,
 }
+local function hidden(room)
+  return field(ask(room.id, "IS_ROOM_HIDDEN_V2"), "room_hidden") == "1"
+end
 kinds.floor = {
   build = function(id, _, current)
     for _, floor in ipairs(floors()) do
       if floor.id == id then
         local entries = {}
         for _, room in ipairs(floor.rooms) do
-          if field(ask(room.id, "IS_ROOM_HIDDEN_V2"), "room_hidden") ~= "1" then
+          if not hidden(room) then
             entries[#entries + 1] = { room.id, room.name, nil, room.id == current and "current" or nil }
           end
         end
@@ -120,6 +125,25 @@ kinds.floor = {
     return nil, {}
   end,
 }
+
+--- @param by integer 1 for the room after this one in the project, or -1 for the one before.
+--- @return integer room The next one that isn't hidden, from the last to the first.
+function Pages.beside(current, by)
+  local rooms, place = {}, 0
+  for _, floor in ipairs(floors()) do
+    for _, room in ipairs(floor.rooms) do
+      rooms[#rooms + 1] = room
+      place = room.id == current and #rooms or place
+    end
+  end
+  for offset = 1, #rooms do
+    local room = rooms[(place - 1 + by * offset) % #rooms + 1]
+    if not hidden(room) then
+      return room.id
+    end
+  end
+  return current
+end
 
 -- Share: what plays now, each by a room that has it, and the rooms that join or leave it. A page of it is named
 -- by that room. Two rooms share when they have the same source, and the same queue of Control4's own player.
@@ -193,7 +217,7 @@ local function sharing(title, joining, act)
         local listed = session.has[room.id]
         if joining then
           listed = not listed
-            and field(ask(room.id, "IS_ROOM_HIDDEN_V2"), "room_hidden") ~= "1"
+            and not hidden(room)
             and ask(room.id, "GET_LISTEN_DEVICES"):find("<id>" .. session.source .. "</id>", 1, true)
         end
         if listed then
@@ -208,9 +232,10 @@ local function sharing(title, joining, act)
     end,
   }
 end
+-- Control4's own remote sends JOIN. To a driver the player only answers it with the queue, and no room is added.
 kinds.join = sharing("Add Room", true, function(room, id, source)
   if source == PLAYER then
-    send(source, "JOIN", { JOIN_ID = id, ROOM_ID = room })
+    send(source, "ADD_ROOMS_TO_SESSION", { ROOM_ID = id, ROOM_ID_LIST = room })
   else
     send(room, "SELECT_AUDIO_DEVICE", { deviceid = source })
   end
@@ -285,6 +310,15 @@ kinds.LIGHTS = {
   end,
   act = function(pick)
     send(pick, "CLICK_TOGGLE_BUTTON")
+  end,
+  -- 1 to 9 dim to 10% to 90% and 0 switches, as native-menus.md records.
+  key = function(pick, key)
+    local digit = tonumber(key:match("^NUMBER_(%d)$"))
+    if digit == 0 then
+      send(pick, "CLICK_TOGGLE_BUTTON")
+    elseif digit then
+      send(pick, "SET_BRIGHTNESS_TARGET", { PERCENT = digit * 10 })
+    end
   end,
 }
 
@@ -363,6 +397,19 @@ local function thermostat(id)
   end
   return setup, state, field(state, "scale"):upper():match("^C") and "c" or "f", watch
 end
+-- A thermostat behind a cloud service takes seconds to report a new setpoint. Until it does, the menus show and
+-- count from what was asked of it, so that every press counts.
+local CONFIRM_SECONDS = 15
+local asked = {}
+local function setpoint(id, name, unit, state)
+  local reported = tonumber(field(state, "setpoint_" .. name .. "_" .. unit))
+  local key = id .. "/" .. name .. "/" .. unit
+  local wanted = asked[key]
+  if wanted and (wanted.value == reported or os.time() >= wanted.expires) then
+    asked[key], wanted = nil, nil
+  end
+  return wanted and wanted.value or reported, key
+end
 -- What a choice is now, and what it can be.
 local function choices(id, which, setup, state)
   local result = {}
@@ -388,7 +435,7 @@ kinds.thermostat = {
       entries[1] = { "now", "Current Temp: " .. temperature }
     end
     local function point(name)
-      local value = tonumber(field(state, "setpoint_" .. name .. "_" .. unit))
+      local value = setpoint(id, name, unit, state)
       if value then
         entries[#entries + 1] = { name, POINTS[name][1] .. ": " .. value, "setpoint/" .. id .. "/" .. name }
       end
@@ -418,7 +465,7 @@ kinds.setpoint = {
     local step = tonumber(field(setup, "setpoint_" .. name .. "_resolution_" .. unit)) or 1
     return POINTS[name][1],
       {
-        { "now", POINTS[name][1] .. ": " .. field(state, "setpoint_" .. name .. "_" .. unit) },
+        { "now", POINTS[name][1] .. ": " .. (setpoint(id, name, unit, state) or "") },
         { "up", "Raise Setpoint +" .. step },
         { "down", "Lower Setpoint -" .. step },
       },
@@ -429,10 +476,12 @@ kinds.setpoint = {
     local function limit(kind, default)
       return tonumber(field(setup, "setpoint_" .. name .. "_" .. kind .. "_" .. unit)) or default
     end
-    local value, step = tonumber(field(state, "setpoint_" .. name .. "_" .. unit)), limit("resolution", 1)
+    local step, value, key = limit("resolution", 1), setpoint(id, name, unit, state)
     if value and pick ~= "now" then
       value = pick == "up" and math.min(value + step, limit("max", 95)) or math.max(value - step, limit("min", 4))
       send(id, POINTS[name][2], { [unit == "c" and "CELSIUS" or "FAHRENHEIT"] = value })
+      asked[key] = { value = value, expires = os.time() + CONFIRM_SECONDS }
+      return nil, CONFIRM_SECONDS
     end
   end,
 }
@@ -465,26 +514,28 @@ kinds.SECURITY = {
   end,
   act = pressButton,
 }
--- A lock's relay is closed while it is locked. Nothing here switches with one press: choosing a device opens
--- its page first.
+-- The state of a lock, sensor or relay as text and as a mark, and what can be done with it. A door lock's relay is
+-- open while the door is locked. Nothing here switches with one press: choosing a device opens its page first.
 local function door(id)
   local file = driver(id)
   local state = tostring((C4:GetVariable(id, 1000)) or "")
   if file == "lock.c4i" then
-    return state:sub(1, 1):upper() .. state:sub(2), { { "LOCK", "Lock" }, { "UNLOCK", "Unlock" } }, state == "locked"
+    return state:sub(1, 1):upper() .. state:sub(2),
+      state == "locked" and "locked" or "unlocked",
+      { { "LOCK", "Lock" }, { "UNLOCK", "Unlock" } }
   elseif file:match("^relaysingle_doorlock") then
-    return state == "1" and "Locked" or "Unlocked", { { "CLOSE", "Lock" }, { "OPEN", "Unlock" } }, state == "1"
+    local locks = { { "OPEN", "Lock" }, { "CLOSE", "Unlock" } }
+    return state == "0" and "Locked" or "Unlocked", state == "0" and "locked" or "unlocked", locks
   end
   local relay = file:match("^relaysingle_") and { { "OPEN", "Open" }, { "CLOSE", "Close" } } or nil
-  return state == "1" and "Closed" or "Open", relay, state == "1"
+  return state == "1" and "Closed" or "Open", state == "1" and "closed" or "open", relay
 end
 kinds.DOORS = {
   build = function(room)
     local entries, watch = {}, {}
     for _, device in ipairs(devices(room, "CONTACTRELAY_DEVICES")) do
-      local _, commands, closed = door(device.id)
-      entries[#entries + 1] =
-        { device.id, device.name, commands and "door/" .. device.id or nil, closed and "closed" or "open" }
+      local _, mark, commands = door(device.id)
+      entries[#entries + 1] = { device.id, device.name, commands and "door/" .. device.id or nil, mark }
       watch[#watch + 1] = { device.id, 1000 }
     end
     return "Locks & Sensors", entries, watch
@@ -492,7 +543,7 @@ kinds.DOORS = {
 }
 kinds.door = {
   build = function(id)
-    local state, commands = door(id)
+    local state, _, commands = door(id)
     return called(id) .. ": " .. state, commands or {}, { { id, 1000 } }
   end,
   act = function(pick, id)
@@ -606,6 +657,7 @@ end
 
 --- @return table menus The room's menus that show no state, List first.
 function Pages.kept(room)
+  Service.forget()
   local found, names = {}, { "LIST", "WATCH", "LISTEN" }
   local seen, built = { LIST = true, WATCH = true, LISTEN = true }, {}
   for _, name in ipairs(names) do
@@ -639,20 +691,37 @@ function Pages.build(name, room)
   end
 end
 
+-- The page of an entry, if the page has it now.
+local function holding(name, pick, room)
+  local kind, id, detail = parts(name, room)
+  for _, entry in ipairs(kind and select(2, kind.build(id, detail, room)) or {}) do
+    if entry[1] == pick then
+      return kind, id, detail
+    end
+  end
+end
+
 --- Does what an entry says. Only an entry that the page has now is taken.
 --- @return boolean taken
 --- @return string|nil next The page to show next, or nil for the same one.
+--- @return number|nil again In how many seconds to look at the page again, for a device that never answers.
 function Pages.act(name, pick, room)
-  local kind, id, detail = parts(name, room)
+  local kind, id, detail = holding(name, pick, room)
   if not kind then
     return false
   end
-  for _, entry in ipairs((select(2, kind.build(id, detail, room)))) do
-    if entry[1] == pick then
-      return true, kind.act and kind.act(pick, id, detail)
-    end
+  if kind.act then
+    return true, kind.act(pick, id, detail)
   end
-  return false
+  return true
+end
+
+--- Uses a key on the highlighted entry, if that page has a use for it.
+function Pages.key(name, pick, key, room)
+  local kind = kinds[name]
+  if kind and kind.key and holding(name, pick, room) then
+    kind.key(pick, key)
+  end
 end
 
 return Pages

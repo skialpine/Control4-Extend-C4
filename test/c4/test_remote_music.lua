@@ -57,7 +57,9 @@ local UI = '<UI proxybindingid="5001"><!-- menus --><Tabs><Command><Name>GetTabs
   )
   .. "</Actions></UI>"
 local declared = { [SERVICE] = UI, [26] = "<hide_in_list_nav>True</hide_in_list_nav>" }
+local looked = 0
 function C4:GetDeviceData(id)
+  looked = looked + 1
   return declared[id] or ""
 end
 local names = { [ROOM] = "Study", [SERVICE] = "Tunes", [PLAIN] = "Radio", [26] = "Hidden" }
@@ -201,7 +203,9 @@ assert(read(listen) == "Listen: Now Playing>|Tunes>|Radio")
 assert(sent() == "", "nothing is asked of a service until it is opened")
 
 -- Tabs, a screen, and the actions of an item. A touch screen's favorites are left out.
+looked = 0
 local tabs = tell({ open = "music/24" })
+assert(looked == 1, "opening a service reads only its own menus, not those of every source")
 assert(read(tabs) == "Tunes: Library>|Settings>" and sent() == "GetTabs <args/>")
 local library = tell({ open = tabs.entries[1][3] })
 assert(read(library) == "Library: Songs|Rock & Roll>|Albums>|Só <one>|Jazz 24>", read(library))
@@ -311,9 +315,10 @@ end
 -- Only the services of the room's own menus open.
 sent()
 assert(tell({ open = "music/25" }).gone and tell({ open = "music/24/9/9" }).gone and sent() == "")
--- Its deeper pages are gone with it.
+-- Its deeper pages are gone with it. What a source declares is read again when the menus are.
 tabs = tell({ open = "music/24" })
 declared[SERVICE] = ""
+tell({ ready = true })
 sent()
 assert(tell({ open = tabs.entries[1][3] }).gone and sent() == "")
 assert(#clock.errors == 0, clock.errors[1])

@@ -15,7 +15,7 @@ local ANSWER, TRIES, AWAKE = 1500, 3, 30
 --- asleep if it said something meanwhile: it reads all of a menu before it answers, and a long one takes a while.
 function Messages.new(lost)
   local messages = {}
-  local queue, waiting, sequence, orders, heard = {}, nil, 0, 0, 0
+  local queue, waiting, left, sequence, orders, heard = {}, nil, nil, 0, 0, 0
 
   function messages.raw(text)
     C4:SendZigbeePacket(text .. "\r\n", PROFILE, CLUSTER, 0, 1, 1)
@@ -50,11 +50,14 @@ function Messages.new(lost)
     end)
     messages.raw(waiting.text)
   end
+  local function number()
+    sequence = sequence % 0xFFFF + 1
+    return ("%04x"):format(sequence)
+  end
   local function pump()
     if not waiting and #queue > 0 then
       waiting = table.remove(queue, 1)
-      sequence = sequence % 0xFFFF + 1
-      waiting.id = ("%04x"):format(sequence)
+      waiting.id = number()
       waiting.text = "0" .. waiting.kind .. waiting.id .. " " .. waiting.text
       waiting.span = metrics:start("remote.answer")
       transmit()
@@ -62,8 +65,10 @@ function Messages.new(lost)
   end
 
   --- Sends a message. A newer one of the same slot replaces one that hasn't gone out.
-  function messages.send(kind, text, slot)
-    local entry = { kind = kind, text = text, slot = slot, tries = 0 }
+  --- @param kind string "s" sets something, "i" asks for something to be done and "g" gets a value.
+  --- @param reply? fun(value: string|nil) Gets the value that the remote answers with.
+  function messages.send(kind, text, slot, reply)
+    local entry = { kind = kind, text = text, slot = slot, tries = 0, reply = reply }
     for index, queued in ipairs(queue) do
       if queued.slot == slot then
         queue[index] = entry
@@ -72,6 +77,13 @@ function Messages.new(lost)
     end
     queue[#queue + 1] = entry
     pump()
+  end
+
+  --- Sends a message once to a remote that is asleep. The controller keeps it until the remote looks for one, which
+  --- it does about once a minute.
+  function messages.leave(kind, text)
+    left = number()
+    messages.raw("0" .. kind .. left .. " " .. text)
   end
 
   --- Drops the messages that haven't gone out, of the slots that start with this.
@@ -83,16 +95,22 @@ function Messages.new(lost)
     end
   end
 
-  function messages.answered(id)
+  function messages.answered(id, value)
     if waiting and waiting.id == id then
       CancelTimer("RemoteAnswer")
       metrics:finish(waiting.span, "ok")
+      local reply = waiting.reply
       waiting = nil
+      if reply then
+        reply(value)
+      end
       if #queue > 0 then
         pump()
-      else
+      elseif not waiting then
         rest()
       end
+    elseif id == left and not waiting then
+      rest()
     end
   end
 

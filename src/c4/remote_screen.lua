@@ -3,12 +3,15 @@
 require("lib.utils")
 local json = require("JSON")
 local Models = require("c4.remote_models")
+local Config = require("c4.remote_config")
 local LONGEST = require("c4.remote_messages").LONGEST
 local Screen = {}
 
 local NOTICE = 3000
 -- How many menus back the remote can still read.
 local KEEP = 8
+-- The number of List on an SR-260, which draws the arrows for the rooms on the first line of this menu only.
+local FIRST = 1
 
 -- messages sends to the remote, and emit and about are those of the radio. The radio sets screen.model.
 function Screen.new(messages, emit, about)
@@ -16,7 +19,7 @@ function Screen.new(messages, emit, about)
   local menus, room, line, offline = {}, "", "", true
   -- The menu on the screen: its number, name, title, entries, the menus above it and the selected entry. Then
   -- the page asked for, with the menus above that. Each menu above has its name and selected entry.
-  local current, menuNumber, wanted = nil, 0, nil
+  local current, menuNumber, wanted = nil, FIRST, nil
   -- The entries of the last menus by number. The remote reads all of a menu before it answers, and by then
   -- another key may have asked for the next one.
   local sent = {}
@@ -74,17 +77,24 @@ function Screen.new(messages, emit, about)
   end
 
   local function display(menu, above, selected)
-    menuNumber = menuNumber % 0x7FF0 + 1
-    current = { number = menuNumber, name = menu.menu, title = menu.title, entries = menu.entries, above = above }
-    sent[menuNumber], sent[menuNumber - KEEP] = menu.entries, nil
-    current.selected = math.max(0, math.min(selected or 0, #menu.entries - 1))
+    local entries, number = menu.entries, FIRST
+    if menu.menu == "LIST" and screen.model.steps and entries[1][1] == "ROOMS" then
+      entries = { { "ROOMS", menu.title, "ROOMS" }, unpack(entries, 2) }
+      selected = selected or 1
+    else
+      menuNumber = menuNumber < 0x7FF0 and menuNumber + 1 or FIRST + 1
+      number = menuNumber
+    end
+    current = { number = number, name = menu.menu, title = menu.title, entries = entries, above = above }
+    sent[number], sent[number - KEEP] = entries, nil
+    current.selected = math.max(0, math.min(selected or 0, #entries - 1))
     local text = 'c4.ln.sl %04x %04x %04x "%s%s"'
     local sign = #above > 0 and screen.model.submenu or screen.model.title
     -- Changes of the entries that the menu replaces.
     messages.withdraw("entry")
     messages.send(
       "i",
-      text:format(menuNumber, #menu.entries, current.selected, sign, Models.clean(screen.model, menu.title, 23)),
+      text:format(number, #entries, current.selected, sign, Models.clean(screen.model, menu.title, 23)),
       "list"
     )
   end
@@ -92,6 +102,14 @@ function Screen.new(messages, emit, about)
   -- Sends the open menu again.
   local function redraw(selected)
     display({ menu = current.name, title = current.title, entries = current.entries }, current.above, selected)
+  end
+
+  local arrived
+  -- The remote tells what its setting is now, and then the page is shown if it is still asked for.
+  local function configure(name)
+    Config.page(messages, name, function(title, entries)
+      arrived({ menu = name, asked = name, title = title, entries = entries })
+    end)
   end
 
   --- Opens a menu by its name. One that isn't kept here is asked for, and needs the menus above it.
@@ -115,6 +133,9 @@ function Screen.new(messages, emit, about)
       return display(menu, above or {}, selected)
     end
     wanted = { name = name, above = above, selected = selected }
+    if Config.owns(name) then
+      return configure(name)
+    end
     emit({ open = name })
   end
 
@@ -124,7 +145,22 @@ function Screen.new(messages, emit, about)
     return above
   end
 
-  function screen.back()
+  -- Controls the next room, or the one before.
+  local function step(by)
+    current.selected, current.picked = 0, true
+    messages.send("i", 'c4.ln.dm 5a "Loading Room..."', "list")
+    emit({ step = by })
+  end
+  local function roomLine(number, index)
+    local entry = current and current.number == number and current.name == "LIST" and current.entries[index + 1]
+    return screen.model.steps and entry and entry[1] == "ROOMS"
+  end
+
+  --- Back, which is also the left arrow.
+  function screen.back(number, index)
+    if roomLine(number, index) then
+      return step(-1)
+    end
     local above = current and { unpack(current.above) } or {}
     local last = table.remove(above)
     if last then
@@ -135,7 +171,7 @@ function Screen.new(messages, emit, about)
 
   -- Only entries changed: the remote keeps its place in the menu.
   local function update(menu)
-    if not screen.model.updates or menu.title ~= current.title or #menu.entries ~= #current.entries then
+    if menu.title ~= current.title or #menu.entries ~= #current.entries then
       return display(menu, current.above, current.selected)
     end
     for index, entry in ipairs(menu.entries) do
@@ -148,7 +184,7 @@ function Screen.new(messages, emit, about)
   end
 
   -- A page arrived. It is shown only if it was asked for, or follows from the one on the screen.
-  local function arrived(menu)
+  function arrived(menu)
     if wanted and wanted.name == menu.asked then
       local asked = wanted
       wanted = nil
@@ -194,8 +230,11 @@ function Screen.new(messages, emit, about)
     end
   end
 
-  --- An entry was chosen.
-  function screen.picked(number, index)
+  --- An entry was chosen, on an SR-260 with the right arrow or with Select.
+  function screen.picked(number, index, arrow)
+    if arrow and roomLine(number, index) then
+      return step(1)
+    end
     local menu = current and current.number == number and current
     if current and not menu and messages.pending() then
       -- From a menu that another key has replaced, and the new one is still on its way.
@@ -209,11 +248,18 @@ function Screen.new(messages, emit, about)
     if not entry[1] then
       -- "Empty". The remote waits for an answer to every choice.
       return redraw(index)
-    elseif entry[3] == "CONFIG" then
+    elseif entry[3] == "CONFIG" and not screen.model.config then
       -- The remote's own page. It says when that is closed.
       return messages.send("i", 'c4.ln.sc 0e 0 0 0 ""', "list")
     elseif entry[3] then
       return screen.open(entry[3], within(menu))
+    elseif Config.owns(menu.name) then
+      return Config.act(messages, menu.name, entry[1], function()
+        menu.picked = true
+        configure(menu.name)
+      end, function()
+        return current == menu
+      end)
     end
     if menu.name == "WATCH" or menu.name == "LISTEN" then
       screen.close()
@@ -221,6 +267,15 @@ function Screen.new(messages, emit, about)
       menu.picked = true
     end
     emit({ menu = menu.name, pick = entry[1] })
+  end
+
+  --- @return string|nil menu The open menu, if it has this number.
+  --- @return any entry What identifies its entry at an index.
+  function screen.highlighted(number, index)
+    local entry = current and current.number == number and current.entries[index + 1]
+    if entry and entry[1] then
+      return current.name, entry[1]
+    end
   end
 
   --- @return boolean open Whether a menu is open.
@@ -284,7 +339,11 @@ function Screen.new(messages, emit, about)
     elseif change.menu then
       menus[change.menu] = change
     end
+    local moved = change.room and change.room ~= room
     room, line = change.room or room, change.line or line
+    if moved then
+      refresh()
+    end
     if tonumber(change.volume) and screen.model.bar then
       messages.send("i", ('c4.ln.sc 0a 0 64 %02x "Volume"'):format(change.volume), "volume")
     elseif change.volume then

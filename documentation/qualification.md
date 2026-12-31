@@ -2707,3 +2707,30 @@ source turned off with the source alone, as Extend Remote sends it.
 Not covered: the SR-260 with these menus, a music service's own menus, adding or
 removing a room, Mute from Share, shades, doors, locks and relays, whether a
 Custom Button ran, and a remote in a real installation.
+
+## Extend Remote on an SR-260 in a real installation on 2026-12-31
+
+An SR-260 on the wireless network of a controller with OS 3.3.0 controlled a
+room on a controller with OS 4.3. The menus were compared with recordings of
+Control4's own driver for the same model on OS 4.3. Results are from the person
+using the remote, and from the controllers' logs where a time is given.
+
+| Check                                                  | Result                                                                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| List: change rooms with Left and Right                 | Worked                                                                                                             |
+| Lighting: on, off, and dimming with the number buttons | Worked                                                                                                             |
+| Comfort: heat setpoint                                 | Worked after a fix. A thermostat behind a cloud service reports a change 3-10 s later, and quick presses were lost |
+| Security: lock and unlock                              | Worked after a fix. A lock connected through a relay did the opposite before                                       |
+| Listen: a music service's categories and channels      | Worked, but slow. Menus were made faster after this                                                                |
+| Share: Add Room, Remove Room, Mute and Off             | Worked. Add Room did nothing before a fix                                                                          |
+| Custom Buttons                                         | Ran                                                                                                                |
+| Config: brightness, motion, text color and battery     | Worked                                                                                                             |
+| Waking up                                              | The room's lines came back. Before a fix, the screen could stay blank                                              |
+| Beep while awake                                       | At once, until a button was pressed                                                                                |
+| Beep while asleep                                      | Started by itself in under a minute. Before a fix, only when the remote was picked up                              |
+
+Control4's own driver also reaches a sleeping remote: its beep arrived when the
+remote looked for messages, 60 s after it fell asleep.
+
+Not covered: shades, relays, the icon of an open door, Factory Defaults, and
+Queue, Shuffle, Repeat and Clear for Control4's own player.

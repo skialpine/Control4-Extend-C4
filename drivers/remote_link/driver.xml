@@ -84,6 +84,13 @@
         <default/>
         <readonly>true</readonly>
       </property>
+      <property>
+        <name>Battery Level</name>
+        <description>As the remote last reported it.</description>
+        <type>STRING</type>
+        <default/>
+        <readonly>true</readonly>
+      </property>
 <!-- #embed ../../src/c4/advanced-properties.xml -->
     </properties>
     <commands/>

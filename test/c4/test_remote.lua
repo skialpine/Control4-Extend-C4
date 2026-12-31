@@ -40,6 +40,7 @@ function C4:UpdateProperty(name, value)
   Properties[name] = value
 end
 Properties["Driver Status"], Properties["Remote Model"], Properties["Remote Status"] = "", "", ""
+Properties["Battery Level"] = ""
 function C4:GetNetworkConnections()
   local connections = { { deviceid = "9", firmware = "1" }, { firmware = "" } }
   connections[3] = { deviceid = tostring(C4:GetDeviceID()), firmware = "2.2.50" }
@@ -160,7 +161,7 @@ function C4:SendToDevice(device, command, params)
     commands[#commands + 1] = command .. (params.deviceid and " " .. params.deviceid or "")
   else
     local text = device .. ":" .. command
-    for _, name in ipairs({ "ID", "FAHRENHEIT", "MODE", "NAME", "ROOM_ID", "JOIN_ID" }) do
+    for _, name in ipairs({ "ID", "FAHRENHEIT", "MODE", "NAME", "ROOM_ID", "ROOM_ID_LIST", "PERCENT" }) do
       text = text .. (params[name] and " " .. params[name] or "")
     end
     if params.CELSIUS then
@@ -177,6 +178,8 @@ end
 
 -- The remote itself: it answers each message unless it is asleep, and its keys name the menu it shows.
 local packets, asleep, showing, rests = {}, false, "0000", {}
+local settings =
+  { ["c4.zr.wom"] = "01", ["c4.zr.ls"] = "00", ["c4.zr.tc"] = "bb", ["c4.zr.bt"] = "00", ["c4.zr.bl"] = "64" }
 function C4:SendZigbeePacket(packet, profile, cluster, group, from, to)
   if profile == 0xC25D then
     assert(cluster == 1 and group == 0 and from == 196 and to == 196)
@@ -185,8 +188,14 @@ function C4:SendZigbeePacket(packet, profile, cluster, group, from, to)
   end
   assert(profile == 0xC25C and cluster == 1 and packet:sub(-2) == "\r\n" and #packet <= 62, packet)
   packets[#packets + 1] = packet:sub(1, -3)
-  local id = packet:match("^0[si](%x%x%x%x)")
+  local id = packet:match("^0[sig](%x%x%x%x)")
   if id and not asleep then
+    local get, setting, value = packet:match("^0([sg])%x+ (c4%.zr%.%l+) ?(%x*)\r\n$")
+    if get == "g" then
+      return OnZigbeePacketIn("0r" .. id .. " 000 " .. setting .. " " .. settings[setting] .. "\r\n")
+    elseif settings[setting] then
+      settings[setting] = value
+    end
     showing = packet:match("c4%.ln%.sl (%x+)") or packet:find("c4.ln.le", 1, true) and "0000" or showing
     OnZigbeePacketIn("0r" .. id .. " 000\r\n")
   end
@@ -295,23 +304,23 @@ screen()
 OnZigbeePacketIn("0t0004 sa c4.zr.bb 04 0000 0000\r\n")
 assert(shows('"\129Study"'):match("^0i%x+ c4.ln.sl.*c4.zr.tm"), "the menu goes out before the clock")
 assert(Properties["Remote Model"] == "SR-260")
-OnZigbeePacketIn("0t0005 sa c4.ln.lb " .. showing .. " 0000\r\n")
+OnZigbeePacketIn("0t0005 sa c4.ln.lb " .. showing .. " 0001\r\n")
 screen()
 
 -- A second menu key can come while the remote still reads the first menu. It reads all of that one before it
 -- answers, so the first keeps its entries, and a pick from it doesn't close the second.
 asleep = true
-OnZigbeePacketIn("0t0010 sa c4.zr.bb 04 0000 0000 00000000\r\n")
+OnZigbeePacketIn("0t0010 sa c4.zr.bb 01 0000 0000 00000000\r\n")
 local before = #packets
 local first = packets[before]:match("c4%.ln%.sl (%x+)")
 OnZigbeePacketIn("0t0011 sa c4.zr.bb 04 0000 0000 00000000\r\n")
 OnZigbeePacketIn("0t0012 sa c4.ln.is " .. first .. " 0000 0001\r\n")
 OnZigbeePacketIn("0i0013 c4.ln.gi " .. first .. " 0000 0005 00\r\n")
-assert(#packets == before + 1 and packets[#packets]:find('^0r0013 000 "\130'), packets[#packets])
+assert(#packets == before + 1 and packets[#packets]:find('^0r0013 000 "\1Apple TV'), packets[#packets])
 asleep = false
 OnZigbeePacketIn("0r" .. packets[before]:sub(3, 6) .. " 000\r\n")
 assert(showing ~= first and showing ~= "0000" and shows('"\129Study"'))
-OnZigbeePacketIn("0t0014 sa c4.ln.lb " .. showing .. " 0000\r\n")
+OnZigbeePacketIn("0t0014 sa c4.ln.lb " .. showing .. " 0001\r\n")
 screen()
 
 -- Helpers for the menus: open an entry by its text, and expect a page.
@@ -321,27 +330,29 @@ end
 local function page(title)
   return shows('"\129' .. title .. '"'):match(".*c4%.ln%.sl (%x+)")
 end
+local MARKS = { ["\1"] = "", ["\130"] = "", ["\3"] = " (current)", ["\10"] = ": On", ["\11"] = ": Off" }
+MARKS["\22"], MARKS["\23"], MARKS["\24"], MARKS["\25"] = ": Unlocked", ": Locked", ": Open", ": Closed"
 local function read(number)
   local texts, count = {}, 0
   repeat
     screen()
     OnZigbeePacketIn(("0i00ad sa c4.ln.gi %s %04x 000f 00\r\n"):format(number, #texts))
     count = #texts
-    for text in screen():gmatch('"[\1\130](.-)"') do
-      texts[#texts + 1] = text
+    for mark, text in screen():gmatch('"([%c\130])(.-)"') do
+      texts[#texts + 1] = text .. assert(MARKS[mark], mark:byte())
     end
   until #texts == count
   return table.concat(texts, "|")
 end
 local function back(number)
-  OnZigbeePacketIn("0t0006 sa c4.ln.lb " .. number .. " 0000\r\n")
+  OnZigbeePacketIn("0t0006 sa c4.ln.lb " .. number .. " 0001\r\n")
 end
 
 -- List and Control4 open the room's menu, with only what the room has. Back returns to the entry that was chosen,
 -- and closes the first menu.
 press("04")
 number = page("Study")
-assert(read(number) == "Change Rooms|Custom Buttons|Lighting|Shades|Comfort|Security|Settings", read(number))
+assert(read(number) == "Study|Custom Buttons|Lighting|Shades|Comfort|Security|Settings", read(number))
 press("02")
 number = page("Study")
 choose(number, 1)
@@ -372,11 +383,24 @@ assert(read(number) == "Lamp: On|Porch: Off", read(number))
 choose(number, 1)
 assert(took() == "42:CLICK_TOGGLE_BUTTON")
 clock.run(400)
+-- A number dims the highlighted light, and only that.
 number = page("Lighting")
+local function numbered(code, menu, index)
+  for _, action in ipairs({ "b", "h", "e" }) do
+    OnZigbeePacketIn(("0t0009 sa c4.zr.b%s %s %s %s 00000000\r\n"):format(action, code, menu, index))
+  end
+  return took()
+end
+assert(numbered("2a", number, "0001") == "42:SET_BRIGHTNESS_TARGET 50")
+assert(numbered("26", number, "0000") == "41:SET_BRIGHTNESS_TARGET 10")
+assert(numbered("2e", number, "0000") == "41:SET_BRIGHTNESS_TARGET 90")
+assert(numbered("30", number, "0001") == "42:CLICK_TOGGLE_BUTTON")
+assert(numbered("2a", number, "0007") == "", "no such light")
+assert(numbered("2a", "0001", "0000") == "", "a menu that has been replaced")
 states[42][1000] = "1"
 OnWatchedVariableChanged(42, 1000, "1")
 clock.run(400)
-number = page("Lighting")
+assert(not shows("c4.ln.si " .. number .. ' 0001 "\10Porch"'):find("c4.ln.sl", 1, true))
 assert(read(number) == "Lamp: On|Porch: On")
 clock.run(400)
 assert(not screen():find("c4.ln.sl", 1, true), "an unchanged page isn't sent again")
@@ -402,7 +426,14 @@ clock.run(400)
 assert(not shows("c4.ln.si " .. number .. ' 0000 "\\2Lamp"'):find("c4.ln.sl", 1, true))
 back(number)
 number = shows('0007 0002 "Study"'):match(".*c4%.ln%.sl (%x+)")
+-- It has its own Config page, and says when that is closed.
+choose(number, 6)
+choose(shows('"\\<Settings"'):match(".*c4%.ln%.sl (%x+)"), 1)
+shows('c4.ln.sc 0e 0 0 0 ""')
+OnZigbeePacketIn("0t0008 sa c4.ln.cbb 0e 12\r\n")
+number = shows('0003 0001 "\\<Settings"'):match(".*c4%.ln%.sl (%x+)")
 back(number)
+back(shows('0006 "Study"'):match(".*c4%.ln%.sl (%x+)"))
 joins("260")
 screen()
 
@@ -458,7 +489,7 @@ do
   number = page("Add Room")
   assert(read(number) == "Den", read(number))
   choose(number, 0)
-  assert(took() == "100002:JOIN 11 10")
+  assert(took() == "100002:ADD_ROOMS_TO_SESSION 10 11")
   plays(11, 7)
   choose(page("Study"), 1)
   number = page("Remove Room")
@@ -483,17 +514,17 @@ do
   screen()
 end
 
--- Relays: a lock's is closed while it is locked, and any other opens and closes.
+-- Relays: a lock's is open while it is locked, and any other opens and closes.
 do
   local before = lists.GET_CONTACTRELAY_DEVICES
   lists.GET_CONTACTRELAY_DEVICES = list({ [50] = "ContactRelay" }) .. list({ [51] = "ContactRelay" })
-  states[50], states[51] = { [1000] = "1" }, { [1000] = "0" }
+  states[50], states[51] = { [1000] = "0" }, { [1000] = "0" }
   local function opens(index, title, entries, picked)
     press("04")
     choose(page("Study"), 5)
     choose(page("Security"), 0)
     number = page("Locks & Sensors")
-    assert(read(number) == "Back: Closed|Gate: Open", read(number))
+    assert(read(number) == "Back: Locked|Gate: Open", read(number))
     choose(number, index)
     number = page(title)
     assert(read(number) == entries, read(number))
@@ -502,7 +533,7 @@ do
     choose(number, 1)
     assert(first .. "," .. took() == picked)
   end
-  opens(0, "Back: Locked", "Lock|Unlock", "50:CLOSE,50:OPEN")
+  opens(0, "Back: Locked", "Lock|Unlock", "50:OPEN,50:CLOSE")
   opens(1, "Gate: Open", "Open|Close", "51:OPEN,51:CLOSE")
   lists.GET_CONTACTRELAY_DEVICES = before
   clock.run(400)
@@ -538,8 +569,32 @@ number = page("Heat Setpoint")
 assert(read(number) == "Heat Setpoint: 68|Raise Setpoint +1|Lower Setpoint -1")
 choose(number, 1)
 assert(took() == "44:SET_SETPOINT_HEAT 69")
+-- It has not reported that yet. The menu shows what was asked, and the next press counts from there.
+clock.run(400)
+number = page("Heat Setpoint")
+assert(read(number) == "Heat Setpoint: 69|Raise Setpoint +1|Lower Setpoint -1", read(number))
+choose(number, 1)
+choose(number, 1)
+assert(took() == "44:SET_SETPOINT_HEAT 70,44:SET_SETPOINT_HEAT 71", "every press counts")
 choose(number, 2)
-assert(took() == "44:SET_SETPOINT_HEAT 67")
+assert(took() == "44:SET_SETPOINT_HEAT 70")
+-- One that never reports it is shown as it says it is.
+clock.run(16000)
+number = page("Heat Setpoint")
+assert(read(number) == "Heat Setpoint: 68|Raise Setpoint +1|Lower Setpoint -1", read(number))
+choose(number, 1)
+assert(took() == "44:SET_SETPOINT_HEAT 69")
+-- Once it reports the new one, the thermostat's own setpoint counts again.
+do
+  local state = thermostat
+  thermostat = state:gsub("<setpoint_heat_f>68<", "<setpoint_heat_f>69<")
+  clock.run(400)
+  thermostat = state
+  choose(page("Heat Setpoint"), 2)
+  assert(took() == "44:SET_SETPOINT_HEAT 67")
+  clock.run(16000)
+  number = page("Heat Setpoint")
+end
 -- The thermostat's own limits, steps and scale.
 do
   local setup, state = setups[44], thermostat
@@ -597,10 +652,7 @@ assert(read(number) == "Empty")
 choose(number, 0)
 back(page("Button Programming"))
 back(page("Help"))
-choose(page("Settings"), 1)
-shows('c4.ln.sc 0e 0 0 0 ""')
-OnZigbeePacketIn("0t0008 sa c4.ln.cbb 0e 12\r\n")
-shows('0003 0001 "\129Settings"')
+back(page("Settings"))
 
 -- Control4's own remote doesn't show the alarm. The remote closed a page by itself: its next key names no menu, and
 -- the room's lines return.
@@ -623,7 +675,7 @@ choose(page("Study"), 5)
 -- A lock opens its own page first, so one press never unlocks a door.
 choose(page("Security"), 0)
 number = page("Locks & Sensors")
-assert(read(number) == "Door: Open|Front: Closed")
+assert(read(number) == "Door: Open|Front: Locked")
 choose(number, 0)
 clock.run(400)
 assert(took() == "", "a contact has nothing to do")
@@ -723,6 +775,92 @@ do
   assert(read(page("Lighting")) == "Empty" and logged:find("Study could not be asked for GET_LIGHT_DEVICES", 1, true))
   press("04")
   back(page("Study"))
+  screen()
+end
+
+-- On the first line of List the right arrow goes to the next room and the left one to the room before, past the
+-- hidden one and around the end. Select opens the floors.
+do
+  local function arrow(number, left)
+    OnZigbeePacketIn(("0t0015 sa c4.ln.%s %s 0000%s\r\n"):format(left and "lb" or "is", number, left and "" or " 0000"))
+  end
+  press("04")
+  number = shows('c4.ln.sl 0001 0007 0001 "\129Study"'):match(".*c4%.ln%.sl (%x+)")
+  for _, turn in ipairs({ { false, "Den" }, { false, "Study" }, { true, "Den" }, { true, "Study" } }) do
+    arrow(number, turn[1])
+    local seen = shows('0000 "\129' .. turn[2] .. '"')
+    assert(seen:find("c4.ln.sl 0001 ", 1, true), "the remote draws its arrows in this menu only")
+    assert(seen:find('c4.ln.dm 5a "Loading Room..."', 1, true) and seen:find('c4.ln.ri "' .. turn[2], 1, true), seen)
+    number = seen:match(".*c4%.ln%.sl (%x+)")
+    assert(read(number):match("^" .. turn[2] .. "|"))
+  end
+  -- The right arrow opens any other entry, and Back on one closes the menu.
+  OnZigbeePacketIn(("0t0016 sa c4.ln.is %s 0001 0000\r\n"):format(number))
+  back(page("Custom Buttons"))
+  back(page("Study"))
+  shows("c4.ln.le")
+end
+
+-- An SR-260's Config: the remote says what each setting is, and gets the choice. Back returns to the setting.
+do
+  local function config(index)
+    press("04")
+    choose(page("Study"), 6)
+    choose(page("Settings"), 1)
+    number = page("Config")
+    assert(read(number):match("^Display Brightness|Keypad Brightness|.*|Battery Level|Recharge Station$"), read(number))
+    choose(number, index)
+  end
+  for _, setting in ipairs({
+    { 2, "Motion Detect", "Off|Low|Medium|High (current)", 1, "c4.zr.wom 03", "Off|Low (current)|Medium|High" },
+    { 3, "Light Sensor", "On|Off (current)", 0, "c4.zr.ls 01", "On (current)|Off" },
+    { 6, "Recharge Station", "No (current)|Yes", 1, "c4.zr.bt 01", "No|Yes (current)" },
+  }) do
+    config(setting[1])
+    number = page(setting[2])
+    assert(read(number) == setting[3], read(number))
+    choose(number, setting[4])
+    number = shows(setting[5]):match(".*c4%.ln%.sl (%x+)")
+    assert(read(number) == setting[6], read(number))
+    back(number)
+    shows(("%04x"):format(setting[1]) .. ' "\129Config"')
+  end
+  -- The last of two quick choices is the one that is marked.
+  config(2)
+  number = page("Motion Detect")
+  asleep = true
+  choose(number, 1)
+  choose(number, 2)
+  asleep = false
+  OnZigbeePacketIn("0r" .. packets[#packets]:match("^0s(%x+) c4%.zr%.wom 03$") .. " 000\r\n")
+  number = shows("c4.zr.wom 02"):match(".*c4%.ln%.sl (%x+)")
+  assert(read(number) == "Off|Low|Medium (current)|High", read(number))
+  back(number)
+  config(4)
+  choose(page("Text Color"), 5)
+  number = page("Grey")
+  assert(read(number) == "Shadow|Manatee|White (current)", read(number))
+  choose(number, 0)
+  shows("c4.zr.tc 6d")
+  assert(read(showing) == "Shadow (current)|Manatee|White")
+  back(showing)
+  back(page("Text Color"))
+  -- The brightness has a bar, which the remote says is closed. The battery has a picture.
+  choose(page("Config"), 1)
+  shows('c4.ln.slc 04 01 "Keypad Brightness"')
+  OnZigbeePacketIn("0t0017 sa c4.ln.cc 04 20\r\n")
+  assert(not screen():find("c4.ln.sl ", 1, true))
+  OnZigbeePacketIn("0t0018 sa c4.ln.cs 04 32\r\n")
+  shows('0007 0001 "\129Config"')
+  choose(showing, 5)
+  shows('c4.ln.sc 64 00 64 64 "Battery Level"')
+  assert(took() == "")
+  OnZigbeePacketIn("0t0019 sa c4.zr.mot\r\n")
+  shows('c4.ln.ri "Study"')
+  -- The remote sends its charge by itself too. Both projects show it.
+  assert(Properties["Battery Level"] == "100%")
+  OnZigbeePacketIn("0t001a sa c4.zr.bl 3d \r\n")
+  assert(Properties["Battery Level"] == "61%" and require("lib.values"):getValue("BATTERY_LEVEL").value == 61)
   screen()
 end
 
@@ -847,6 +985,42 @@ variables[1000] = "0"
 OnWatchedVariableChanged(11, 1000, "0")
 screen()
 
+-- It can wake with an empty screen, so it gets the time and its lines each time, also after a menu was left open.
+for _ = 1, 2 do
+  OnZigbeePacketIn("0t000c sa c4.zr.mot\r\n")
+  local woken = shows('c4.ln.ri "Den"')
+  assert(woken:find("c4.zr.tm", 1, true), woken)
+end
+press("04")
+page("Den")
+OnZigbeePacketIn("0t000c sa c4.zr.mot\r\n")
+shows('c4.ln.ri "Den"')
+
+-- A beep goes out at once. For a remote that is asleep the controller keeps it, and it isn't sent again after that.
+OnZigbeePacketIn("0t000c sa c4.zr.mot\r\n")
+screen()
+remote.beep(5)
+shows("c4.zr.fr 01 05")
+clock.run(31000)
+screen()
+asleep = true
+remote.beep(255)
+clock.run(60000)
+do
+  local id = packets[#packets]:match("^0i(%x+) c4%.zr%.fr 01 ff$")
+  assert(id, "sent at once")
+  assert(select(2, screen():gsub("c4.zr.fr", "")) == 1, "and once")
+  -- It takes the beep when it looks for messages, and may then sleep on.
+  local before = #rests
+  asleep = false
+  OnZigbeePacketIn("0r" .. id .. " 000\r\n")
+  assert(#rests == before + 1)
+end
+OnZigbeePacketIn("0t000c sa c4.zr.mot\r\n")
+assert(not screen():find("c4.zr.fr", 1, true), "not when it wakes later")
+clock.run(5000)
+screen()
+
 -- It is told to sleep once, after the last message is answered, and also when it doesn't answer.
 clock.run(5000)
 rests = {}
@@ -883,7 +1057,7 @@ asleep = true
 states[42][1000] = states[42][1000] == "1" and "0" or "1"
 OnWatchedVariableChanged(42, 1000, states[42][1000])
 clock.run(10000)
-assert(select(2, screen():gsub("c4.ln.sl", "")) == 3)
+assert(select(2, screen():gsub("c4.ln.si", "")) == 3)
 sentShows = 0
 states[42][1000] = states[42][1000] == "1" and "0" or "1"
 OnWatchedVariableChanged(42, 1000, states[42][1000])

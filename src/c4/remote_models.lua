@@ -28,9 +28,19 @@ local Models = {
     submenu = "\129",
     opens = "\130",
     plain = "\1",
-    marks = {},
-    -- Its symbols for a state aren't known, so the text says it.
-    words = { current = " (current)", on = ": On", off = ": Off", closed = ": Closed", open = ": Open" },
+    marks = {
+      opens = "\130",
+      current = "\3",
+      on = "\10",
+      off = "\11",
+      unlocked = "\22",
+      locked = "\23",
+      open = "\24",
+      closed = "\25",
+    },
+    -- List starts with the room, where Left and Right go to another one, and Config has pages here.
+    steps = true,
+    config = true,
     keys = {
       [0] = "ROOM_OFF",
       "WATCH",
@@ -89,16 +99,21 @@ local Models = {
     -- It wants the number of items before them, and takes bytes from 128 up as icons.
     counts = true,
     ascii = true,
-    -- An entry can change without sending the menu again.
-    updates = true,
     symbols = SYMBOLS,
     clock = "",
     title = "",
     submenu = "\\<",
     opens = "\\c",
     plain = "",
-    marks = { current = "\\0", on = "\\1", off = "\\2", closed = "\\5", open = "\\6" },
-    words = {},
+    marks = {
+      current = "\\0",
+      on = "\\1",
+      off = "\\2",
+      locked = "\\5",
+      closed = "\\5",
+      unlocked = "\\6",
+      open = "\\6",
+    },
     keys = {
       [0] = "DISPLAY",
       "ROOM_OFF",
@@ -163,8 +178,7 @@ end
 --- @return string text An entry of a menu as a model gets it.
 function Models.entry(model, entry)
   local mark = model.marks[entry[4]] or (entry[3] and model.opens) or model.plain
-  local word = model.words[entry[4]] or ""
-  return '"' .. mark .. Models.clean(model, entry[2], model.text - #word) .. word .. '"'
+  return '"' .. mark .. Models.clean(model, entry[2], model.text) .. '"'
 end
 
 return Models

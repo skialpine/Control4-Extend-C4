@@ -309,6 +309,10 @@ function EC.ExtendWrite(p)
     return
   end
   local frame = C4:Base64Decode(p.DATA)
+  if frame == "close " .. route.tag .. "\n" then
+    routes[p.KEY] = nil
+    return link.send(frame)
+  end
   if link.repairing == p.KEY and not (frame:match("^open ") or frame:match("^subscribe ")) then
     return
   end

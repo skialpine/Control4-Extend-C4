@@ -79,25 +79,25 @@ appreciated and helps support the work. Thank you!
 
 # <span style="color:#109EFF">Tested Hardware</span>
 
-| Original device                   | Real hardware                                | Simulated only                                                              |
-| --------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
-| LDZ-101 dimmer                    | On, off, dimming and taps                    |                                                                             |
-| LDZ-102 dimmer                    | On, off, dimming and taps                    |                                                                             |
-| LDZ-5S1 switch                    | On, off and taps                             |                                                                             |
-| LDZ-5D1 dimmable outlet           | On, off and dimming                          |                                                                             |
-| KPZ-11 and KPZ-61 keypads         | Buttons and button lights                    |                                                                             |
-| KPZ-31 keypad                     |                                              | Everything                                                                  |
-| Other keypads                     |                                              | Everything                                                                  |
-| Card Access WCS10-R               | Relays and temperature                       | Contact                                                                     |
-| Control4 CXZ-RCR1-B               |                                              | Everything                                                                  |
-| Control4 C4-Z2IO                  |                                              | Everything                                                                  |
-| Blinds and shades                 |                                              | Everything                                                                  |
-| Fans                              |                                              | Everything, including direction                                             |
-| Color and adjustable white lights |                                              | Everything                                                                  |
-| Other dimmers and switches        |                                              | Everything                                                                  |
-| Single relays and contact sensors |                                              | Everything                                                                  |
-| SR-250 remote                     | Buttons, sources, volume, lights and comfort | Music menus, sharing music, Custom Buttons, shades, doors, locks and relays |
-| SR-260 remote                     | Buttons, sources and volume                  | Its current menus                                                           |
+| Original device                   | Real hardware                                                                                                           | Simulated only                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| LDZ-101 dimmer                    | On, off, dimming and taps                                                                                               |                                                                             |
+| LDZ-102 dimmer                    | On, off, dimming and taps                                                                                               |                                                                             |
+| LDZ-5S1 switch                    | On, off and taps                                                                                                        |                                                                             |
+| LDZ-5D1 dimmable outlet           | On, off and dimming                                                                                                     |                                                                             |
+| KPZ-11 and KPZ-61 keypads         | Buttons and button lights                                                                                               |                                                                             |
+| KPZ-31 keypad                     |                                                                                                                         | Everything                                                                  |
+| Other keypads                     |                                                                                                                         | Everything                                                                  |
+| Card Access WCS10-R               | Relays and temperature                                                                                                  | Contact                                                                     |
+| Control4 CXZ-RCR1-B               |                                                                                                                         | Everything                                                                  |
+| Control4 C4-Z2IO                  |                                                                                                                         | Everything                                                                  |
+| Blinds and shades                 |                                                                                                                         | Everything                                                                  |
+| Fans                              |                                                                                                                         | Everything, including direction                                             |
+| Color and adjustable white lights |                                                                                                                         | Everything                                                                  |
+| Other dimmers and switches        |                                                                                                                         | Everything                                                                  |
+| Single relays and contact sensors |                                                                                                                         | Everything                                                                  |
+| SR-250 remote                     | Buttons, sources, volume, lights and comfort                                                                            | Music menus, sharing music, Custom Buttons, shades, doors, locks and relays |
+| SR-260 remote                     | Buttons, sources, volume, lights, comfort, locks, music, sharing, Custom Buttons, its settings and beeping while asleep | Shades and relays                                                           |
 
 **Have you used C4 Extend with real hardware?** Tell us what worked and what did
 not, even if everything worked. Reports for hardware in the last column help the
@@ -382,6 +382,42 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+Update both projects to use what is new for **Extend Remote**.
+
+### Added
+
+- **Extend Remote** dims the highlighted light under **Lighting** with the
+  number buttons, as Control4's own remote does. 1 is 10%, 9 is 90%, and 0
+  switches it on or off.
+
+- **Extend Remote** shows the battery level of an SR-260, also as a variable for
+  programming.
+
+- An SR-260 on **Extend Remote** has its **Config** menu, changes rooms with
+  Left and Right on the first line of **List**, and shows Control4's icons for
+  lights, locks, sensors and current choices.
+
+- **Extend Remote** has programming commands that make the remote beep, so it
+  can be found.
+
+- **Extend Remote** shows a new thermostat setpoint at once and counts every
+  press, also with a thermostat that takes seconds to report the change.
+
+### Changed
+
+- **Extend Remote** opens menus faster in a room with many music sources.
+
+### Fixed
+
+- **Lock** and **Unlock** on **Extend Remote** did the opposite for a door lock
+  that is connected through a relay, and its state was reversed.
+- An SR-260 on **Extend Remote** no longer hangs when you open **Config**.
+- A remote on **Extend Remote** no longer stays blank after it wakes up.
+- Number buttons on **Extend Remote** no longer reach the room's source while a
+  menu is open.
+- Deleting an Extend device now tells the other project, so a remote whose
+  device was deleted is free at once.
 
 ## v2026123101 - 2026-12-31
 

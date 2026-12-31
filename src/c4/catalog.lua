@@ -100,6 +100,17 @@ function Catalog.server(discover, stream, write)
       child.offer()
       return true
     end
+    tag = frame:match("^close (%S+)\n$")
+    if tag and sessions[tag] then
+      sessions[tag].close()
+      sessions[tag] = nil
+      for opened, by in pairs(tags) do
+        if by == tag then
+          tags[opened] = nil
+        end
+      end
+      return true
+    end
     tag = frame:match("^%a+ (%S+)")
     return sessions[tag] and sessions[tag].receive(frame) or false
   end
