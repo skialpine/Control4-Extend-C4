@@ -31,9 +31,7 @@ function Radio.new(emit, seen, about)
     for _, slot in ipairs(slots) do
       drawn = drawn and not slot:match("^symbol")
     end
-    if asleep then
-      screen.gone()
-    end
+    screen.lost(asleep)
   end)
   screen = Screen.new(messages, emit, about)
 

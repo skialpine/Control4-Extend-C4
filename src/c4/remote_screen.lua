@@ -239,6 +239,14 @@ function Screen.new(messages, emit, about)
     current, shown = nil, nil
   end
 
+  --- The remote didn't answer something. It may not have its status lines, and has no menu open if it is asleep.
+  function screen.lost(asleep)
+    shown = nil
+    if asleep then
+      screen.gone()
+    end
+  end
+
   --- The remote said something that isn't about a menu.
   function screen.idle()
     if not current then

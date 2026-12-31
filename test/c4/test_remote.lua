@@ -907,6 +907,24 @@ asleep, showing = false, number
 OnZigbeePacketIn("0t0010 sa c4.ln.lb " .. number .. " 0000\r\n")
 screen()
 
+-- A key right after the last try wakes the remote. It still gets the line that it missed.
+clock.run(5000)
+screen()
+asleep, showing = true, "0000"
+variables[1000] = "22"
+OnWatchedVariableChanged(11, 1000, "22")
+clock.run(4000)
+assert(select(2, screen():gsub('c4.ln.ri "Den" "Caf', "")) == 3)
+tap("26")
+clock.run(1000)
+asleep = false
+tap("26")
+shows('c4.ln.ri "Den" "Caf')
+variables[1000] = "0"
+OnWatchedVariableChanged(11, 1000, "0")
+took()
+screen()
+
 -- Joining again leaves an open menu alone.
 press("01")
 screen()
