@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026123101 - 2026-12-31
+
 ### Added
 
 - Choose **Experience Button** for a single relay in Quick Setup to control it
