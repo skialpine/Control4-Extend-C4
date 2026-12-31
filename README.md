@@ -385,6 +385,9 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Fixed
 
+- **Replace Legacy Devices** moves lights in projects with Default Off Toggle
+  scenes and checks for newly created scenes before moving a light.
+
 - **Extend Remote** shows the battery level of an SR-250 too. Update both
   projects.
 
