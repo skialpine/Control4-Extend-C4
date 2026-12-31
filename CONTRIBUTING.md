@@ -69,6 +69,8 @@ with `copier update`.
 - `utils.lua`: general utilities (XML, device queries, table helpers, type
   coercion)
 - `values.lua`: value parsing, coercion, and formatting
+- `variable-listeners.lua`: listens to other devices' variables, and listens
+  again when their driver updates
 - `ui/`: the kit for a custom Composer tab (see
   [Custom Composer Tabs](#custom-composer-tabs))
 - `light.lua` and `light/`: the Light V2 library, which a light driver is an
@@ -115,8 +117,8 @@ with `copier update`.
 - `requirements.txt`, the build-time Python dependency list
 - `test/testlib.lua`, `test/c4_fixtures.lua`, `test/c4_shim.lua`,
   `test/run_test.sh`, `test/driver_restores_probe.lua`,
-  `test/values_harness.lua`, and the `test/test_*.lua` suites covering shared
-  code
+  `test/values_harness.lua`, `test/variable_fake.lua`, and the `test/test_*.lua`
+  suites covering shared code
 - `test/light_proxy_fake.lua`, `test/light_rig.lua`, `test/light_group_rig.lua`,
   `test/light_drivers.lua`, `test/light_conformance.lua`,
   `test/test_light_conformance.lua`, `test/light_contract_cases.lua` and
@@ -616,11 +618,22 @@ DRIVER_GITHUB_REPO = "skialpine/Control4-Extend-C4"
 <!-- #endif -->
 ```
 
-It also resolves `<!-- #embed-changelog -->`, which splices `CHANGELOG.md` into
-the generated documentation, and `<!-- #embed <path> -->`, which splices the
-file at `<path>`, relative to the file holding the directive. Both run as a
-pre-pass, so directives inside the spliced text are still honored. A missing
-`<path>`, or an `#embed` inside an embedded file, fails the build.
+In a Markdown table, a directive takes a row of its own, with the other cells
+empty, since any other line ends the table:
+
+```markdown
+| Property            | Description                    |
+| ------------------- | ------------------------------ |
+| <!-- #ifdef OSS --> |                                |
+| Update Channel      | Which releases an update takes |
+| <!-- #endif -->     |                                |
+```
+
+The script also resolves `<!-- #embed-changelog -->`, which splices
+`CHANGELOG.md` into the generated documentation, and `<!-- #embed <path> -->`,
+which splices the file at `<path>`, relative to the file holding the directive.
+Both run as a pre-pass, so directives inside the spliced text are still honored.
+A missing `<path>`, or an `#embed` inside an embedded file, fails the build.
 
 ### Variant Expansion
 

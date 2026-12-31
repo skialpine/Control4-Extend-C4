@@ -1,3 +1,16 @@
+# Finite Labs v0.10.33
+
+`lib.variable-listeners` follows a device's variables again after its driver
+updates. It is for `thermostatV2` and `tv` proxies and for drivers that delete
+their own variables. The template measured that light, relay, contact, lock and
+room variables are still heard, and those are what the Connector and the relay
+drivers follow. Extend Remote listens anew each time it shows a page. So no
+listener here moves to the library yet. The library's own users, expressions and
+the thermostat library, aren't part of this project.
+
+A directive can now be a row of a Markdown table. No guide here needs one. The
+examples did not change.
+
 # Finite Labs v0.10.30
 
 `embedded:install()` now reports a failed install. The Connector shows it in
