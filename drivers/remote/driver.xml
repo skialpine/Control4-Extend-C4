@@ -1,0 +1,36 @@
+<devicedata>
+  <name>Extend Remote</name>
+  <version/>
+  <manufacturer>SkiAlpine Labs</manufacturer>
+  <model>Extend Remote</model>
+  <creator>skialpine</creator>
+  <control>lua_gen</control>
+  <driver>DriverWorks</driver>
+  <combo>true</combo>
+  <controlmethod>ip</controlmethod>
+  <proxy>Extend.Remote</proxy>
+  <copyright>Copyright 2026 skialpine; template components copyright Finite Labs and their respective authors. Licensed under the GNU AGPL-3.0.</copyright>
+  <created>12/30/2026 12:00:00 PM</created>
+  <modified/>
+  <small>devices_sm/SR250.gif</small>
+  <large>devices_lg/SR250.gif</large>
+  <minimum_os_version>3.3.0</minimum_os_version>
+  <composer_categories>
+    <category>Utility</category>
+  </composer_categories>
+  <conditionals/>
+  <events/>
+  <config>
+    <script file="driver.lua" jit="1"/>
+    <documentation file="www/documentation/index.html"/>
+    <properties>
+<!-- #embed ../../src/c4/device-properties.xml -->
+<!-- #embed ../../src/c4/advanced-properties.xml -->
+    </properties>
+    <commands/>
+<!-- #embed ../../src/c4/device-actions.xml -->
+  </config>
+  <capabilities/>
+  <proxies/>
+  <connections/>
+</devicedata>

@@ -15,6 +15,7 @@ local metrics = require("extend.performance")({
   ["commissioning.package_install"] = true,
   ["commissioning.add"] = true,
   ["connector.start"] = true,
+  ["remote.answer"] = true,
 }).shared
 
 local json = require("JSON")

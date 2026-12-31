@@ -13,6 +13,7 @@ with ZipFile(args.package) as archive:
     html = archive.read("www/html/index.html").decode()
     lua = archive.read("driver.lua").decode()
     for child in ("Extend.Light.c4z", "Extend.Relay.c4z", "Extend.Switch.c4z", "Extend.Keypad.c4z", "Extend.Blind.c4z",
+                  "Extend.Remote.c4z", "Extend.RemoteLink.c4z",
                   *(f"Extend.Fan.{n}-speed{turns}.c4z" for n in range(1, 8) for turns in ("", "-reverse"))):
         assert archive.read("c4z/" + child) == (args.package.parent.parent / "carried" / child).read_bytes()
 assert "package.preload['lib.embedded']" in lua
@@ -57,6 +58,19 @@ Kit.call = async (cmd, p) => {
   return {...reply, paired:true, share, status:online ? "Connected" : "Offline",
     link:{online, server:share ? "192.0.2.2" : reply.address, port:48362, reference:"fixture",
       address:share ? undefined : "192.0.2.3", peer:online ? {name:"Annex",os:"3.3",protocol:1,device:123,driver:"fixture"} : null}};
+};
+"""
+remote = """
+window.asked = [];
+Kit.call = async (cmd, p) => {
+  const reply = {request:p.request, address:"192.0.2.1"};
+  if (p.action) {
+    asked.push([p.action, p.share, p.room, p.name]);
+    return asked.length === 1 ? {...reply, error:"The controller could not add the remote's driver."} : {...reply, added:true};
+  }
+  return {...reply, paired:true, share:true, status:"Connected. Sharing all supported devices",
+    link:{online:true, server:"192.0.2.2", port:48362, reference:"fixture", peer:{name:"Annex",protocol:7}},
+    rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}]};
 };
 """
 assert "Could not prepare " in lua
@@ -104,6 +118,21 @@ with sync_playwright() as pl:
             assert page.is_enabled("#role")
             assert page.is_hidden("#cancel-pair") and page.evaluate("document.activeElement.id") == "reload-state"
         assert page.evaluate("operations") == ["enroll","cancel","request","cancel"]
+        assert page.is_hidden("#remote")
+        page.goto("about:blank")
+        page.set_content(html[:pos] + remote + html[pos:])
+        page.wait_for_selector("#remote")
+        page.select_option("#remote-room", "2")
+        page.fill("#remote-name", "Sofa remote")
+        page.press("#remote-add", "Enter")
+        page.wait_for_function('document.querySelector("#remote-result").textContent.startsWith("The controller")')
+        page.press("#remote-add", "Enter")
+        page.wait_for_function('document.querySelector("#remote-result").textContent.startsWith("Added Sofa remote.")')
+        assert page.evaluate("asked") == [["remote", True, "2", "Sofa remote"]] * 2
+        assert page.input_value("#remote-room") == page.input_value("#remote-name") == ""
+        assert page.is_enabled("#remote-add") and page.evaluate("document.body.scrollWidth <= innerWidth")
+        if args.screenshots:
+            page.locator("#remote").screenshot(path=args.screenshots / f"remote-{width}.png")
         page.close()
         page = browser.new_page(viewport={"width": width, "height": 430})
         page.set_default_timeout(3000)

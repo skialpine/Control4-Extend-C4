@@ -38,10 +38,10 @@ local file = "Extend.ProjectConnector.c4z"
 local neighbors = {}
 local devices = C4.GetDevices
 function C4:GetDevices(filter)
-  if filter.C4iNames == "Extend.Light.c4z" then
+  if filter and filter.C4iNames == "Extend.Light.c4z" then
     return { [70] = { driverFileName = "Extend.Light.c4z", deviceName = "Lamp" } }
   end
-  if filter.C4iNames ~= file then
+  if not filter or filter.C4iNames ~= file then
     return devices(self, filter)
   end
   local found = { [self:GetDeviceID()] = { driverFileName = file, deviceName = "This one" } }
@@ -105,6 +105,13 @@ neighbors = { [900] = { address = "192.0.2.9", port = 48362 }, [901] = { address
 assert(Links.port() == 48365)
 neighbors[901] = nil
 local port = 48364
+-- What the project shares, once the other one asks.
+local handheld = require("c4.remote_link")
+local discover, listed = handheld.discover, 0
+function handheld.discover(channels)
+  listed = listed + 1
+  return discover(channels)
+end
 local function pair()
   receiver.commands.Enroll({ LOCAL_ADDRESS = listener, ADDRESS = client })
   assert(servers[setup], status)
@@ -152,6 +159,10 @@ EC.Resume()
 assert(servers[port] and not servers[48362])
 authenticate()
 assert(receiver.connection().online)
+for index = #responses - 1, #responses do
+  ReceivedFromNetwork(6001, port, responses[index].data)
+end
+assert(listed == 1, "remotes are shared")
 local now, boundary = os.time, receiver.paired().expiry - 86400
 os.time = function()
   return boundary

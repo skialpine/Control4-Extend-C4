@@ -13,7 +13,7 @@ if package.preload["c4.setup"] then
   end
 else
   -- Source runs have no rendered manifest. Packaged runs use the real one.
-  local files = {}
+  local files = { '"Extend.RemoteLink.c4z"' }
   for _, name in pairs(packages) do
     files[#files + 1] = string.format("%q", name)
   end
@@ -223,3 +223,33 @@ connector.licensed(true)
 UIR.EXTEND_SETUP({ DATA = "x" })
 assert(not response.error and response.address == "192.0.2.1")
 connector.destroy()
+
+-- A project that shares its devices can add a remote, once the other project knows them.
+local protocol = 6
+require("c4.setup").install(owner)
+owner.paired = function()
+  return true
+end
+owner.connection = function()
+  return { online = true, peer = { protocol = protocol } }
+end
+function C4:GetDevicesByC4iName(name)
+  return name == "roomdevice.c4i" and { ["8"] = "Den" } or {}
+end
+local remote = "Extend.RemoteLink.c4z"
+bundle[remote] = "current"
+local function add(room, name)
+  params = { request = "fixture", share = true, action = "remote", room = room, name = name }
+  response = nil
+  UIR.EXTEND_SETUP({})
+  ShimAnswerAdds()
+  return assert(response)
+end
+assert(not request(true).rooms and add("8", "Sofa").error:find("not connected", 1, true))
+protocol = 7
+bundle[remote] = nil
+assert(add("8", "Sofa").error == "Could not prepare " .. remote .. ". Update C4 Extend Connector and retry.")
+bundle[remote] = "current"
+assert(request(true).rooms[1].name == "Den")
+assert(add("9", "Sofa").error:find("Choose a room", 1, true) and add("8", "  ").error and not store[remote])
+assert(add("8", " Sofa ").added and store[remote] == "current")

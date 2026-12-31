@@ -385,6 +385,48 @@ assert(not press and gone.missing[1].family == "keypad" and gone.missing[1].devi
 Imports.close()
 server.close()
 
+-- A remote's keys can hold a code, so they are passed on without a log. Its driver sends only screens.
+do
+  local link, linked, hidden = require("c4.remote_link"), {}, {}
+  local normal, secret = C4.SendToDevice, SendSecretToDevice
+  function C4:SendToDevice(id, command, p)
+    if id == 70 then
+      linked[#linked + 1] = { command = command, data = p.DATA, tag = p.TAG }
+    elseif command == "ExtendAttach" then
+      assert(p.KIND == "remote" and id == 7)
+      EC.ExtendWrite({ KEY = p.KEY, TAG = p.TAG, DEVICE = id, DATA = "open " .. p.TAG .. " " .. p.KEY .. "\n" })
+    else
+      assert(command == "ExtendOffline", command)
+    end
+  end
+  SendSecretToDevice = function(id, command, p)
+    assert(id == 7 and command == "ExtendFrame" and p.HOST == "1")
+    hidden[#hidden + 1] = p.DATA
+  end
+  devices[70] = { driverFileName = link.package, deviceName = "Sofa", roomName = "Hall" }
+  devices[7] = { driverFileName = Catalog.packageFor("remote"), deviceName = "Sofa", roomName = "Study" }
+  channels = link.discover({})
+  local key = next(channels)
+  require("lib.persist"):set("ImportedLights/abcd", { [key] = 7 })
+  open()
+  assert(linked[1].command == "ExtendRemoteOpen")
+  local tag = linked[1].tag
+  EC.ExtendRemoteEvent({ DEVICE = "70", TAG = tag, DATA = '{"key":"NUMBER_1"}' })
+  EC.ExtendRemoteEvent({ DEVICE = "70", TAG = "old", DATA = '{"key":"NUMBER_2"}' })
+  assert(#hidden == 1 and hidden[1] == "remote " .. tag .. ' {"key":"NUMBER_1"}\n', hidden[1])
+  for _, frame in ipairs({ 'show %s {"line":"TV"}\n', "set %s 100 0\n", "do %s UP\n", "show %s {}\nset %s 1\n" }) do
+    EC.ExtendWrite({ KEY = key, TAG = tag, DEVICE = 7, DATA = (frame:gsub("%%s", tag)) })
+  end
+  assert(#linked == 2 and linked[2].command == "ExtendRemoteShow" and linked[2].data == '{"line":"TV"}')
+  channels = {}
+  assert(request({ refresh = true }).missing[1].family == "remote")
+  Imports.close()
+  server.close()
+  assert(linked[#linked].command == "ExtendRemoteClose")
+  devices[7], devices[70] = nil, nil
+  C4.SendToDevice, SendSecretToDevice = normal, secret
+end
+
 -- What a migration asks of the project it runs in.
 local Migration = require("c4.migration")
 local create, host = Migration.new, nil
