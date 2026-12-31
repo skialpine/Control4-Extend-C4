@@ -975,7 +975,7 @@ clock.run(10000)
 assert(select(2, screen():gsub('c4.ln.ri "Den" ""', "")) == 3)
 asleep = false
 OnZigbeePacketIn("0t000c sa c4.zr.mot\r\n")
--- An SR-250 tells its battery's charge only when it is asked, and a lost request goes out again.
+-- An SR-250 is asked for its battery's charge too, and again after a message was lost.
 assert(shows('c4.ln.ri "Den" ""'):match("0g%x+ c4%.zr%.bl"))
 assert(Properties["Remote Model"] == "SR-250" and Properties["Battery Level"] == "94%")
 -- One that has been quiet for a while is asleep, and gets a change when it wakes.
