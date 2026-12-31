@@ -141,6 +141,7 @@ local function confirmServer(origin)
 end
 pairing.save("ProjectIdentity", first)
 local servers = ShimServers()
+gInitialized = true -- Match OnDriverLateInit before calling the connector directly.
 connector.start()
 assert(verifyMode == 1)
 apply(good, goodKey)
