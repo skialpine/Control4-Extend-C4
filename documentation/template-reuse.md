@@ -1,3 +1,20 @@
+# Finite Labs v0.10.33
+
+`lib.variable-listeners` follows a device's variables again after its driver
+updates. It is for `thermostatV2` and `tv` proxies and for drivers that delete
+their own variables.
+[Pull request 381](https://github.com/finitelabs/control4-driver-template/pull/381)
+measured that light, fan, blind, lock, relay, contact and room variables are
+still heard, and those are most of what this project follows. Extend Remote
+listens anew each time a page opens. A wireless module's temperature and
+humidity and the C4-FS1-Z's colors come from other drivers' own variables and
+weren't measured. No listener here is known to stop, so none moves to the
+library yet. The library's own users, expressions and the thermostat library,
+aren't part of this project.
+
+A directive can now be a row of a Markdown table. No guide here needs one. The
+examples did not change.
+
 # Finite Labs v0.10.30
 
 `embedded:install()` now reports a failed install. The Connector shows it in
@@ -172,6 +189,13 @@ The answers add `motion: true`, and the Finite Labs answers add `blind`.
 - `extend.keypad_lights` borrows the button lights of those keypads too.
 - `extend.button_links` and `extend.link_lights` can remove a link. Extend
   Keypad uses it when the original's buttons change.
+
+## Extend Template v0.0.25
+
+`extend.scenes` takes only the scene IDs from the saved project when every scene
+is read live, as `c4.migration` does before it moves lights. Saved members that
+it can't read no longer stop the move. At the Trace log level it names the rows
+it didn't expect, without their values. No caller changes.
 
 ## Pending in the Finite Labs template
 

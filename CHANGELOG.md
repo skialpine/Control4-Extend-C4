@@ -55,6 +55,8 @@ Update both projects to use what is new for **Extend Remote**.
   menu is open.
 - Deleting an Extend device now tells the other project, so a remote whose
   device was deleted is free at once.
+- **Replace Legacy Devices** no longer stops at a light when the saved members
+  of a lighting scene can't be read. It asks the scenes themselves.
 
 ## v2026123101 - 2026-12-31
 
