@@ -383,6 +383,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026123111 - 2026-12-31
+
 Update both projects to use what is new for **Extend Remote**.
 
 ### Added
