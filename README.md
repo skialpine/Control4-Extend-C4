@@ -380,15 +380,17 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026123001 - 2026-12-30
+
 ### Added
 
 - Added **Extend Remote**. An SR-250 or SR-260 remote paired with one project
   can control a room in the other. Its buttons work as usual, and its screen
   shows menus like those of a Control4 remote in that room, with music services'
-  own menus. Add it with **Add a remote** in Quick Setup of the project whose
-  wireless network it joins. Music services' menus, sharing music, Custom
-  Buttons, shades, doors, locks and relays have not been tested from a real
-  remote yet, nor the current menus on an SR-260.
+  own menus. Update both projects first, then add it with **Add a remote** in
+  Quick Setup of the project whose wireless network it joins. Music services'
+  menus, sharing music, Custom Buttons, shades, doors, locks and relays have not
+  been tested from a real remote yet, nor the current menus on an SR-260.
 
 ### Fixed
 
