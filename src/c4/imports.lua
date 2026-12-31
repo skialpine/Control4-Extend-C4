@@ -51,19 +51,18 @@ local function device(id, entry)
   end
 end
 
-local function notify(id, command, args)
+local function notify(id, command, args, secret)
   args.HOST = tostring(C4:GetDeviceID())
-  C4:SendToDevice(id, command, args)
+  if secret then
+    SendSecretToDevice(id, command, args)
+  else
+    C4:SendToDevice(id, command, args)
+  end
 end
 
 local function forward(route, frame)
-  local args = { HOST = tostring(C4:GetDeviceID()), TAG = route.tag, DATA = C4:Base64Encode(frame) }
-  if route.kind == "remote" then
-    -- The number keys can hold an alarm code.
-    SendSecretToDevice(route.id, "ExtendFrame", args)
-  else
-    C4:SendToDevice(route.id, "ExtendFrame", args)
-  end
+  -- The number keys of a remote can hold an alarm code.
+  notify(route.id, "ExtendFrame", { TAG = route.tag, DATA = C4:Base64Encode(frame) }, route.kind == "remote")
 end
 
 local function attach(key, id)

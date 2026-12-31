@@ -26,8 +26,9 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   can control a room in the other. Its buttons work as usual, and its screen
   shows menus like those of a Control4 remote in that room, with music services'
   own menus. Add it with **Add a remote** in Quick Setup of the project whose
-  wireless network it joins. Music services' menus, shades, doors, locks and
-  relays have not been tested from a real remote yet.
+  wireless network it joins. Music services' menus, sharing music, Custom
+  Buttons, shades, doors, locks and relays have not been tested from a real
+  remote yet, nor the current menus on an SR-260.
 
 ### Fixed
 

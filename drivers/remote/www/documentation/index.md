@@ -8,9 +8,9 @@ Lets an SR-250 or SR-260 remote that is paired with another Control4 project
 control a room in this one. The remote uses the other project's wireless
 network. Its screen shows this project's room, sources and devices.
 
-Music services' menus, sharing music between rooms, shades, doors, locks and
-relays have not been tested from a real remote yet. Try them before you rely on
-them.
+Music services' menus, sharing music between rooms, Custom Buttons, shades,
+doors, locks and relays have not been tested from a real remote yet. The current
+menus have only been tested on an SR-250. Try these before you rely on them.
 
 The remote controls the room this driver is in. To change that, move the driver
 to another room.

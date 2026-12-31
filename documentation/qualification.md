@@ -2700,6 +2700,10 @@ screen.
 | Share: the room that plays, Add Room, Remove Room | Opened. Add Room was empty, as no other room could play the source      |
 | Share: Off                                        | The room turned off, its source name cleared and the ended page closed  |
 
+Remove Room was checked without the remote. Control4's own remote names a media
+session in that command, which a driver can't read. A lab room that played a
+source turned off with the source alone, as Extend Remote sends it.
+
 Not covered: the SR-260 with these menus, a music service's own menus, adding or
 removing a room, Mute from Share, shades, doors, locks and relays, whether a
 Custom Button ran, and a remote in a real installation.

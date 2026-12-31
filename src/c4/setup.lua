@@ -46,20 +46,24 @@ local function addRemote(rooms, p, done)
   for _, entry in ipairs(rooms or {}) do
     room = entry.id == tonumber(p.room) and entry.id or room
   end
-  if not room or name == "" or name:find("%c") or #name > 128 then
+  if not rooms then
+    return done({ error = "The other project is not connected. Refresh and try again." })
+  elseif not room or name == "" or name:find("%c") or #name > 128 then
     return done({ error = "Choose a room and enter a name for the remote." })
-  end
-  local function failed()
-    done({ error = "The remote's driver was not confirmed. Check the room in Composer before you try again." })
   end
   embedded
     :prepare({ Remote.package })
     :next(function()
       return Project:addSelected({ file = Remote.package, name = name, room = room }, function() end)
+        :next(function(added)
+          done(added and { added = true } or { error = "The controller could not add the remote's driver." })
+        end)
+    end, function()
+      done({ error = "Could not prepare " .. Remote.package .. ". Update C4 Extend Connector and retry." })
     end)
-    :next(function(added)
-      done(added and { added = true } or { error = "The controller could not add the remote's driver." })
-    end, failed)
+    :next(nil, function()
+      done({ error = "The remote's driver was not confirmed. Check the room in Composer before you try again." })
+    end)
 end
 
 -- Without a connector the page says that setup is unavailable.

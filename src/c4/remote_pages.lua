@@ -2,11 +2,15 @@
 -- says about itself, and a choice does what it does there.
 -- A page is named by its kind, and by its device where it has one: "LIGHTS" or "thermostat/12".
 require("lib.utils")
-local Music = require("c4.remote_music")
+local log = require("lib.logging")
+local Service = require("c4.remote_service")
 local Pages = {}
 
 local function ask(device, command, params)
   local ok, answer = pcall(SendUIRequest, device, command, params or {})
+  if not ok then
+    log:warn("%s could not be asked for %s: %s", C4:GetDeviceDisplayName(device) or device, command, tostring(answer))
+  end
   return ok and type(answer) == "string" and answer or ""
 end
 local function field(xml, name)
@@ -54,8 +58,8 @@ local function sources(title, list, command)
           entries[#entries + 1] = { device.id, "Now Playing", "PLAYING" }
         elseif device.id == SHARE then
           entries[#entries + 1] = { device.id, "Share", "SHARE" }
-        elseif not device.kind:match("^SPECIAL_") and not Music.hidden(device.id) then
-          entries[#entries + 1] = { device.id, device.name, Music.page(device.id) }
+        elseif not device.kind:match("^SPECIAL_") and not Service.hidden(device.id) then
+          entries[#entries + 1] = { device.id, device.name, Service.page(device.id) }
         end
       end
       return title, entries
@@ -115,7 +119,6 @@ kinds.floor = {
     end
     return nil, {}
   end,
-  act = function() end,
 }
 
 -- Share: what plays now, each by a room that has it, and the rooms that join or leave it. A page of it is named
@@ -152,11 +155,13 @@ local function sessions(current)
   return order, rooms, watch
 end
 local function sessionOf(id)
-  for _, session in ipairs((sessions(id))) do
+  local found, rooms, watch = sessions(id)
+  for _, session in ipairs(found) do
     if session.has[id] then
-      return session
+      return session, rooms, watch
     end
   end
+  return nil, rooms, watch
 end
 kinds.SHARE = {
   build = function(current)
@@ -182,8 +187,8 @@ kinds.session = {
 local function sharing(title, joining, act)
   return {
     build = function(id)
-      local session, entries = sessionOf(id), {}
-      local _, rooms, watch = sessions(id)
+      local session, rooms, watch = sessionOf(id)
+      local entries = {}
       for _, room in ipairs(session and rooms or {}) do
         local listed = session.has[room.id]
         if joining then
@@ -198,7 +203,7 @@ local function sharing(title, joining, act)
       return title, entries, watch
     end,
     act = function(pick, id)
-      act(pick, id, sessionOf(id).source)
+      act(pick, id, (sessionOf(id)).source)
       return "session/" .. id
     end,
   }
@@ -210,6 +215,7 @@ kinds.join = sharing("Add Room", true, function(room, id, source)
     send(room, "SELECT_AUDIO_DEVICE", { deviceid = source })
   end
 end)
+-- Control4's own remote adds the number of the media session, which a driver can't read. The room leaves without it.
 kinds.leave = sharing("Remove Room", false, function(room, _, source)
   send(room, "DESELECT_AUDIO_PATH", { SOURCE_ID = source })
 end)
@@ -527,10 +533,14 @@ kinds.ABOUT = {
 
 local menus = { "ROOMS", "BUTTONS", "LIGHTS", "SHADES", "COMFORT", "SECURITY", "SETTINGS" }
 kinds.LIST = {
-  build = function(room)
+  -- built gets the pages that this one is made of, by name.
+  build = function(room, _, _, built)
     local entries = {}
     for _, name in ipairs(menus) do
-      local title, found = kinds[name].build(room)
+      local title, found, watch = kinds[name].build(room)
+      if built then
+        built[name] = { title, found, watch }
+      end
       if #found > 0 then
         entries[#entries + 1] = { name, title, name }
       end
@@ -597,12 +607,13 @@ end
 --- @return table menus The room's menus that show no state, List first.
 function Pages.kept(room)
   local found, names = {}, { "LIST", "WATCH", "LISTEN" }
-  local seen = { LIST = true, WATCH = true, LISTEN = true }
+  local seen, built = { LIST = true, WATCH = true, LISTEN = true }, {}
   for _, name in ipairs(names) do
     local kind, id, detail = split(name)
     local page = kinds[kind or name]
     if page then
-      local title, entries, watch = page.build(tonumber(id) or room, detail, room)
+      local result = built[name] or { page.build(tonumber(id) or room, detail, room, built) }
+      local title, entries, watch = result[1], result[2], result[3]
       if not watch then
         found[#found + 1] = { menu = name, title = title, entries = entries }
         for _, entry in ipairs(entries) do

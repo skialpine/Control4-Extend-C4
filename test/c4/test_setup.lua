@@ -245,8 +245,11 @@ local function add(room, name)
   ShimAnswerAdds()
   return assert(response)
 end
-assert(not request(true).rooms and add("8", "Sofa").error)
+assert(not request(true).rooms and add("8", "Sofa").error:find("not connected", 1, true))
 protocol = 7
+bundle[remote] = nil
+assert(add("8", "Sofa").error == "Could not prepare " .. remote .. ". Update C4 Extend Connector and retry.")
+bundle[remote] = "current"
 assert(request(true).rooms[1].name == "Den")
-assert(add("9", "Sofa").error and add("8", "  ").error and not store[remote])
+assert(add("9", "Sofa").error:find("Choose a room", 1, true) and add("8", "  ").error and not store[remote])
 assert(add("8", " Sofa ").added and store[remote] == "current")

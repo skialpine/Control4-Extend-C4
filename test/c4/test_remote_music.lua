@@ -1,7 +1,10 @@
 -- A music service's menus on a remote, from the menus its driver declares.
 require("c4_shim")
 require("lib.utils")
-local clock = require("c4_fixtures").virtualClock()
+local clock = require("c4_fixtures").virtualClock({ start = 1e12 })
+os.time = function()
+  return math.floor(clock.now() / 1000)
+end
 local json = require("JSON")
 
 local ROOM, SERVICE, PLAIN = 10, 24, 25
@@ -28,6 +31,7 @@ local UI = '<UI proxybindingid="5001"><!-- menus --><Tabs><Command><Name>GetTabs
   .. param("key", "FIRST_SELECTED", "key")
   .. param("start", "DATA_OFFSET")
   .. param("search", "SEARCH")
+  .. param("empty", "DEFAULT")
   .. "</Params></DataCommand>"
   .. LIST
   .. '</Screen><Screen xsi:type="SettingsScreenType"><Id>Account</Id><DataCommand><Name>GetAccount</Name></DataCommand>'
@@ -132,12 +136,12 @@ local answers = {
   Play = "<NextScreen>#nowplaying</NextScreen>",
   GetAccount = "<status>Signed in</status><password>secret</password>",
 }
-local silent = false
+local silent, sequence = false, nil
 function C4:SendToDevice(device, command, params)
   if device ~= SERVICE then
     return
   end
-  requests[#requests + 1] = command .. " " .. params.ARGS
+  requests[#requests + 1], sequence = command .. " " .. params.ARGS, params.SEQ
   if command == "Unlove" or command == "Love" then
     loved = command == "Love" and "true" or "false"
   end
@@ -255,13 +259,61 @@ local account = read(tell({ open = tabs.entries[2][3] }))
 assert(account:find("^Unsupported: This screen is not|") and sent() == "", account)
 
 -- An answer that comes after the menu was closed isn't shown.
+local function answer(number)
+  local asked = "<NAVID>extend" .. C4:GetDeviceID() .. "</NAVID><SEQ>" .. number .. "</SEQ>"
+  event("RESPONSE", asked .. "<DATA>" .. encode(answers.GetTabs) .. "</DATA>")
+end
 silent = true
 tell({ open = "music/24" })
 tell({ closed = true })
 silent = false
-event("RESPONSE", "<NAVID>extend1</NAVID><SEQ>99</SEQ><DATA></DATA>")
+answer(sequence)
 assert(#shown == 0)
+-- Nor one to an earlier question, and the log names what the service didn't answer.
+do
+  local logged, log = {}, require("lib.logging")
+  local info = log.info
+  log.info = function(_, text, ...)
+    logged[#logged + 1] = text:format(...)
+  end
+  silent = true
+  tell({ open = "music/24" })
+  local first = sequence
+  tell({ open = "music/24" })
+  silent = false
+  answer(first)
+  assert(#shown == 0 and logged[#logged] == "Tunes had not answered GetTabs when the remote moved on.", logged[#logged])
+  answer(sequence)
+  assert(#shown == 1 and shown[1].title == "Tunes")
+  log.info = info
+end
+
+-- Now Playing is empty while nothing plays, and fills when music starts.
+do
+  local before = variables[1031]
+  tell({ closed = true })
+  variables[1031] = ""
+  assert(#tell({ open = "PLAYING" }).entries == 0)
+  variables[1031], variables[1000] = before, "24"
+  shown = {}
+  OnWatchedVariableChanged(ROOM, 1000, "24")
+  clock.run(400)
+  assert(read(shown[#shown]):find("Now Playing: Rock & Roll|Queue>", 1, true))
+  -- What another room plays isn't for this one.
+  clock.run(400)
+  shown = {}
+  event("EVENT", "<ROOMS>11</ROOMS><NAME>QueueChanged</NAME><ARGS>" .. encode("<NowPlaying/>") .. "</ARGS>")
+  clock.run(400)
+  assert(#shown == 0)
+  tell({ closed = true })
+end
 
 -- Only the services of the room's own menus open.
 sent()
 assert(tell({ open = "music/25" }).gone and tell({ open = "music/24/9/9" }).gone and sent() == "")
+-- Its deeper pages are gone with it.
+tabs = tell({ open = "music/24" })
+declared[SERVICE] = ""
+sent()
+assert(tell({ open = tabs.entries[1][3] }).gone and sent() == "")
+assert(#clock.errors == 0, clock.errors[1])
