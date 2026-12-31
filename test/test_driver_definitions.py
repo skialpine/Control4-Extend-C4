@@ -31,6 +31,11 @@ class DriverDefinitions(unittest.TestCase):
         self.check_ports("fan", {5001: ("Fan", "FAN", "False"), **{
             200 + i: (f"{name} Button Link", "BUTTON_LINK", "False") for i, name in enumerate(links)}})
 
+    def test_remote_bindings(self):
+        # Extend Remote has no connections. The remote itself pairs with Extend Remote Link.
+        self.check_ports("remote", {})
+        self.check_ports("remote_link", {6001: ("Remote Control", "ZIGBEE", "True")})
+
     def test_keypad_binding(self):
         # Director leaves the proxy unbound, without buttons, unless this class matches its own.
         self.check_ports("keypad", {5001: ("Keypad", "KEYPAD", "False")})
@@ -52,7 +57,7 @@ class DriverDefinitions(unittest.TestCase):
                 for field in fields:
                     if field.findtext("name") in {"Source Room", "Source Device", "Driver Status", "Latency Diagnostics"}:
                         self.assertLessEqual(len(field.findtext("description")), 44, field.findtext("name"))
-                if folder.name != "connector":
+                if folder.name not in {"connector", "remote_link"}:
                     self.assertEqual(names[:2], ["Source Room", "Source Device"])
                     self.assertTrue(all(item.findtext("readonly") == "true" for item in fields[:2]))
                 if xml.findtext("combo") == "true":

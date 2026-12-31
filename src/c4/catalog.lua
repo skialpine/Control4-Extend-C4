@@ -9,6 +9,7 @@ local Relay = require("c4.relay_link")
 local IO = require("c4.wireless_io")
 local Motion = require("c4.motion")
 local Keypad = require("c4.keypad")
+local Remote = require("c4.remote_link")
 local Catalog = {}
 function Catalog.packageFor(kind)
   if Motion.packages[kind] then
@@ -16,6 +17,9 @@ function Catalog.packageFor(kind)
   end
   if kind == "keypad" then
     return "Extend.Keypad.c4z"
+  end
+  if kind == "remote" then
+    return "Extend.Remote.c4z"
   end
   if IO.layouts[kind] then
     return "Extend.Relay.c4z"
@@ -85,6 +89,8 @@ function Catalog.server(discover, stream, write)
         child = Relay.open(channel, tag, write)
       elseif Motion.packages[channel.kind] then
         child = Stream.source(channel, tag, write)
+      elseif channel.kind == "remote" then
+        child = Remote.open(channel, tag, write)
       else
         local grant = { [key] = true }
         child =
@@ -122,6 +128,7 @@ function Catalog.key(row)
     and type(row[5]) == "boolean"
     and (
       row[6] == nil
+      or row[6] == "remote"
       or (row[6] == "keypad" and (row[7] == nil or Keypad.parse(row[7]) ~= nil))
       or IO.layouts[row[6]] ~= nil
       or Motion.packages[row[6]] ~= nil

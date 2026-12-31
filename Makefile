@@ -376,6 +376,12 @@ package: $(VENV_STAMP) $(PACKAGER) ## Create .c4z driver packages
 		[ -d "build/$$build/drivers/fan_7-speed-reverse" ] || { echo "embedded_drivers names fan_7-speed-reverse, which $$build has no driver folder for"; exit 1; }; \
 		archive=$$($(VENV_PY) tools/package.py c4z-filename "build/$$build/drivers/fan_7-speed-reverse/driver.c4zproj") || exit 1; \
 		cp "dist/$$build/c4z/$$archive" "$$host/c4z/" || exit 1; \
+		[ -d "build/$$build/drivers/remote" ] || { echo "embedded_drivers names remote, which $$build has no driver folder for"; exit 1; }; \
+		archive=$$($(VENV_PY) tools/package.py c4z-filename "build/$$build/drivers/remote/driver.c4zproj") || exit 1; \
+		cp "dist/$$build/c4z/$$archive" "$$host/c4z/" || exit 1; \
+		[ -d "build/$$build/drivers/remote_link" ] || { echo "embedded_drivers names remote_link, which $$build has no driver folder for"; exit 1; }; \
+		archive=$$($(VENV_PY) tools/package.py c4z-filename "build/$$build/drivers/remote_link/driver.c4zproj") || exit 1; \
+		cp "dist/$$build/c4z/$$archive" "$$host/c4z/" || exit 1; \
 		sed 's#<Items>#<Items><Item type="dir" c4zDir="c4z" name="c4z" recurse="true" exclude="false"/>#' \
 			"$$host/driver.c4zproj" > "$$host/driver.embed.c4zproj"; \
 		grep -q 'c4zDir="c4z"' "$$host/driver.embed.c4zproj" || { echo "$$host/driver.c4zproj has no <Items> to add c4z/ to"; exit 1; }; \

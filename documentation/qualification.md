@@ -2634,3 +2634,72 @@ through its proxy.
 `KEYPAD_BUTTON_INFO` sets what a light follows. With 10, "programmed", the light
 kept the color from `KEYPAD_BUTTON_COLOR` through presses and changes of its own
 link. With 0, "follow connection", it took its link's color again at once.
+
+## Extend Remote on a controller on 2026-12-30
+
+Both roles ran on one controller with OS 3.4.3, paired over its loopback
+address. The link driver received an SR-260's recorded messages, and its replies
+were captured instead of sent. No remote was paired with it, so the radio, the
+keys inside an open menu and the delay between two controllers are not covered.
+
+| Check                                          | Result                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| Add a remote, then add it in the other project | Both drivers connected                                             |
+| List, and Rooms to another room                | Opened from the copy in 2 ms. A new room's menus came in 85-120 ms |
+| Opening a live page                            | 10-35 ms                                                           |
+| A light's level, off and on                    | The light changed, and the page showed it within 0.35 s            |
+| Thermostat: heat and cool one step, and mode   | Changed on the thermostat, and the page followed                   |
+| Shade: open and close                          | Moved                                                              |
+| Relay: open and close                          | Sent. The fixture isn't connected, so it couldn't report           |
+
+A scene started with the same command from a test driver.
+
+## Extend Remote with real remotes on 2026-12-30
+
+An SR-260 (firmware 2.2.50) and an SR-250 (03.26.17) were paired through
+Composer with Extend Remote Link on a controller with OS 3.3.0. They controlled
+a room on a second controller with OS 3.4.3. Times are from the radio messages
+in the link driver.
+
+| Check                                            | SR-260                                      | SR-250                                                    |
+| ------------------------------------------------ | ------------------------------------------- | --------------------------------------------------------- |
+| List opens, with its whole menu                  | Every press, in under 1 s                   | Every press, in under 1 s                                 |
+| A long Rooms menu                                | About 1.5 s                                 | Reads the rest as it scrolls                              |
+| Watch and Listen: choose a source                | Second line follows                         | Second line follows                                       |
+| Number keys, arrows and Enter outside a menu     | Reached the source in order                 | Reached the source in order                               |
+| Volume                                           | Room follows, with a slider                 | Room follows, with a number                               |
+| A dimmer's level                                 | Changed, and the page followed in 0.3 s     | Not tried                                                 |
+| Thermostat                                       | Heat, cool and mode changed, page in 0.35 s | Heat changed, page in 0.35 s                              |
+| Page keys in a menu                              | The remote pages by itself                  | Moved five entries, and stopped at the first and the last |
+| Radio messages from the remote lost, in one test | 0 of 67                                     | 1 of 89, the release of a key                             |
+| Asleep after the last message                    | About 15 s                                  | About 15 s                                                |
+
+Updating the link driver while a menu was open left the SR-260 waiting. The
+driver now closes a menu it doesn't know at the next choice or Back. A test
+covers that, but it wasn't repeated on the remote.
+
+These menus were then replaced by ones that match Control4's own remote driver.
+Its alarm pages were removed, as that driver doesn't list an alarm.
+
+## Extend Remote's menus after Control4's own on 2026-12-30
+
+The words, order and behavior come from an SR-250 on Control4's driver in OS
+4.3. The same model was then used with Extend Remote on the two controllers
+above. Commands and pages are from the controllers' logs, the rest from its
+screen.
+
+| Check                                             | Result                                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------------------- |
+| List in two rooms                                 | Only the entries that each room has                                     |
+| Change Rooms to another room and back             | The new room's name and menus                                           |
+| Lighting: choose a light twice                    | Off, then on, and its mark followed in 0.3-1.1 s                        |
+| Comfort: raise and lower the heat setpoint        | Two steps each way, and the page followed                               |
+| Settings: Config                                  | The remote's own settings page opened                                   |
+| Settings: About                                   | Firmware and MAC address, on a remote paired before the driver's update |
+| Watch: choose a source after opening Share        | The room's source name changed. Before a fix, it could stop following   |
+| Share: the room that plays, Add Room, Remove Room | Opened. Add Room was empty, as no other room could play the source      |
+| Share: Off                                        | The room turned off, its source name cleared and the ended page closed  |
+
+Not covered: the SR-260 with these menus, a music service's own menus, adding or
+removing a room, Mute from Share, shades, doors, locks and relays, whether a
+Custom Button ran, and a remote in a real installation.

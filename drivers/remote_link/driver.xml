@@ -1,0 +1,111 @@
+<devicedata>
+  <name>Extend Remote Link</name>
+  <version/>
+  <manufacturer>SkiAlpine Labs</manufacturer>
+  <model>Extend Remote Link</model>
+  <creator>skialpine</creator>
+  <control>lua_gen</control>
+  <driver>DriverWorks</driver>
+  <combo>true</combo>
+  <controlmethod>ip</controlmethod>
+  <proxy>Extend.RemoteLink</proxy>
+  <copyright>Copyright 2026 skialpine; template components copyright Finite Labs and their respective authors. Licensed under the GNU AGPL-3.0.</copyright>
+  <created>12/30/2026 12:00:00 PM</created>
+  <modified/>
+  <small>devices_sm/SR250.gif</small>
+  <large>devices_lg/SR250.gif</large>
+  <minimum_os_version>3.3.0</minimum_os_version>
+  <composer_categories>
+    <category>Utility</category>
+  </composer_categories>
+  <search_types>
+    <type>c4:control4_sr260:C4-SR260</type>
+    <type>c4:control4_sr250:C4-SR250</type>
+    <type>c4:control4_sr250b:C4-SR250B</type>
+  </search_types>
+  <conditionals/>
+  <events/>
+  <config>
+    <identify_text>Press the red 4 button on the remote four times.</identify_text>
+    <script file="driver.lua" jit="1"/>
+    <documentation file="www/documentation/index.html"/>
+    <properties>
+      <!-- #ifdef DRIVERCENTRAL -->
+      <property>
+        <name>Cloud Settings</name>
+        <type>LABEL</type>
+        <default>Cloud Settings</default>
+      </property>
+      <property>
+        <name>Cloud Status</name>
+        <default/>
+        <type>STRING</type>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Automatic Updates</name>
+        <type>LIST</type>
+        <items>
+          <item>Off</item>
+          <item>On</item>
+        </items>
+        <default>On</default>
+      </property>
+      <!-- #endif -->
+      <property>
+        <name>Driver Settings</name>
+        <type>LABEL</type>
+        <default>Driver Settings</default>
+      </property>
+      <property>
+        <name>Driver Status</name>
+        <description>Connection to the other project.</description>
+        <type>STRING</type>
+        <default/>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Driver Version</name>
+        <type>STRING</type>
+        <default/>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Remote Status</name>
+        <description>Press the red 4 button four times to pair the remote.</description>
+        <type>STRING</type>
+        <default>Not paired</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Remote Model</name>
+        <description>Shown after its first button press.</description>
+        <type>STRING</type>
+        <default/>
+        <readonly>true</readonly>
+      </property>
+<!-- #embed ../../src/c4/advanced-properties.xml -->
+    </properties>
+    <commands/>
+<!-- #embed ../../src/c4/device-actions.xml -->
+  </config>
+  <capabilities/>
+  <proxies/>
+  <connections>
+    <connection>
+      <id>6001</id>
+      <facing>6</facing>
+      <connectionname>Remote Control</connectionname>
+      <type>4</type>
+      <consumer>True</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <classes>
+        <class>
+          <classname>ZIGBEE</classname>
+        </class>
+      </classes>
+    </connection>
+  </connections>
+</devicedata>

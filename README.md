@@ -8,12 +8,12 @@ ______________________________________________________________________
 
 > DISCLAIMER: This software is neither affiliated with nor endorsed by Control4.
 
-Use lights, keypads, blinds, fans and relays from one Control4 project in
-another. Install **C4 Extend Connector** in both projects and pair them. Its
-**Quick Setup** then lists the devices in the **original** project and adds the
-ones you choose to the **destination** project. The original devices stay where
-they are and keep working on their own. The connection is encrypted and stays on
-your network.
+Use lights, keypads, blinds, fans, relays and handheld remotes from one Control4
+project in another. Install **C4 Extend Connector** in both projects and pair
+them. Its **Quick Setup** then lists the devices in the **original** project and
+adds the ones you choose to the **destination** project. The original devices
+stay where they are and keep working on their own. The connection is encrypted
+and stays on your network.
 
 New to C4 Extend? Start with the **C4 Extend Quick Start**, a PDF with each
 release: two projects paired and a first light working in about ten minutes.
@@ -36,6 +36,7 @@ appreciated and helps support the work. Thank you!
 - [Tested Hardware](#tested-hardware)
 - [Installer Setup](#installer-setup): [install](#driver-installation),
   [pair](#pair-the-projects), [add devices](#add-devices),
+  [add a remote](#add-a-remote),
   [replace legacy devices](#replace-legacy-devices),
   [change an original](#change-an-original),
   [link more projects](#link-more-projects), [stop sharing](#stop-sharing)
@@ -74,26 +75,28 @@ appreciated and helps support the work. Thank you!
 | Card Access WCS10-R relay module                                           | Extend Relay                                        | Two relays, a contact and a temperature                                       |
 | Control4 CXZ-RCR1-B contact/relay extender                                 | Extend Relay                                        | Four relays and four contacts                                                 |
 | Control4 C4-Z2IO                                                           | Extend Relay                                        | Its relays, contacts, IR outputs, temperature and humidity                    |
+| SR-250 or SR-260 remote                                                    | Extend Remote                                       | Its buttons control a room, and its screen shows that room's menus            |
 
 # <span style="color:#109EFF">Tested Hardware</span>
 
-| Original device                   | Real hardware             | Simulated only                  |
-| --------------------------------- | ------------------------- | ------------------------------- |
-| LDZ-101 dimmer                    | On, off, dimming and taps |                                 |
-| LDZ-102 dimmer                    | On, off, dimming and taps |                                 |
-| LDZ-5S1 switch                    | On, off and taps          |                                 |
-| LDZ-5D1 dimmable outlet           | On, off and dimming       |                                 |
-| KPZ-11 and KPZ-61 keypads         | Buttons and button lights |                                 |
-| KPZ-31 keypad                     |                           | Everything                      |
-| Other keypads                     |                           | Everything                      |
-| Card Access WCS10-R               | Relays and temperature    | Contact                         |
-| Control4 CXZ-RCR1-B               |                           | Everything                      |
-| Control4 C4-Z2IO                  |                           | Everything                      |
-| Blinds and shades                 |                           | Everything                      |
-| Fans                              |                           | Everything, including direction |
-| Color and adjustable white lights |                           | Everything                      |
-| Other dimmers and switches        |                           | Everything                      |
-| Single relays and contact sensors |                           | Everything                      |
+| Original device                   | Real hardware                                | Simulated only                               |
+| --------------------------------- | -------------------------------------------- | -------------------------------------------- |
+| LDZ-101 dimmer                    | On, off, dimming and taps                    |                                              |
+| LDZ-102 dimmer                    | On, off, dimming and taps                    |                                              |
+| LDZ-5S1 switch                    | On, off and taps                             |                                              |
+| LDZ-5D1 dimmable outlet           | On, off and dimming                          |                                              |
+| KPZ-11 and KPZ-61 keypads         | Buttons and button lights                    |                                              |
+| KPZ-31 keypad                     |                                              | Everything                                   |
+| Other keypads                     |                                              | Everything                                   |
+| Card Access WCS10-R               | Relays and temperature                       | Contact                                      |
+| Control4 CXZ-RCR1-B               |                                              | Everything                                   |
+| Control4 C4-Z2IO                  |                                              | Everything                                   |
+| Blinds and shades                 |                                              | Everything                                   |
+| Fans                              |                                              | Everything, including direction              |
+| Color and adjustable white lights |                                              | Everything                                   |
+| Other dimmers and switches        |                                              | Everything                                   |
+| Single relays and contact sensors |                                              | Everything                                   |
+| SR-250 and SR-260 remotes         | Buttons, sources, volume, lights and comfort | Music menus, shades, doors, locks and relays |
 
 **Have you used C4 Extend with real hardware?** Tell us what worked and what did
 not, even if everything worked. Reports for hardware in the last column help the
@@ -161,6 +164,22 @@ and type. Quick Setup offers to finish it instead of adding a second one.
 > original project, which can include door locks, gates and heaters. Add only
 > what should be controlled from this project, and read Extend Relay's guide
 > first.
+
+## Add a Remote
+
+An SR-250 or SR-260 remote can join the original project's wireless network and
+control a room in the destination project.
+
+1. In the original project, open **Quick Setup**. Under **Add a remote**, choose
+   a room, enter a name and choose **Add remote**.
+1. In that project's **Connections**, choose **Network**, identify the new
+   driver's **Remote Control** connection, and press the red **4** button on the
+   remote four times.
+1. In the destination project, open **Quick Setup**, choose **Refresh**, and add
+   the remote to the room it should control.
+
+Extend Remote's guide explains the menus. **Add a remote** appears once both
+projects are paired and on this release or later.
 
 ## Replace Legacy Devices
 
@@ -359,6 +378,15 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+### Added
+
+- Added **Extend Remote**. An SR-250 or SR-260 remote paired with one project
+  can control a room in the other. Its buttons work as usual, and its screen
+  shows menus like those of a Control4 remote in that room, with music services'
+  own menus. Add it with **Add a remote** in Quick Setup of the project whose
+  wireless network it joins. Music services' menus, shades, doors, locks and
+  relays have not been tested from a real remote yet.
 
 ### Fixed
 

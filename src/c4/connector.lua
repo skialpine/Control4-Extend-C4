@@ -6,6 +6,7 @@ local Peer = require("c4.peer")
 local peer
 local Receiver = require("c4.receiver")
 local Keypad = require("c4.keypad")
+local Remote = require("c4.remote_link")
 local Infrared = require("c4.infrared")
 local lights = require("extend.keypad_lights")
 local Catalog = require("c4.catalog")
@@ -74,7 +75,8 @@ local function subscribe()
     local skip = { z2io = not Peer.z2io(peer), sensor = new, ["single-relay"] = new }
     local found = require("c4.wireless_io").discover(Link.discover(profiles, all), skip)
     found = all and Motion.discover(found, not new) or found
-    return Peer.keypads(peer) and Keypad.discover(found, Peer.anyKeypad(peer)) or found
+    found = Peer.keypads(peer) and Keypad.discover(found, Peer.anyKeypad(peer)) or found
+    return Peer.remotes(peer) and Remote.discover(found) or found
   end, stream, send)
   status("Connected. Sharing all supported devices")
 end

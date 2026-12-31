@@ -4,6 +4,9 @@ local commands = require("extend.setup").commands
 local Catalog = require("c4.catalog")
 local Links = require("c4.links")
 local Controllers = require("c4.controllers")
+local Peer = require("c4.peer")
+local Project = require("extend.project")
+local Remote = require("c4.remote_link")
 local embedded = require("lib.embedded")
 local metrics = require("c4.performance")
 local Setup = {}
@@ -35,6 +38,28 @@ local function updateDevices(retry)
       end)
     end
   end)
+end
+
+-- Adds the driver that a handheld remote of this project pairs with.
+local function addRemote(rooms, p, done)
+  local room, name = nil, type(p.name) == "string" and p.name:match("^%s*(.-)%s*$") or ""
+  for _, entry in ipairs(rooms or {}) do
+    room = entry.id == tonumber(p.room) and entry.id or room
+  end
+  if not room or name == "" or name:find("%c") or #name > 128 then
+    return done({ error = "Choose a room and enter a name for the remote." })
+  end
+  local function failed()
+    done({ error = "The remote's driver was not confirmed. Check the room in Composer before you try again." })
+  end
+  embedded
+    :prepare({ Remote.package })
+    :next(function()
+      return Project:addSelected({ file = Remote.package, name = name, room = room }, function() end)
+    end)
+    :next(function(added)
+      done(added and { added = true } or { error = "The controller could not add the remote's driver." })
+    end, failed)
 end
 
 -- Without a connector the page says that setup is unavailable.
@@ -73,6 +98,10 @@ function Setup.install(connector)
     view.pairing = not view.paired and (sending or accepting) or false
     view.share = source or sending or (not view.paired and not accepting and p.share == true)
     view.outdated = outdated
+    -- Only a project that shares its devices adds a driver for a remote, once the other project knows them.
+    if source and view.link and Peer.remotes(view.link.peer) then
+      view.rooms = Project.rooms()
+    end
     if p.action == "update" then
       -- The update takes minutes, so the page hears only that it started. A failure shows there again.
       outdated = false
@@ -100,6 +129,9 @@ function Setup.install(connector)
         metrics:finish(span, "ok")
         done({ ready = true })
       end, failed)
+    end
+    if p.action == "remote" then
+      return addRemote(view.rooms, p, done)
     end
     if p.action then
       local starting = p.action == "request" or p.action == "enroll"

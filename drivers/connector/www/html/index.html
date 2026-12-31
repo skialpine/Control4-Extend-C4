@@ -91,6 +91,17 @@
       <button class="btn btn-outline" id="cancel-pair" hidden>Cancel pairing</button>
     </div>
   </section>
+  <section class="card" id="remote" aria-labelledby="remote-title" hidden>
+    <h2 id="remote-title">Add a remote</h2>
+    <p class="setup-detail">For an SR-250 or SR-260 that joins this project’s wireless network and controls a room in the other project. Any room will do here. You choose the room it controls in the other project.</p>
+    <p class="setup-detail">Composer may open the new driver and close this page. Then, in Connections, identify its Remote Control connection and press the red 4 button on the remote four times. Last, add the remote in the other project’s Quick Setup.</p>
+    <label for="remote-room">Room for the driver in this project</label>
+    <select id="remote-room"></select>
+    <label for="remote-name">Name</label>
+    <input id="remote-name" type="text" autocomplete="off" maxlength="128" value="Remote">
+    <p class="setup-detail" id="remote-result" role="status"></p>
+    <div class="setup-actions"><button class="btn btn-primary" id="remote-add">Add remote</button></div>
+  </section>
   <p id="type-help" class="setup-detail" hidden>Select a switch to add it to Lighting or use an Experience Button.</p>
   <p id="migrate-offer" hidden><button class="btn btn-outline" id="migrate-open"></button></p>
 <!-- #embed ../../../../src/extend/picker.html -->
@@ -127,7 +138,7 @@
   "use strict";
   let busy = false, opening = true, catalog, action, paired, poll, controllers = [], manual = false;
   const label = (...parts) => parts.filter(Boolean).join(" · ");
-  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay module", "single-relay":"Relay", sensor:"Contact sensor", extender:"Contact/Relay Extender", z2io:"Z2IO", keypad:"Keypad", color:"Color light", blind:"Blind", "fan-1":"On/off fan" })[family] || family.replace(/^fan-(\d)-reverse$/, "$1-speed reversible fan").replace(/^fan-(\d)$/, "$1-speed fan");
+  const familyName = family => ({ dimmer:"Dimmer", switch:"Lighting switch", experience:"Experience Button", relay:"Relay module", "single-relay":"Relay", sensor:"Contact sensor", extender:"Contact/Relay Extender", z2io:"Z2IO", keypad:"Keypad", color:"Color light", blind:"Blind", remote:"Remote", "fan-1":"On/off fan" })[family] || family.replace(/^fan-(\d)-reverse$/, "$1-speed reversible fan").replace(/^fan-(\d)$/, "$1-speed fan");
   const modules = {
     sensor:"Open or closed",
     "single-relay":"Relay and its state",
@@ -178,7 +189,7 @@
     el("pair").hidden = view.paired;
     if (view.paired) {
       message(view.link && view.link.online && view.share
-        ? "Connected. Choose devices in the destination project."
+        ? "Connected. Choose devices in the destination project" + (view.rooms ? ", or add a remote here." : ".")
         : view.link && !view.link.online ? label(view.status, "Check both controllers and refresh.") : view.status);
       return;
     }
@@ -198,6 +209,26 @@
         "The project that uses the lights can control every supported device.");
       button(view.share ? "request" : "enroll", "Pair");
     }
+  }
+  function remotes(view) {
+    const rooms = Array.isArray(view.rooms) ? view.rooms : [];
+    const chosen = el("remote-room").value;
+    el("remote").hidden = !rooms.length;
+    el("remote-room").replaceChildren(new Option("Choose a room",""), ...rooms.map(room => new Option(room.name,room.id)));
+    el("remote-room").value = rooms.some(room => String(room.id) === chosen) ? chosen : "";
+  }
+  async function addRemote() {
+    el("remote-add").disabled = true;
+    const name = el("remote-name").value.trim();
+    text("remote-result","Adding the remote…");
+    try {
+      await ask(Kit,"EXTEND_SETUP",{share:true,action:"remote",room:el("remote-room").value,name});
+      el("remote-room").value = el("remote-name").value = "";
+      text("remote-result","Added " + name + ". Now pair it in Connections, then add it in the other project’s Quick Setup.");
+    } catch (error) {
+      text("remote-result",error.message);
+    }
+    el("remote-add").disabled = false;
   }
   // The address field holds the choice. The list fills it in, or shows it for typing.
   function showPeer() {
@@ -244,14 +275,14 @@
       seen[light.id] = {
         recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" ? ["switch","experience"] : [family],
         originFamily:family in modules ? "relay" : family.replace(/^fan-\d(-reverse)?$/, "fan"),
-        description:family in modules ? modules[family] + (light.control || family === "sensor" ? "" : " · Read only") : family === "keypad" ? "Button events" : light.control ? "" : "Read only",
+        description:family in modules ? modules[family] + (light.control || family === "sensor" ? "" : " · Read only") : family === "keypad" ? "Button events" : family === "remote" ? "Controls the room you add it to" : light.control ? "" : "Read only",
         existing:!!light.destination, locked:!!light.destination, status:light.status,
         mapping:light.destination && label(light.localRoom, light.destination)
       };
     }
     const type = el("setup-kind");
     type.options[0].text = "All devices";
-    for (const [value, name] of [["color","Color lights"],["blind","Blinds"],["fan","Fans"],["relay","Relays and contacts"],["keypad","Keypads"]]) {
+    for (const [value, name] of [["color","Color lights"],["blind","Blinds"],["fan","Fans"],["relay","Relays and contacts"],["keypad","Keypads"],["remote","Remotes"]]) {
       const option = Array.from(type.options).find(item => item.value === value);
       const present = Object.values(seen).some(row => row.originFamily === value);
       if (present && !option) type.add(new Option(name, value));
@@ -298,6 +329,7 @@
       enabled.forEach(field => field.disabled = false);
     }
     connection(view);
+    remotes(view || {});
     if (view && "outdated" in view) el("outdated").hidden = !view.outdated;
     if (data) display(data, view);
     else {
@@ -652,7 +684,11 @@
     showPeer();
     if (manual) el("peer").focus();
   };
-  el("reload-state").onclick = el("browse").onclick = () => reload();
+  el("reload-state").onclick = el("browse").onclick = () => {
+    text("remote-result","");
+    reload();
+  };
+  el("remote-add").onclick = addRemote;
   el("update-devices").onclick = () => reload("update");
   el("pair-action").onclick = () => reload(action);
   el("forget").onclick = () => el("forget-prompt").showModal();

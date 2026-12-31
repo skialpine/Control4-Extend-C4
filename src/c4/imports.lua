@@ -57,7 +57,13 @@ local function notify(id, command, args)
 end
 
 local function forward(route, frame)
-  notify(route.id, "ExtendFrame", { TAG = route.tag, DATA = C4:Base64Encode(frame) })
+  local args = { HOST = tostring(C4:GetDeviceID()), TAG = route.tag, DATA = C4:Base64Encode(frame) }
+  if route.kind == "remote" then
+    -- The number keys can hold an alarm code.
+    SendSecretToDevice(route.id, "ExtendFrame", args)
+  else
+    C4:SendToDevice(route.id, "ExtendFrame", args)
+  end
 end
 
 local function attach(key, id)
@@ -303,6 +309,7 @@ function EC.ExtendWrite(p)
       and (
         (IO.layouts[route.kind] and (frame:match("^relay ") or frame:match("^ir ")))
         or (Motion.packages[route.kind] and (frame:match("^do ") or frame:match("^read ")))
+        or (route.kind == "remote" and frame:match("^show "))
         or (route.kind == "keypad" and (frame:match("^subscribe ") or frame:match("^light ")))
         or (
           (not route.kind or route.kind == "color")
