@@ -15,32 +15,7 @@
   <composer_categories>
     <category>Other</category>
   </composer_categories>
-  <conditionals>
-    <conditional>
-      <id>1000</id>
-      <name>IS_ON</name>
-      <type>SIMPLE</type>
-      <condition_statement>Switch is on</condition_statement>
-      <description>Switch is on</description>
-      <sort_order>0</sort_order>
-    </conditional>
-    <conditional>
-      <id>1001</id>
-      <name>IS_OFF</name>
-      <type>SIMPLE</type>
-      <condition_statement>Switch is off</condition_statement>
-      <description>Switch is off</description>
-      <sort_order>1</sort_order>
-    </conditional>
-    <conditional>
-      <id>1002</id>
-      <name>IS_AVAILABLE</name>
-      <type>SIMPLE</type>
-      <condition_statement>Switch is available</condition_statement>
-      <description>Switch is available</description>
-      <sort_order>2</sort_order>
-    </conditional>
-  </conditionals>
+<!-- #embed ../../src/c4/switch-conditionals.xml -->
   <events>
     <event>
       <id>1000</id>
@@ -116,6 +91,7 @@
         <default/>
         <readonly>true</readonly>
       </property>
+<!-- #embed ../../src/c4/relay-properties.xml -->
       <property>
         <name>Advanced</name>
         <type>LABEL</type>
@@ -157,20 +133,7 @@
       </property>
       <!-- #endif -->
     </properties>
-    <commands>
-      <command>
-        <name>Turn On</name>
-        <description>Turn NAME On</description>
-      </command>
-      <command>
-        <name>Turn Off</name>
-        <description>Turn NAME Off</description>
-      </command>
-      <command>
-        <name>Toggle</name>
-        <description>Toggle NAME</description>
-      </command>
-    </commands>
+<!-- #embed ../../src/c4/switch-commands.xml -->
     <actions>
       <action>
         <name>Print timing summary to Lua</name>

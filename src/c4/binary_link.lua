@@ -1,6 +1,7 @@
 -- One connection-scoped stream identifier, issued after peer authentication.
 -- Channel numbers belong to the approved link. Only the local lookup table
 -- determines which binding receives a notification.
+local log = require("lib.logging")
 local Link = {}
 local values = { ["0"] = false, ["1"] = true }
 
@@ -8,6 +9,7 @@ function Link.sender(stream, channel, write)
   return function(kind, sequence, closed)
     local value = closed == nil and "?" or closed and "1" or "0"
     local verb = kind == "snapshot" and "base" or "live"
+    log:trace("Relay %s source %s port=%d seq=%d closed=%s", stream:sub(1, 8), verb, channel, sequence, value)
     write(table.concat({ verb, stream, channel, sequence, value }, " ") .. "\n")
   end
 end

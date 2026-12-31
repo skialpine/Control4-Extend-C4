@@ -339,6 +339,22 @@ for file, contact in pairs({ [ioAdapter.extender] = 200, ["cardaccess_wirelessre
   server.close()
 end
 
+-- Browsing an unchanged single relay keeps its subscription and its confirmed state.
+do
+  local key = "single-relay:relaysingle_gasfireplaceswitch_c4.c4i/70"
+  devices[5] = { driverFileName = Catalog.packageFor("experience"), deviceName = "Fireplace", roomName = "Study" }
+  require("lib.persist"):set("ImportedLights/abcd", { [key] = 5 })
+  local original = channel(key, "Hall", false)
+  original.kind, original.shows, original.ports = "single-relay", "C4-FS1-Z", ioAdapter.layouts["single-relay"].ports
+  channels, frames = { [key] = original }, {}
+  open()
+  assert(#frames == 2)
+  local row = request({ refresh = true, showAll = true }).lights[1]
+  assert(row.fireplace and row.experience and #frames == 2)
+  Imports.close()
+  server.close()
+end
+
 -- A listed keypad delivers its events and accepts nothing but a subscription.
 local pad = "control4_keypad_kpz-11-w.c4i/70"
 devices[6] = { driverFileName = Catalog.packageFor("keypad"), deviceName = "Entry", roomName = "Study" }

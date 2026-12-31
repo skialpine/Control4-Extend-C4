@@ -491,6 +491,9 @@ properties[130] = { ["Device ID"] = "70", ["Device ID Selected"] = "[70] Gate", 
 created["240"] = { driverFileName = "Extend.Relay.c4z", roomName = "Den", roomId = 9 }
 names[130], names[240] = "Gate", "New gate"
 host.rows = { { gate, "Yard", "Gate", false, true, "single-relay" } }
+assigned[gate], created["240"].driverFileName = 240, "Extend.Switch.c4z"
+assert(migrate(130, gate).error:match("Experience Button") and not migration:records()["130"])
+assigned[gate], created["240"].driverFileName = nil, "Extend.Relay.c4z"
 function host.add(p, done)
   assigned[p.id] = 240
   done({ added = true })

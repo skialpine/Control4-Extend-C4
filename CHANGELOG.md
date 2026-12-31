@@ -20,6 +20,15 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- Choose **Experience Button** for a single relay in Quick Setup to control it
+  directly from Navigator with **Extend Switch**.
+
+- Both **Extend Relay** and **Extend Switch** support programming the C4-FS1-Z
+  indicator colors. Use **5 - Trace** on the copy and both Connectors to follow
+  relay requests and feedback.
+
 ## v2026123001 - 2026-12-30
 
 ### Added

@@ -18,7 +18,7 @@
   <composer_categories>
     <category>Utility</category>
   </composer_categories>
-  <conditionals/>
+<!-- #embed ../../src/c4/switch-conditionals.xml -->
   <events>
     <!-- Declared here because a combo driver's events don't show in Programming when it adds them itself. -->
     <event>
@@ -30,6 +30,11 @@
       <id>2</id>
       <name>Closed</name>
       <description>When NAME closes (a single relay or contact)</description>
+    </event>
+    <event>
+      <id>1002</id>
+      <name>Relay became unavailable</name>
+      <description>When the single relay NAME becomes unavailable</description>
     </event>
   </events>
   <config>
@@ -90,16 +95,7 @@
         <default/>
         <readonly>true</readonly>
       </property>
-      <property>
-        <name>Invert Relay</name>
-        <description>On shows and switches the reverse of the original: closed here is open there.</description>
-        <type>LIST</type>
-        <default>Off</default>
-        <items>
-          <item>Off</item>
-          <item>On</item>
-        </items>
-      </property>
+<!-- #embed ../../src/c4/relay-properties.xml -->
       <property>
         <name>Temperature Scale</name>
         <description>Unit the original module reports. If the displayed temperature is wrong, try the other one.</description>
@@ -151,6 +147,7 @@
       </property>
       <!-- #endif -->
     </properties>
+<!-- #embed ../../src/c4/switch-commands.xml -->
     <actions>
       <action>
         <name>Print timing summary to Lua</name>

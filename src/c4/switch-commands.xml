@@ -1,0 +1,14 @@
+    <commands>
+      <command>
+        <name>Turn On</name>
+        <description>Turn NAME On</description>
+      </command>
+      <command>
+        <name>Turn Off</name>
+        <description>Turn NAME Off</description>
+      </command>
+      <command>
+        <name>Toggle</name>
+        <description>Toggle NAME</description>
+      </command>
+    </commands>
