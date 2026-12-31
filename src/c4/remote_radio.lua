@@ -2,6 +2,7 @@
 local Models = require("c4.remote_models")
 local Messages = require("c4.remote_messages")
 local Screen = require("c4.remote_screen")
+local Config = require("c4.remote_config")
 local Radio = {}
 
 -- The keys that open a menu. Control4 opens its menu on the TV instead where the room has one, and Extend
@@ -10,7 +11,7 @@ local OPENS = { WATCH = "WATCH", LISTEN = "LISTEN", DISPLAY = "LIST", CONTROL4 =
 -- How far a page key moves in a menu.
 local PAGE_STEP = { PAGE_UP = -5, PAGE_DOWN = 5 }
 local ACTIONS = { b = "press", h = "hold", e = "release" }
--- The remote gets the time twice a day.
+-- The remote gets the time twice a day, and an SR-260 is asked for its battery's charge.
 local CLOCK = 43200
 
 -- emit(event) gets what the remote's user did:
@@ -18,15 +19,19 @@ local CLOCK = 43200
 --   { menu = name, pick = id }                        an entry chosen on the screen
 --   { open = name }                                   a page that this side doesn't keep
 --   { closed = true }                                 the page that came last isn't on the screen now
+--   { step = 1 | -1 }                                 the next room, or the one before
+--   { battery = percent }                             the charge of its battery
 -- seen(model) gets the model when the remote shows it.
 -- about() returns what only the remote knows, by the entry of the About page: { firmware =, address = }.
 function Radio.new(emit, seen, about)
   local radio = {}
   -- Whether the model is known, the key that is down, when the time was sent and whether the symbols were.
   local known, down, clocked, drawn = false, nil, 0, false
+  -- When the battery's charge was asked for.
+  local measured = 0
   local screen
   local messages = Messages.new(function(slots, asleep)
-    clocked = 0
+    clocked, measured = 0, 0
     -- Symbols are sent again with the next key, unless all arrived.
     for _, slot in ipairs(slots) do
       drawn = drawn and not slot:match("^symbol")
@@ -71,7 +76,13 @@ function Radio.new(emit, seen, about)
       if name == "ROOM_OFF" and action == "press" then
         screen.close()
       end
-      emit({ key = name, action = action })
+      -- With a menu open, a number is for the entry that is highlighted and not for the room.
+      local menu, entry = nil, nil
+      if action == "press" and number > 0 and name:match("^NUMBER_") then
+        menu, entry = screen.highlighted(number, index)
+        menu = menu or ""
+      end
+      emit({ key = name, action = action, menu = menu, entry = entry })
     end
   end
 
@@ -91,12 +102,20 @@ function Radio.new(emit, seen, about)
       local text = ("c4.zr.tm %02x %02x %02x%s"):format(now.hour, now.min, now.sec, screen.model.clock)
       messages.send("s", text, "clock")
     end
+    if screen.model.config and os.time() - measured > CLOCK then
+      measured = os.time()
+      Config.battery(messages)
+    end
   end
 
   function radio.received(text)
+    local battery = text:match(" c4%.zr%.bl (%x+)")
+    if battery then
+      emit({ battery = math.min(tonumber(battery, 16), 100) })
+    end
     local answered = text:match("^0r(%x%x%x%x)")
     if answered then
-      return messages.answered(answered)
+      return messages.answered(answered, text:match(" c4%.zr%.%l+ (%x+)"))
     end
     -- Sent each time it joins: c4:control4_sr260:C4-SR260, or c4:control4_sr250b:C4-SR250B
     local joined = text:match("c4:control4_sr(2[56]0)b?:C4%-SR2[56]0")
@@ -119,14 +138,25 @@ function Radio.new(emit, seen, about)
       return screen.items(request, tonumber(number, 16), tonumber(first, 16), tonumber(count, 16))
     end
     -- Releasing the select key sends "ise" with the menu that is open by then, often the next one.
-    number, first = text:match(" c4%.ln%.is (%x+) (%x+)")
+    local how
+    number, first, how = text:match(" c4%.ln%.is (%x+) (%x+) ?(%x*)")
     if number then
-      return screen.picked(tonumber(number, 16), tonumber(first, 16))
+      return screen.picked(tonumber(number, 16), tonumber(first, 16), how == "0000")
     end
-    if text:find(" c4.ln.lb ", 1, true) then
-      return screen.back()
+    number, first = text:match(" c4%.ln%.lb (%x+) (%x+)")
+    if number then
+      return screen.back(tonumber(number, 16), tonumber(first, 16))
     end
-    if text:find(" c4.ln.cbb 0e", 1, true) and screen.opened() then
+    -- It has been woken, with no menu and perhaps an empty screen. Control4 sends the time and the lines each time.
+    if text:find(" c4.zr.mot", 1, true) then
+      clocked = 0
+      clock()
+      screen.gone()
+      return screen.online()
+    end
+    -- Its own page, bar or picture was closed.
+    local closed = text:match(" c4%.ln%.cbb (%x+)")
+    if (closed == "0e" or closed == "64" or text:find(" c4.ln.cs ", 1, true)) and screen.opened() then
       return screen.again()
     end
     screen.idle()
@@ -143,6 +173,13 @@ function Radio.new(emit, seen, about)
   function radio.show(change)
     if change and change.refreshed then
       clocked = 0
+    end
+    if change and change.beep then
+      local text = ("c4.zr.fr 01 %02x"):format(change.beep)
+      if messages.awake() then
+        return messages.send("i", text, "beep")
+      end
+      return messages.leave("i", text)
     end
     screen.show(change)
   end

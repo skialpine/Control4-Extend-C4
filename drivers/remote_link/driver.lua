@@ -13,6 +13,9 @@ local function tell(device, command, event)
 end
 
 local radio = Radio.new(function(event)
+  if event.battery then
+    UpdateProperty("Battery Level", event.battery .. "%")
+  end
   if host then
     tell(host, "ExtendRemoteEvent", event)
   end
@@ -34,6 +37,10 @@ function EC.ExtendRemoteOpen(p)
   host, tag = tonumber(p.HOST), p.TAG
   UpdateProperty("Driver Status", "Connected")
   tell(host, "ExtendRemoteEvent", { ready = true })
+  local battery = tonumber((Properties["Battery Level"] or ""):match("%d+"))
+  if battery then
+    tell(host, "ExtendRemoteEvent", { battery = battery })
+  end
 end
 
 function EC.ExtendRemoteShow(p)

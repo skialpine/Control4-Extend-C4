@@ -10,13 +10,29 @@ local Service = {
 local function capability(id)
   return tostring(C4:GetDeviceData(id, "capabilities") or "")
 end
+-- What the menus need of each device. Director takes long to answer, and every page that opens looks at the
+-- room's sources. It is asked again when the menus are.
+local known = {}
+local function listing(id)
+  if not known[id] then
+    local xml = capability(id)
+    known[id] = {
+      page = xml:find("<UI[%s>]") and "music/" .. id or nil,
+      hidden = xml:lower():match("<hide_in_list_nav[^>]*>%s*(%a+)") == "true",
+    }
+  end
+  return known[id]
+end
+function Service.forget()
+  known = {}
+end
 --- @return string|nil page The name of the device's own first page, if it has menus.
 function Service.page(id)
-  return capability(id):find("<UI[%s>]") and "music/" .. id or nil
+  return listing(id).page
 end
 --- @return boolean hidden Whether the device asks to be left out of a list remote's menus.
 function Service.hidden(id)
-  return capability(id):lower():match("<hide_in_list_nav[^>]*>%s*(%a+)") == "true"
+  return listing(id).hidden
 end
 
 function Service.all(node)

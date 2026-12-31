@@ -4,6 +4,7 @@
 require("lib.utils")
 local json = require("JSON")
 local log = require("lib.logging")
+local values = require("lib.values")
 local Keys = require("c4.remote_keys")
 local Pages = require("c4.remote_pages")
 local Music = require("c4.remote_music")
@@ -170,15 +171,27 @@ function Remote.new()
     end
   end
 
+  -- Controls another room, until this driver starts again.
+  local function choose(id)
+    chosen = id
+    remote.refresh()
+    show({ open = true, menu = "LIST" })
+  end
+
   local function pick(menu, id)
     if menu == page and music.owns(menu) then
       return music.pick(menu, id, room, arrived(page))
     end
-    local taken, following = Pages.act(menu, id, room)
+    local taken, following, again = Pages.act(menu, id, room)
+    if again then
+      SetTimer("RemoteAgain", again * ONE_SECOND, function()
+        if page and not music.owns(page) then
+          renderSoon()
+        end
+      end)
+    end
     if taken and menu:match("^floor/") then
-      chosen = id
-      remote.refresh()
-      return show({ open = true, menu = "LIST" })
+      return choose(id)
     elseif following then
       return open(following)
     elseif not taken and menu ~= page then
@@ -190,6 +203,15 @@ function Remote.new()
     elseif kept[menu] then
       show({ open = true, menu = menu })
     end
+  end
+
+  --- Makes the remote beep, so it can be found.
+  --- @param seconds number 1 to 254, or 255 until one of its buttons is pressed.
+  function remote.beep(seconds)
+    if not write then
+      return log:warn("The remote can't beep while it isn't connected.")
+    end
+    show({ beep = seconds })
   end
 
   function remote.connectPorts(stream, send)
@@ -210,14 +232,21 @@ function Remote.new()
         remote.refresh()
         UpdateProperty("Driver Status", "Connected")
       end
-      if event.key then
+      if event.key and event.menu then
+        Pages.key(event.menu, event.entry, event.key, room)
+      elseif event.key then
         adjusted = keys.used(event.key, event.action) and os.time() or adjusted
       elseif event.pick then
         pick(event.menu, event.pick)
       elseif event.open then
         open(event.open)
+      elseif event.step then
+        choose(Pages.beside(room, event.step < 0 and -1 or 1))
       elseif event.closed then
         leave()
+      elseif event.battery then
+        UpdateProperty("Battery Level", event.battery .. "%")
+        values:update("BATTERY_LEVEL", event.battery, "NUMBER")
       end
       return true
     end

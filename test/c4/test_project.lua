@@ -434,6 +434,17 @@ do
     EC.ExtendWrite({ KEY = key, TAG = tag, DEVICE = 7, DATA = (frame:gsub("%%s", tag)) })
   end
   assert(#linked == 2 and linked[2].command == "ExtendRemoteShow" and linked[2].data == '{"line":"TV"}')
+  -- Deleting the device frees the remote at once, and nothing more reaches either side.
+  EC.ExtendWrite({ KEY = key, TAG = "old", DEVICE = 7, DATA = "close old\n" })
+  assert(#linked == 2)
+  EC.ExtendWrite({ KEY = key, TAG = tag, DEVICE = 7, DATA = "close " .. tag .. "\n" })
+  assert(#linked == 3 and linked[3].command == "ExtendRemoteClose" and linked[3].tag == tag)
+  EC.ExtendRemoteEvent({ DEVICE = "70", TAG = tag, DATA = '{"key":"NUMBER_1"}' })
+  EC.ExtendWrite({ KEY = key, TAG = tag, DEVICE = 7, DATA = "show " .. tag .. " {}\n" })
+  assert(#hidden == 1 and #linked == 3)
+  -- The next device for the same remote opens it again.
+  EC.ExtendReady({ KEY = key, DEVICE = "7" })
+  assert(linked[4].command == "ExtendRemoteOpen" and linked[4].tag ~= tag)
   channels = {}
   assert(request({ refresh = true }).missing[1].family == "remote")
   Imports.close()

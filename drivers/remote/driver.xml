@@ -25,9 +25,34 @@
     <documentation file="www/documentation/index.html"/>
     <properties>
 <!-- #embed ../../src/c4/device-properties.xml -->
+      <property>
+        <name>Battery Level</name>
+        <description>As the remote last reported it.</description>
+        <type>STRING</type>
+        <default/>
+        <readonly>true</readonly>
+      </property>
 <!-- #embed ../../src/c4/advanced-properties.xml -->
     </properties>
-    <commands/>
+    <commands>
+      <command>
+        <name>Beep</name>
+        <description>Make NAME beep for PARAM1 seconds</description>
+        <params>
+          <param>
+            <name>Seconds</name>
+            <type>RANGED_INTEGER</type>
+            <minimum>1</minimum>
+            <maximum>254</maximum>
+            <default>10</default>
+          </param>
+        </params>
+      </command>
+      <command>
+        <name>Beep Until Button Pressed</name>
+        <description>Make NAME beep until a button is pressed</description>
+      </command>
+    </commands>
 <!-- #embed ../../src/c4/device-actions.xml -->
   </config>
   <capabilities/>

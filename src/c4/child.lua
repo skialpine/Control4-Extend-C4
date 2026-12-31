@@ -106,6 +106,13 @@ function EC.ExtendOffline(p)
   UpdateProperty("Driver Status", companion.waiting or "Waiting for connector")
 end
 
+-- The device was deleted. Its original stops working for it, and can be used again.
+function OnDriverRemovedFromProject()
+  if target and session then
+    send("ExtendWrite", "close " .. session .. "\n")
+  end
+end
+
 function Child.send(command)
   if control then
     return control(command)
