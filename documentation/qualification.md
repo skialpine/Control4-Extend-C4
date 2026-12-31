@@ -2733,8 +2733,9 @@ An SR-250 joined the same network and controlled the same installation on the
 same day. The logs show it changing rooms and back, switching a light and
 dimming it with the number buttons, raising a heat setpoint, locking and
 unlocking a door, and pressing a Custom Button. The screen followed a light in
-about 0.5 s, and a lock in 5-8 s, when the lock reported its change. Music and
-sharing on it are not confirmed.
+about 0.5 s, and a lock in 5-8 s, when the lock reported its change. Asked once
+for its battery level, it answered 100%, as the controller's Zigbee data showed.
+A lower level is not tested. Music and sharing on it are not confirmed.
 
 Control4's own driver also reaches a sleeping remote: its beep arrived when the
 remote looked for messages, 60 s after it fell asleep.
