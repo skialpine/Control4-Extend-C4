@@ -383,6 +383,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2026123112 - 2026-12-31
+
 ### Fixed
 
 - **Replace Legacy Devices** moves lights in projects with Default Off Toggle
