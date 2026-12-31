@@ -2,11 +2,15 @@
 
 `lib.variable-listeners` follows a device's variables again after its driver
 updates. It is for `thermostatV2` and `tv` proxies and for drivers that delete
-their own variables. The template measured that light, relay, contact, lock and
-room variables are still heard, and those are what the Connector and the relay
-drivers follow. Extend Remote listens anew each time it shows a page. So no
-listener here moves to the library yet. The library's own users, expressions and
-the thermostat library, aren't part of this project.
+their own variables.
+[Pull request 381](https://github.com/finitelabs/control4-driver-template/pull/381)
+measured that light, fan, blind, lock, relay, contact and room variables are
+still heard, and those are most of what this project follows. Extend Remote
+listens anew each time a page opens. A wireless module's temperature and
+humidity and the C4-FS1-Z's colors come from other drivers' own variables and
+weren't measured. No listener here is known to stop, so none moves to the
+library yet. The library's own users, expressions and the thermostat library,
+aren't part of this project.
 
 A directive can now be a row of a Markdown table. No guide here needs one. The
 examples did not change.
