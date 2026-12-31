@@ -186,6 +186,13 @@ The answers add `motion: true`, and the Finite Labs answers add `blind`.
 - `extend.button_links` and `extend.link_lights` can remove a link. Extend
   Keypad uses it when the original's buttons change.
 
+## Extend Template v0.0.25
+
+`extend.scenes` takes only the scene IDs from the saved project when every scene
+is read live, as `c4.migration` does before it moves lights. Saved members that
+it can't read no longer stop the move. At the Trace log level it names the rows
+it didn't expect, without their values. No caller changes.
+
 ## Pending in the Finite Labs template
 
 `src/lib/light/caps.lua` and `types.lua` carry
