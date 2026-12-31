@@ -383,6 +383,11 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Fixed
+
+- **Extend Remote** shows the battery level of an SR-250 too. Update both
+  projects.
+
 ## v2026123111 - 2026-12-31
 
 Update both projects to use what is new for **Extend Remote**.

@@ -965,6 +965,9 @@ shows("c4.ln.le")
 assert(took() == "")
 
 -- A sleeping remote is asked three times and gets its lines when it wakes.
+joins("250")
+screen()
+settings["c4.zr.bl"] = "5e"
 asleep = true
 variables[1000] = "0"
 OnWatchedVariableChanged(11, 1000, "0")
@@ -972,7 +975,9 @@ clock.run(10000)
 assert(select(2, screen():gsub('c4.ln.ri "Den" ""', "")) == 3)
 asleep = false
 OnZigbeePacketIn("0t000c sa c4.zr.mot\r\n")
-shows('c4.ln.ri "Den" ""')
+-- An SR-250 tells its battery's charge only when it is asked, and a lost request goes out again.
+assert(shows('c4.ln.ri "Den" ""'):match("0g%x+ c4%.zr%.bl"))
+assert(Properties["Remote Model"] == "SR-250" and Properties["Battery Level"] == "94%")
 -- One that has been quiet for a while is asleep, and gets a change when it wakes.
 clock.run(31000)
 screen()

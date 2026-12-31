@@ -69,11 +69,11 @@ custom buttons and the colored ones go to the room, so use the room's events in
 
 ## Battery
 
-**Battery Level** shows the charge that an SR-260 last reported. In
+**Battery Level** shows the charge that the remote last reported. In
 **Programming**, use the variable **BATTERY_LEVEL**, for example to send a
 notification when it drops below 20. A single report can be far too low. If the
-level drops suddenly, open **Config** and **Battery Level** on the remote to
-check it. An SR-250 has not reported its charge in our tests.
+level drops suddenly on an SR-260, open **Config** and **Battery Level** on the
+remote to check it.
 
 ## Find a Lost Remote
 

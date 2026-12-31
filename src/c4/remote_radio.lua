@@ -11,7 +11,7 @@ local OPENS = { WATCH = "WATCH", LISTEN = "LISTEN", DISPLAY = "LIST", CONTROL4 =
 -- How far a page key moves in a menu.
 local PAGE_STEP = { PAGE_UP = -5, PAGE_DOWN = 5 }
 local ACTIONS = { b = "press", h = "hold", e = "release" }
--- The remote gets the time twice a day, and an SR-260 is asked for its battery's charge.
+-- The remote gets the time twice a day, and is asked for its battery's charge.
 local CLOCK = 43200
 
 -- emit(event) gets what the remote's user did:
@@ -102,7 +102,7 @@ function Radio.new(emit, seen, about)
       local text = ("c4.zr.tm %02x %02x %02x%s"):format(now.hour, now.min, now.sec, screen.model.clock)
       messages.send("s", text, "clock")
     end
-    if screen.model.config and os.time() - measured > CLOCK then
+    if os.time() - measured > CLOCK then
       measured = os.time()
       Config.battery(messages)
     end
