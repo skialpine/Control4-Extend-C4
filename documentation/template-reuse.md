@@ -197,6 +197,13 @@ is read live, as `c4.migration` does before it moves lights. Saved members that
 it can't read no longer stop the move. At the Trace log level it names the rows
 it didn't expect, without their values. No caller changes.
 
+## Extend Template v0.0.26
+
+`extend.scenes` follows Default Off Toggle references to their parent scene.
+Full verification combines the saved scene IDs with the lighting agent's live
+list so a recently added scene is included. The example drivers did not change.
+The Connector already requests full verification.
+
 ## Pending in the Finite Labs template
 
 `src/lib/light/caps.lua` and `types.lua` carry
