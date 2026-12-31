@@ -1,5 +1,6 @@
 -- One authenticated project session. The existing first light can continue
 -- hosting its saved link. New projects host the link on C4 Extend Connector.
+local log = require("lib.logging")
 local Catalog = require("c4.catalog")
 local Keypad = require("c4.keypad")
 local IO = require("c4.wireless_io")
@@ -22,13 +23,13 @@ local link, snapshot, reading, pending, timing
 local routes, assigned, adding = {}, {}, {}
 local batch = Batch.new()
 local experience = Catalog.packageFor("experience")
-local function binary(row)
-  return not row[4] and (not row[6] or row[6] == "switch")
+local function supportsButton(row)
+  return not row[4] and (not row[6] or row[6] == "switch" or row[6] == "single-relay")
 end
 
 function Imports.available(peer, origin, key, kind)
   local free, owner = Source.available(Catalog.packageFor(kind), peer, origin, key)
-  if free and not kind then
+  if free and (not kind or kind == "single-relay") then
     return Source.available(experience, peer, origin, key)
   end
   return free, owner
@@ -44,7 +45,7 @@ local function device(id, entry)
     row
     and (
       Motion.plain(row.driverFileName) == Motion.plain(Catalog.packageFor(entry[6]))
-      or (binary(entry) and row.driverFileName == experience)
+      or (supportsButton(entry) and row.driverFileName == experience)
     )
   then
     return row
@@ -61,6 +62,12 @@ local function notify(id, command, args, secret)
 end
 
 local function forward(route, frame)
+  if route.kind == "single-relay" then
+    local verb, port, seq, value = frame:match("^(%a+) %S+ (%d+) (%d+) ([01?])\n$")
+    if verb then
+      log:trace("Relay %s to child %s port=%s seq=%s closed=%s", route.tag:sub(1, 8), verb, port, seq, value)
+    end
+  end
   -- The number keys of a remote can hold an alarm code.
   notify(route.id, "ExtendFrame", { TAG = route.tag, DATA = C4:Base64Encode(frame) }, route.kind == "remote")
 end
@@ -107,6 +114,7 @@ local function missing()
         kind = kind .. (row.driverFileName:match("%-reverse") or "")
         local props = GetDeviceProperties(id) or {}
         result[#result + 1] = {
+          capability = kind == "single-relay" and "relay" or nil,
           old = key,
           device = id,
           family = row.driverFileName == experience and "experience" or kind,
@@ -150,6 +158,7 @@ local function view(showAll)
         room = row[2],
         name = row[3],
         kind = row[6],
+        fireplace = row[6] == "single-relay" and row[7] == require("c4.fireplace").model or nil,
         experience = mapped and mapped.driverFileName == experience or nil,
         dims = row[4],
         control = row[5],
@@ -230,7 +239,7 @@ local function browse(done, all)
     for key, id in pairs(assigned) do
       -- A relay module's port bindings can change without changing its catalog row.
       local kind = routes[key] and routes[key].kind
-      if not routes[key] or IO.layouts[kind] then
+      if not routes[key] or (IO.layouts[kind] and IO.layouts[kind].file) then
         attach(key, id)
       end
     end
@@ -294,6 +303,9 @@ end
 function EC.ExtendWrite(p)
   local route = routes[p.KEY]
   if not link or not route or route.id ~= tonumber(p.DEVICE) or route.tag ~= p.TAG then
+    if route and route.kind == "single-relay" then
+      log:trace("Relay %s dropped write from inactive assignment or session", route.tag:sub(1, 8))
+    end
     return
   end
   local frame = C4:Base64Decode(p.DATA)
@@ -307,6 +319,7 @@ function EC.ExtendWrite(p)
       and frame:match("^[^\r\n]+\n$")
       and (
         (IO.layouts[route.kind] and (frame:match("^relay ") or frame:match("^ir ")))
+        or (route.kind == "single-relay" and frame:match("^led "))
         or (Motion.packages[route.kind] and (frame:match("^do ") or frame:match("^read ")))
         or (route.kind == "remote" and frame:match("^show "))
         or (route.kind == "keypad" and (frame:match("^subscribe ") or frame:match("^light ")))
@@ -325,6 +338,16 @@ function EC.ExtendWrite(p)
       )
     )
   then
+    if route.kind == "single-relay" then
+      local verb, port, action = frame:match("^(%a+) %S+ (%d+) (%a+)\n$")
+      log:trace(
+        "Relay %s to source %s port=%s action=%s",
+        route.tag:sub(1, 8),
+        verb or frame:match("^%a+"),
+        port or "-",
+        action or "-"
+      )
+    end
     link.send(frame)
   end
 end
@@ -336,7 +359,7 @@ local function add(p, done)
     return done({ error = "The device list changed. Refresh before adding." })
   end
   local entry = snapshot.byId[key]
-  if p.family and p.family ~= family(entry) and not (p.family == "experience" and binary(entry)) then
+  if p.family and p.family ~= family(entry) and not (p.family == "experience" and supportsButton(entry)) then
     return done({ error = "The device list changed. Refresh before adding." })
   end
   local file = Catalog.packageFor(p.family or entry[6])
@@ -487,7 +510,8 @@ local function repair(p, done)
     local row = reviewed and snapshot.byId[p.id]
     if
       not row
-      or (family(row) ~= reviewed.family and not (reviewed.family == "experience" and binary(row)))
+      or (family(row) ~= reviewed.family and not (reviewed.family == "experience" and supportsButton(row)))
+      or (reviewed.family == "experience" and (reviewed.capability == "relay") ~= (row[6] == "single-relay"))
       or assigned[p.id]
       or adding[p.id]
       or not Imports.available(link.peer, link.origin, p.id, row[6])

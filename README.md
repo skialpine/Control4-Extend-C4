@@ -71,7 +71,7 @@ appreciated and helps support the work. Thank you!
 | Blind or shade, any brand                                                  | Extend Blind                                        | A blind with its level and stop, if it has them                               |
 | Fan with one to seven speeds, any brand                                    | Extend Fan                                          | A fan with its speeds, preset speed and direction, if it can reverse          |
 | Contact device, such as Contact Switch                                     | Extend Relay                                        | A contact with its events and button links                                    |
-| Relay device, such as Generic Gas Fireplace                                | Extend Relay                                        | A relay and its contact, with events and button links                         |
+| Single relay, such as a Fireplace Switch                                   | Extend Relay or Extend Switch                       | Relay and contact connections with an optional Navigator button               |
 | Card Access WCS10-R relay module                                           | Extend Relay                                        | Two relays, a contact and a temperature                                       |
 | Control4 CXZ-RCR1-B contact/relay extender                                 | Extend Relay                                        | Four relays and four contacts                                                 |
 | Control4 C4-Z2IO                                                           | Extend Relay                                        | Its relays, contacts, IR outputs, temperature and humidity                    |
@@ -148,6 +148,9 @@ Start in either project. You don't need to do anything in the other one.
    empty rooms** sets one room for every selected device that has none.
 1. For an on/off switch, keep **Lighting switch** to show it in Lighting, or
    choose **Experience Button** for something else, such as a fan or a pump.
+1. For a single relay, keep **Relay** for connections only, or choose
+   **Experience Button** to add a Navigator button as well. Make the button
+   visible in the room and refresh Navigators after adding it.
 1. Choose **Review devices**, check the list, and choose **Add 1 device**, or
    the number you selected. Composer may jump to a new device while others are
    still being added. Go back to C4 Extend Connector to see the progress and the
@@ -379,6 +382,15 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+### Added
+
+- Choose **Experience Button** for a single relay in Quick Setup to control it
+  directly from Navigator with **Extend Switch**.
+
+- Both **Extend Relay** and **Extend Switch** support programming the C4-FS1-Z
+  indicator colors. Use **5 - Trace** on the copy and both Connectors to follow
+  relay requests and feedback.
 
 ## v2026123001 - 2026-12-30
 

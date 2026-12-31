@@ -1,6 +1,8 @@
 -- Relays, contacts and IR outputs of another project: whole modules, and single devices of any brand.
 -- Extend Relay takes its connections from the layout of its original. A module's ports are read and
 -- switched through the devices connected to them, which own their Programming.
+local log = require("lib.logging")
+local Fireplace = require("c4.fireplace")
 local Source = require("extend.source")
 local subscription = require("extend.subscription")
 local wireless = { [100] = "RELAY", [101] = "RELAY", [202] = "CONTACT_SENSOR" }
@@ -177,6 +179,7 @@ end
 local verbs = { open = "OPEN", close = "CLOSE", toggle = "TOGGLE" }
 local function switch(id, action)
   if not verbs[action] or C4:GetVariable(id, VERIFIED) ~= "1" then
+    log:trace("Relay blocked %s (unsupported or unverified state)", tostring(action))
     return false
   end
   C4:SendToDevice(id, verbs[action], {})
@@ -259,9 +262,11 @@ local function channel(filename, provider, labels, consumers)
 end
 
 -- A door contact, a gate relay or another single device, whatever its brand.
-local function single(kind, id, labels)
+local function single(kind, id, labels, owner)
   local ports = layouts[kind].ports
   return {
+    fireplace = owner,
+    shows = owner and Fireplace.model,
     ports = ports,
     kind = kind,
     origin = "local",
@@ -308,7 +313,8 @@ local function discover(channels, skip)
     end
     for kind, layout in pairs(id and layouts or {}) do
       if layout.prefix and not skip[kind] and file:sub(1, #layout.prefix) == layout.prefix then
-        channels[("%s:%s/%d"):format(kind, (file:gsub("%s", "_")), id)] = single(kind, id, Source.describe(id, device))
+        channels[("%s:%s/%d"):format(kind, (file:gsub("%s", "_")), id)] =
+          single(kind, id, Source.describe(id, device), Fireplace.owner(device))
       end
     end
   end

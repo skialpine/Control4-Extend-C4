@@ -13,7 +13,7 @@ const fixture = [
   {id:"ext",name:"Workshop I/O",room:"Workshop",kind:"extender",dims:false,control:true},
   {id:"z2",name:"Theater I/O",room:"Workshop",kind:"z2io",dims:false,control:true},
   {id:"door",name:"Side door",room:"Workshop",kind:"sensor",dims:false,control:false},
-  {id:"gate",name:"Gate",room:"Workshop",kind:"single-relay",dims:false,control:true},
+  {id:"gate",name:"Fireplace",fireplace:true,room:"Workshop",kind:"single-relay",dims:false,control:true},
   {id:"attic",name:"Attic fan",room:"Workshop",kind:"fan-4-reverse",dims:false,control:true},
   {id:"shade",name:"Window shade",room:"Workshop",kind:"blind",dims:false,control:true},
   {id:"vent",name:"Vent",room:"Workshop",kind:"fan-1",dims:false,control:true},
@@ -153,10 +153,26 @@ with sync_playwright() as pl:
         assert "These relays switch real equipment" in page.inner_text("#review-detail")
         assert "Workshop · Test module → Study · Test module · Relay module" in page.inner_text("#preview-rows")
         assert "Study · Side door · Contact sensor · Open or closed" in page.inner_text("#preview-rows")
-        assert "Study · Gate · Relay · Relay and its state" in page.inner_text("#preview-rows")
+        assert "Study · Fireplace · Relay · Fireplace Switch · C4-FS1-Z" in page.inner_text("#preview-rows")
         assert "Read only" not in page.inner_text("#preview-rows")
         snap("relay")
         page.click("#edit")
+        assert page.locator('#choice-rows select[data-field="family"]').count() == 1
+        page.click("#clear")
+        page.check("#pick-gate")
+        page.select_option('#choice-rows [data-field="room_id"]', "2")
+        choice = page.locator('#choice-rows select[data-field="family"]')
+        assert choice.input_value() == "single-relay"
+        choice.focus()
+        choice.press("e")
+        assert choice.input_value() == "experience"
+        snap("button-choice")
+        page.click("#review")
+        assert "Experience Button · Fireplace Switch · C4-FS1-Z · Navigator button" in page.inner_text("#preview-rows")
+        assert "These relays switch real equipment" in page.inner_text("#review-detail")
+        snap("button-review")
+        page.click("#edit")
+        assert choice.input_value() == "experience"
         page.click("#clear")
         page.select_option("#setup-kind", "keypad")
         assert page.locator("#choice-rows tr").count() == 1

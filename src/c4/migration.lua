@@ -12,7 +12,7 @@ local persist = require("lib.persist")
 local Migration = {}
 Migration.__index = Migration
 
-local LINK, LIGHT = "BUTTON_LINK", require("c4.catalog").packageFor("light")
+local LINK, EXPERIENCE = "BUTTON_LINK", require("c4.catalog").packageFor("experience")
 local CHECKS, INTERVAL, WAITS = 10, 300, 30
 
 -- `host` answers for the paired project: rows, revision, origin, current(), assigned(key),
@@ -288,11 +288,11 @@ function Migration:view()
 end
 
 -- An original that was already added keeps its device, which must be able to take the old one's place.
-local function unsuitable(new, light, room)
+local function unsuitable(new, room)
   local device = find(new)
   if not device then
     return "The new device could not be read. Refresh and try again."
-  elseif light and device.driverFileName ~= LIGHT then
+  elseif device.driverFileName == EXPERIENCE then
     return "This original was already added as an Experience Button. Delete that button in Composer, then refresh."
   elseif tointeger(device.roomId) ~= room then
     return "This original was already added in "
@@ -326,7 +326,7 @@ function Migration:begin(p)
     return nil, "Put the old device in a room in Composer, then refresh."
   end
   local existing = self.host.assigned(p.id)
-  local problem = existing and unsuitable(existing, reviewed.family == "light", reviewed.roomId)
+  local problem = existing and unsuitable(existing, reviewed.roomId)
   if problem then
     return nil, problem
   end
@@ -500,7 +500,7 @@ function Migration:step(p, done, only)
   if not self.host.online(record.new, record.id) then
     return done({ stage = "added", waiting = true })
   end
-  local unfit = unsuitable(record.new, record.family == "light", record.room)
+  local unfit = unsuitable(record.new, record.room)
   if unfit then
     return done({ error = unfit })
   end

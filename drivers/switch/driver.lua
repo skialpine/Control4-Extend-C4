@@ -4,7 +4,8 @@ local Lighting = require("extend.lighting")
 local ControlLinks = require("c4.control_links")
 local Child = require("c4.child")
 local persist = require("lib.persist")
-local ids = { proxy = 5001, relay = 2, links = { top = 300, toggle = 301, bottom = 302 } }
+local kindOf = require("c4.wireless_io").kindOf
+local ids = { proxy = 5001, relay = 2, links = require("c4.relay_button").links }
 local button = {}
 
 require("extend.source").register(function()
@@ -42,22 +43,44 @@ function button:declare()
 end
 
 local companion
+local relay = require("c4.relay_link").new(ids.proxy)
 
-local function start()
+local function choose(kind)
+  if kind == "single-relay" then
+    return relay
+  end
   Experience.bind(button, ids, function(handlers, key, handler)
     handlers[key] = handler
   end)
-  button:declare()
   companion = Lighting.new(button, false)
   ControlLinks.attach(companion)
-  if not Child.start(companion) then
+  OBC[ids.relay] = function(_, _, connected)
+    if connected and button.state then
+      require("extend.relay").notify(ids.relay, button.state == "on", false)
+    end
+  end
+  return companion
+end
+
+local function start()
+  relay.show()
+  local saved = persist:get("ImportedTarget")
+  button:declare()
+  if not Child.start(saved and choose(kindOf(saved.key)) or { choose = choose }) then
     UpdateProperty("Driver Status", "Add through C4 Extend Connector")
   end
 end
 
 foundation.install({
+  init = function()
+    local saved = persist:get("ImportedTarget")
+    if saved and kindOf(saved.key) == "single-relay" then
+      relay.addConnections(saved.key)
+    end
+  end,
   start = start,
   destroy = function()
+    relay.disconnect()
     if companion then
       companion:returnLights()
     end

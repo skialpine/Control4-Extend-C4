@@ -21,7 +21,7 @@ class DriverDefinitions(unittest.TestCase):
 
     def test_relay_bindings(self):
         # Extend Relay adds its connections from its original. Programming lists only events that are declared.
-        self.check_ports("relay", {}, ("Opened", "Closed"))
+        self.check_ports("relay", {}, ("Opened", "Closed", "Relay became unavailable"))
 
     def test_blind_and_fan_bindings(self):
         # The blind proxy has its own links for open, close, toggle and stop.

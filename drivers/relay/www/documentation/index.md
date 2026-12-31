@@ -98,6 +98,8 @@ control heating or cooling with them.
 IR codes are not sent either. If the connection drops while an IR button is
 held, the original stops repeating the code.
 
+<!-- #embed ../../../../documentation/single-relay.md -->
+
 ## When Something Is Wrong
 
 <!-- #embed ../../../../documentation/device-status.md -->

@@ -46,7 +46,7 @@ function EC.ExtendAttach(p)
   if not companion or not host or not p.KEY or not p.TAG then
     return
   end
-  local known = p.KIND == companion.kind
+  local known = p.KIND == companion.kind or (companion.choose and p.KIND == "single-relay")
   if companion.kinds then
     known = p.KIND ~= nil and companion.kinds[p.KIND] ~= nil
   end
@@ -65,6 +65,9 @@ function EC.ExtendAttach(p)
     end
     target = { host = host, key = p.KEY, target = p.KEY, peer = p.PEER, origin = p.ORIGIN }
     persist:set("ImportedTarget", target)
+  end
+  if companion.choose then
+    companion = companion.choose(p.KIND)
   end
   session, access = p.TAG, nil
   local function write(frame)

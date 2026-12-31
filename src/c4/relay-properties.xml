@@ -1,0 +1,34 @@
+      <property>
+        <name>Invert Relay</name>
+        <description>On shows and switches the reverse of the original: closed here is open there.</description>
+        <type>LIST</type>
+        <default>Off</default>
+        <items>
+          <item>Off</item>
+          <item>On</item>
+        </items>
+      </property>
+      <property>
+        <name>Top LED On Color</name>
+        <description>Original top LED when the load is on.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>
+      <property>
+        <name>Top LED Off Color</name>
+        <description>Original top LED when the load is off.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>
+      <property>
+        <name>Bottom LED On Color</name>
+        <description>Original bottom LED when the load is on.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>
+      <property>
+        <name>Bottom LED Off Color</name>
+        <description>Original bottom LED when the load is off.</description>
+        <type>COLOR_SELECTOR</type>
+        <default>0,0,0</default>
+      </property>

@@ -87,6 +87,7 @@ assert(all:find("72 DO_PUSH,72 DO_CLICK", 1, true) and not all:find("71 ", 1, tr
 -- It can be shared by itself and on its module's port. Each keeps its own subscription.
 local other, second = connect(gate, "two")
 other.disconnect()
+assert(table.remove(fired) == 1002)
 second.close()
 OnDeviceEvent(70, 1)
 assert(#fired == 2 and fired[2] == 1)
@@ -100,6 +101,7 @@ assert(#fired == 2 and table.concat(sent, ","):find("11 STATE_CLOSED", 1, true))
 vars[70][1002] = "False"
 assert(not server.receive("relay one 11 open\n") and #ordered == 2)
 child.disconnect()
+assert(table.remove(fired) == 1002)
 server.close()
 OnDeviceEvent(70, 2)
 assert(#fired == 2)
@@ -130,3 +132,76 @@ assert(child:accepts(door) and not child:accepts(gate) and not child:accepts("di
 assert(Relay.new():accepts(gate))
 child.disconnect()
 server.close()
+
+-- The FS1 shares its proxy with other products. Only its own physical driver owns these LEDs.
+local fs = "relaysingle_gasfireplaceswitch_c4.c4i"
+local key = "single-relay:" .. fs .. "/70"
+local device = devices[70]
+device.driverFileName = fs
+device.protocol = { [69] = { driverFileName = "other.c4z" } }
+assert(not IO.discover({})[key].fireplace)
+device.protocol[69].driverFileName = "fireplace_control4.c4i"
+local original = IO.discover({})[key]
+assert(original.fireplace == 69 and original.shows == "C4-FS1-Z")
+function C4:GetDeviceVariables(id)
+  assert(id == 69)
+  return {
+    [1050] = { name = "TOP_BUTTON_ON_COLOR", value = "0000ff" },
+    [1051] = { name = "TOP_BUTTON_OFF_COLOR", value = "000000" },
+    [1052] = { name = "BOTTOM_BUTTON_ON_COLOR", value = "000000" },
+    [1053] = { name = "BOTTOM_BUTTON_OFF_COLOR", value = "ff0000" },
+  }
+end
+function C4:SendToDevice(id, command, params)
+  ordered[#ordered + 1] = id .. " " .. command .. (params.RGB and " " .. params.RGB or "")
+end
+function UpdateProperty(name, value)
+  Properties[name] = value
+end
+Properties["Invert Relay"] = "Off"
+for _, port in ipairs({ 11, 2 }) do
+  sent, fired, ordered, added = {}, {}, {}, {}
+  local tag = "button" .. port
+  local copy = Relay.new(port == 2 and 5001 or nil)
+  local values = require("lib.values")
+  values:update("Available", true, "BOOL")
+  copy.addConnections(key)
+  copy.show()
+  assert(values:getValue("Available").value == false and values:getValue("State").value == "Unavailable")
+  local source
+  local feedback = copy.connectPorts(tag, function(frame)
+    assert(source.receive(frame))
+  end, true, key)
+  source = Relay.open(original, tag, function(frame)
+    assert(feedback(frame))
+  end)
+  assert(not EC.Turn_On())
+  vars[70][1000] = "0"
+  source.offer()
+  assert(#ordered == 0 and #fired == 0 and TC.IS_OFF() and TC.IS_AVAILABLE())
+  assert(added[10] and added[71] and added[72] and (added[11] ~= nil) == (port == 11))
+  assert(Properties["Top LED On Color"] == "0,0,255")
+  assert(not source.receive("led wrong 1 123456\n") and not source.receive("led " .. tag .. " 5 123456\n"))
+  OPC.Top_LED_On_Color("1,2,3")
+  assert(ordered[1] == "69 SET_TOP_LED_ON 010203" and Properties["Top LED On Color"] == "0,0,255")
+  OnWatchedVariableChanged(69, 1050, "010203")
+  assert(Properties["Top LED On Color"] == "1,2,3" and #ordered == 1)
+  OVC.Bottom_LED_Off_Color("112233")
+  assert(ordered[2] == "69 SET_BOTTOM_LED_OFF 112233")
+  assert(EC.Turn_On() and ordered[3] == "70 CLOSE" and TC.IS_OFF())
+  OnDeviceEvent(70, 2)
+  assert(TC.IS_ON() and #ordered == 3 and #fired == 1)
+  assert(not feedback("live " .. tag .. " 11 1 1\n"))
+  assert(RFP[port](port, "OPEN") and ordered[4] == "70 OPEN")
+  if port == 2 then
+    assert(RFP[5001](5001, "SELECT") and ordered[5] == "70 TOGGLE")
+  end
+  source.close()
+  local replacement = copy.connectPorts("fresh", error, true, key)
+  assert(#fired == 1 and not TC.IS_AVAILABLE())
+  assert(values:getValue("Available").value == false and values:getValue("State").value == "Unavailable")
+  assert(replacement("base fresh 11 0 1\n") and TC.IS_ON() and #fired == 1)
+  copy.disconnect()
+  assert(#fired == 2 and fired[2] == 1002)
+  assert(not TC.IS_AVAILABLE() and not EC.Toggle() and not OPC.Top_LED_On_Color)
+end

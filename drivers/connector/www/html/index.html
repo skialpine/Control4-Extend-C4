@@ -102,7 +102,7 @@
     <p class="setup-detail" id="remote-result" role="status"></p>
     <div class="setup-actions"><button class="btn btn-primary" id="remote-add">Add remote</button></div>
   </section>
-  <p id="type-help" class="setup-detail" hidden>Select a switch to add it to Lighting or use an Experience Button.</p>
+  <p id="type-help" class="setup-detail" hidden>For a Navigator button, select a switch or single relay and choose Experience Button.</p>
   <p id="migrate-offer" hidden><button class="btn btn-outline" id="migrate-open"></button></p>
 <!-- #embed ../../../../src/extend/picker.html -->
 <!-- #embed ../../../../src/extend/batch.html -->
@@ -256,7 +256,7 @@
     return request(target,command,params,command === "EXTEND_SETUP" ? "EXTEND_RESULT" : command + "_RESULT",options);
   }
   function show(panel) {
-    el("type-help").hidden = panel !== "picker" || !Object.values(catalog.seen).some(row => row.originFamily === "switch" && !row.existing);
+    el("type-help").hidden = panel !== "picker" || !Object.values(catalog.seen).some(row => row.families.length > 1 && !row.existing);
     for (const id of ["picker","preview","results","pair","migrate","setup-progress"]) el(id).hidden = id !== panel;
     el("reload-state").hidden = panel !== "pair";
     el("migrate-offer").hidden = panel !== "picker" || !catalog.legacy;
@@ -273,9 +273,10 @@
     for (const light of lights) {
       const family = light.kind || (light.dims ? "dimmer" : "switch");
       seen[light.id] = {
-        recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" ? ["switch","experience"] : [family],
+        capability:family === "single-relay" ? "relay" : undefined,
+        recovery:light.recovery, id:light.id, name:light.name, area:light.room, family:light.experience ? "experience" : family, families:family === "switch" || (family === "single-relay" && light.control) ? [family,"experience"] : [family],
         originFamily:family in modules ? "relay" : family.replace(/^fan-\d(-reverse)?$/, "fan"),
-        description:family in modules ? modules[family] + (light.control || family === "sensor" ? "" : " · Read only") : family === "keypad" ? "Button events" : family === "remote" ? "Controls the room you add it to" : light.control ? "" : "Read only",
+        description:light.fireplace ? "Fireplace Switch · C4-FS1-Z" : family in modules ? modules[family] + (light.control || family === "sensor" ? "" : " · Read only") : family === "keypad" ? "Button events" : family === "remote" ? "Controls the room you add it to" : light.control ? "" : "Read only",
         existing:!!light.destination, locked:!!light.destination, status:light.status,
         mapping:light.destination && label(light.localRoom, light.destination)
       };
@@ -351,7 +352,7 @@
   function describe(item) {
     const row = item.source;
     return label(row.area, row.name) + " → " +
-      label(picker.destination(item), item.name.trim(), familyName(item.family), row.description);
+      label(picker.destination(item), item.name.trim(), familyName(item.family), item.family === "experience" && row.originFamily === "relay" ? label(row.description, "Navigator button") : row.description);
   }
   function line(id, value) {
     const li = document.createElement("li");
@@ -362,8 +363,8 @@
     if (busy || el("review").disabled) return;
     const items = picker.selected;
     show("preview");
-    text("review-detail", (items.some(item => item.family in modules && item.family !== "sensor")
-      ? "These relays switch real equipment. Follow Extend Relay’s guide to connect them. "
+    text("review-detail", (items.some(item => item.source.originFamily === "relay" && item.family !== "sensor")
+      ? "These relays switch real equipment. Check the original and destination before adding them. "
       : "Check the original and destination before adding devices. ") +
       batchNotice(items.length, items.length * catalog.seconds.add));
     text("preview-rows","");
