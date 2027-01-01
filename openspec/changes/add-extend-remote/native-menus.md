@@ -81,7 +81,9 @@ one entry, "Empty".
 - **Security:** Locks & Sensors and the experience buttons, in the room's order.
   An enabled alarm partition in the room's list is not shown.
 - **Settings:** Help, Config and About. On an SR-250, Config is the remote's own
-  page (`c4.ln.sc 0e 0 0 0 ""`). About shows the Director version, the firmware
+  page (`c4.ln.sc 0e 0 0 0 ""`). Its Factory Defaults does nothing with Control4's
+  driver either: Ok sends no message, and the remote refuses `c4.zr.frs` with
+  `e00`. About shows the Director version, the firmware
   version and the MAC address.
 - **Config on an SR-260:** pages whose values are read from the remote with
   `0g<seq> <message>` and set with `0s<seq> <message> <value>`. After a choice the
@@ -95,7 +97,9 @@ one entry, "Empty".
   - Battery Level, `c4.zr.bl`: percent, shown with
     `c4.ln.sc 64 00 64 <percent> "Battery Level"`.
   - Recharge Station, `c4.zr.bt`: No 00. Yes is 01, not seen.
-  - Factory Defaults: not seen, so Extend Remote leaves it out.
+  - Factory Defaults: a menu with Cancel and Ok. Ok sends `0i<seq> c4.zr.frs`, and
+    both go back to Config with Factory Defaults selected. About 3 s later the
+    remote starts again. It stays joined and in its room.
 - **Watch:** sources. One with its own menu has the arrow symbol.
 - **Listen:** Now Playing, Share and the sources, such as Stations, in the room's
   order.

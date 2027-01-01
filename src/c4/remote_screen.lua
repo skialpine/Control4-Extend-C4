@@ -259,6 +259,8 @@ function Screen.new(messages, emit, about)
         configure(menu.name)
       end, function()
         return current == menu
+      end, function()
+        screen.back(number, index)
       end)
     end
     if menu.name == "WATCH" or menu.name == "LISTEN" then

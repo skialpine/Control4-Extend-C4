@@ -2725,6 +2725,8 @@ using the remote, and from the controllers' logs where a time is given.
 | Share: Add Room, Remove Room, Mute and Off             | Worked. Add Room did nothing before a fix                                                                          |
 | Custom Buttons                                         | Ran                                                                                                                |
 | Config: brightness, motion, text color and battery     | Worked                                                                                                             |
+| Config: Factory Defaults, on 2027-01-01                | Cancel and Ok worked, with a build made after v2026123112                                                          |
+| A patio heater behind a relay                          | On and off. The relay followed in 0.3-0.4 s                                                                        |
 | Waking up                                              | The room's lines came back. Before a fix, the screen could stay blank                                              |
 | Beep while awake                                       | At once, until a button was pressed                                                                                |
 | Beep while asleep                                      | Started by itself in under a minute. Before a fix, only when the remote was picked up                              |
@@ -2735,10 +2737,21 @@ dimming it with the number buttons, raising a heat setpoint, locking and
 unlocking a door, and pressing a Custom Button. The screen followed a light in
 about 0.5 s, and a lock in 5-8 s, when the lock reported its change. Asked once
 for its battery level, it answered 100%, as the controller's Zigbee data showed.
-A lower level is not tested. Music and sharing on it are not confirmed.
+A lower level is not tested. The person using it confirmed a music service, and
+Add Room, Remove Room and Mute from Share.
+
+Left untouched overnight, the SR-260's battery went from 61% to 60% in 10 h 48
+min. Its own screen also showed 60%. A faster drop in use, from 100% to about
+60% within a day, is not explained.
+
+Factory Defaults does nothing on an SR-250, with Extend Remote or with
+Control4's own driver on another SR-250 (both 03.26.17, 2027-01-01). Its Config
+page is the remote's own, and after Ok the remote sent no message in either log.
+Sent the SR-260's message for it, `c4.zr.frs`, an SR-250 answered `e00` and kept
+its settings. An SR-260 answers `000`.
 
 Control4's own driver also reaches a sleeping remote: its beep arrived when the
 remote looked for messages, 60 s after it fell asleep.
 
-Not covered: shades, relays, the icon of an open door, Factory Defaults, and
-Queue, Shuffle, Repeat and Clear for Control4's own player.
+Not covered: shades, a relay of its own under Security, the icon of an open
+door, and Queue, Shuffle, Repeat and Clear for Control4's own player.

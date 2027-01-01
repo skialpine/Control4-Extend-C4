@@ -808,7 +808,10 @@ do
     choose(page("Study"), 6)
     choose(page("Settings"), 1)
     number = page("Config")
-    assert(read(number):match("^Display Brightness|Keypad Brightness|.*|Battery Level|Recharge Station$"), read(number))
+    assert(
+      read(number):match("^Display Brightness|Keypad Brightness|.*|Battery Level|Recharge Station|Factory Defaults$"),
+      read(number)
+    )
     choose(number, index)
   end
   for _, setting in ipairs({
@@ -851,11 +854,23 @@ do
   OnZigbeePacketIn("0t0017 sa c4.ln.cc 04 20\r\n")
   assert(not screen():find("c4.ln.sl ", 1, true))
   OnZigbeePacketIn("0t0018 sa c4.ln.cs 04 32\r\n")
-  shows('0007 0001 "\129Config"')
+  shows('0008 0001 "\129Config"')
   choose(showing, 5)
   shows('c4.ln.sc 64 00 64 64 "Battery Level"')
   assert(took() == "")
   OnZigbeePacketIn("0t0019 sa c4.zr.mot\r\n")
+  shows('c4.ln.ri "Study"')
+  -- Factory Defaults asks first, and both answers lead back to it. The remote then starts again, with no menu.
+  for answer = 0, 1 do
+    config(7)
+    number = page("Factory Defaults")
+    assert(read(number) == "Cancel|Ok", read(number))
+    choose(number, answer)
+    local seen = shows('0008 0007 "\129Config"')
+    assert((seen:match("0i%x+ c4%.zr%.frs") ~= nil) == (answer == 1), seen)
+  end
+  OnZigbeePacketIn("\28@\16\193\10\7\0B\26c4:control4_sr260:C4-SR260\0")
+  OnZigbeeOnlineStatusChanged("ONLINE")
   shows('c4.ln.ri "Study"')
   -- The remote sends its charge by itself too. Both projects show it.
   assert(Properties["Battery Level"] == "100%")

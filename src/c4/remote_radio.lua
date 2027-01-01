@@ -121,6 +121,8 @@ function Radio.new(emit, seen, about)
     local joined = text:match("c4:control4_sr(2[56]0)b?:C4%-SR2[56]0")
     if joined then
       drawn = false
+      -- After a restart its menu is gone.
+      screen.gone()
       return radio.is("SR-" .. joined)
     end
     if not text:find(" c4.", 1, true) then
