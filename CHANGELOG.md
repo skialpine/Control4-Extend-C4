@@ -20,6 +20,24 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+Update both projects to use what is new for **Extend Remote**.
+
+### Added
+
+- **Shades** on **Extend Remote** shows a shade's position, and where it is
+  going while it moves, and has **Toggle**. Only what the shade can do at that
+  moment is listed, as on a Control4 remote.
+
+- **Now Playing** on **Extend Remote** has **Shuffle**, **Repeat** and **Clear**
+  for Control4's own player when no music service plays. What is playing opens
+  its album and artist, and the queue marks the song that plays.
+
+### Fixed
+
+- After you choose an action for a song of a music service with **Extend
+  Remote**, such as removing it from the queue, the list it came from is shown
+  again, not the song's menu.
+
 ## v2027010101 - 2027-01-01
 
 ### Added

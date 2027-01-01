@@ -16,4 +16,4 @@ The link driver owns the radio: message numbering, answers, retries, text limits
 
 ## Limits
 
-The alarm, weather, cameras and pools are left out, as on Control4's own remote. A music screen shows its first 250 entries. A service's settings show the same message as on Control4's remote. Now Playing is empty unless a music service plays: Control4's own remote then shows Queue, Shuffle, Repeat and Clear, whose commands are not recorded yet. The red 4 button opens the remote's own menu, not the TV's.
+The alarm, weather, cameras and pools are left out, as on Control4's own remote. A music screen shows its first 250 entries. A service's settings show the same message as on Control4's remote. The queue of Control4's own player shows as empty, because how it lists songs is not recorded. Settings at the end of Listen is left out for the same reason. The red 4 button opens the remote's own menu, not the TV's.

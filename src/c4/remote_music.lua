@@ -2,7 +2,7 @@
 -- screens, the actions of an item and what is playing. This asks the driver for each screen, as Control4's own
 -- remote does.
 -- A page is named by the way to it: "music/<device>", then the number of each entry chosen. "PLAYING" is what
--- the room plays now.
+-- the room plays now. With no service playing that is Control4's own player.
 require("lib.utils")
 local log = require("lib.logging")
 local Service = require("c4.remote_service")
@@ -10,6 +10,10 @@ local all, text, fields, matches, offered = Service.all, Service.text, Service.f
 local Music = {}
 
 local MEDIA = 1031
+-- In front of the entry of the queue that plays.
+local NOTE = "\226\153\171 "
+-- Control4's own player, and its variable with each room's shuffle and repeat.
+local PLAYER, SETTINGS = 100002, 1003
 -- What Control4's own remote shows for a screen without a list, such as an account's settings.
 local UNSUPPORTED = { "This screen is not", "supported. Please use", "a touch panel or", "mobile device to", "access." }
 
@@ -19,6 +23,17 @@ function Music.new(changed)
   local service = Service.new(changed)
   -- The pages by name, each with its children.
   local pages = {}
+  -- Whether the own player's page follows its settings.
+  local following = false
+
+  local function follow(wanted)
+    if wanted and not following then
+      RegisterVariableListener(PLAYER, SETTINGS, changed)
+    elseif following and not wanted then
+      UnregisterVariableListener(PLAYER, SETTINGS)
+    end
+    following = wanted
+  end
 
   local show
   local function within(page, child)
@@ -45,7 +60,7 @@ function Music.new(changed)
     return action and within(page, { title = title, item = item, command = action.Command, opens = link })
   end
 
-  -- Gives a page its entries: { title, child }.
+  -- Gives a page its entries: { title, child, mark }.
   local function fill(name, page, entries, done)
     local menu = { menu = name, title = page.title, entries = {} }
     for other in pairs(pages) do
@@ -56,7 +71,7 @@ function Music.new(changed)
     page.children = {}
     for index, entry in ipairs(entries) do
       page.children[index] = entry[2]
-      menu.entries[index] = { index, entry[1], entry[2] and entry[2].opens and name .. "/" .. index or nil }
+      menu.entries[index] = { index, entry[1], entry[2] and entry[2].opens and name .. "/" .. index or nil, entry[3] }
     end
     done(menu)
   end
@@ -118,7 +133,9 @@ function Music.new(changed)
       elseif following == "#home" then
         return done(nil)
       elseif following == "" or following:sub(1, 1) == "#" then
-        return show(name:match("^(.*)/%d+$"), room, done)
+        -- After one of an item's actions comes the list with that item.
+        local parent = name:match("^(.*)/%d+$")
+        return show(Select(pages, parent, "actions") and parent:match("^(.*)/%d+$") or parent, room, done)
       end
       page.screen, pages[name] = following, page
       screenPage(name, page, room, done)
@@ -160,17 +177,46 @@ function Music.new(changed)
       end
     end
   end
+  -- The title, album and artist of what plays, as entries.
+  local function facts(info)
+    local entries = {}
+    for _, tag in ipairs({ "title", "album", "artist" }) do
+      local fact = XMLDecode(info:match("<" .. tag .. ">(.-)</" .. tag .. ">") or "")
+      entries[#entries + 1] = fact ~= "" and { fact } or nil
+    end
+    return entries
+  end
+  -- Shuffle and Repeat as they are in the room, or nil when the player doesn't tell.
+  local function setting(room, tag)
+    local xml = tostring((C4:GetVariable(PLAYER, SETTINGS)) or "")
+    for each in xml:gmatch("<room_info>(.-)</room_info>") do
+      if each:match("<roomid>(%d+)<") == tostring(room) then
+        return each:match("<" .. tag .. ">(%d)<") == "1"
+      end
+    end
+  end
+  local function own(name, page, room, done)
+    follow(true)
+    local entries = { { "Queue", { title = "Queue", empty = true, opens = true } } }
+    for index, title in ipairs({ "Shuffle", "Repeat" }) do
+      entries[index + 1] = { title, { switch = title }, setting(room, title:lower()) and "current" or nil }
+    end
+    entries[4] = { "Clear", { clear = true } }
+    fill(name, page, entries, done)
+  end
+
   local function playing(name, page, room, done)
     local info, id = media(room)
     if not id then
-      return fill(name, page, {}, done)
+      return own(name, page, room, done)
     end
+    follow(false)
     service.use(id)
     local function ready()
       local entries, item = {}, service.queue.item or {}
-      local title = XMLDecode(info:match("<title>(.-)</title>") or "")
-      if title ~= "" then
-        entries[1] = { title }
+      local first = facts(info)[1]
+      if first then
+        entries[1] = { first[1], within(page, { title = first[1], facts = true, opens = true }) }
       end
       entries[#entries + 1] = { "Queue", within(page, { title = "Queue", queue = true, opens = true }) }
       local actions = {}
@@ -193,10 +239,10 @@ function Music.new(changed)
   end
   local function queued(name, page, done)
     local entries = {}
-    for _, item in ipairs(service.queue.entries or {}) do
+    for index, item in ipairs(service.queue.entries or {}) do
       local header = service.ui.playing.List.IsHeader and matches(service.ui.playing.List.IsHeader, item)
-      entries[#entries + 1] = {
-        item[text(service.ui.playing.List.TitleProperty)] or "",
+      entries[index] = {
+        (index == service.queue.index and NOTE or "") .. (item[text(service.ui.playing.List.TitleProperty)] or ""),
         not header and child(page, service.ui.playing.List, item) or nil,
       }
     end
@@ -208,7 +254,8 @@ function Music.new(changed)
     return name:match("^music/") ~= nil or name:match("^PLAYING") ~= nil
   end
 
-  -- done(menu) gets the page, or nil when there is none. It can be another page than the one asked for.
+  -- done(menu) gets the page, or nil when there is none. It can be another page than the one asked for, and after
+  -- Clear it is the name of a menu that the remote keeps.
   function show(name, room, done)
     local id = tonumber(name:match("^music/(%d+)$"))
     if id or name == "PLAYING" then
@@ -229,7 +276,14 @@ function Music.new(changed)
     elseif name == "PLAYING" then
       return playing(name, page, room, done)
     end
-    if page.queue then
+    if page.empty then
+      -- How the own player lists songs isn't known: no library with songs was there to record.
+      fill(name, page, {}, done)
+    elseif page.facts then
+      local now = facts(media(room) or "")
+      page.title = now[1] and now[1][1] or page.title
+      fill(name, page, now, done)
+    elseif page.queue then
       queued(name, page, done)
     elseif page.actions then
       fill(name, page, actionEntries(page, page.actions, page.item), done)
@@ -246,13 +300,25 @@ function Music.new(changed)
     local page = Select(pages, name, "children", index)
     if not page then
       return show(name, room, done)
+    elseif page.switch then
+      local command = page.switch:upper()
+      -- With only the room it turns off.
+      local on = not setting(room, page.switch:lower()) and 1 or nil
+      C4:SendToDevice(PLAYER, command, { ROOM_ID = room, [command] = on })
+      return changed()
+    elseif page.clear then
+      C4:SendToDevice(PLAYER, "REMOVE_QUEUE", { ROOM_ID = room })
+      return done("LISTEN")
     end
     run(name .. "/" .. index, page, room, done)
   end
 
   music.received = service.received
   --- The menu was closed. Its pages stay, because Back can return to them.
-  music.stop = service.stop
+  function music.stop()
+    follow(false)
+    service.stop()
+  end
   return music
 end
 

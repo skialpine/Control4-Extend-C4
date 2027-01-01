@@ -44,6 +44,7 @@ local UI = '<UI proxybindingid="5001"><!-- menus --><Tabs><Command><Name>GetTabs
   .. action("Open", "Open")
   .. action("Tune", "Select Station")
   .. action("Show", "Show Album")
+  .. action("Drop", "Remove From Queue")
   .. action("Pin", "Favorite To Room", "<GeneratesRoomFavorite>true</GeneratesRoomFavorite>")
   .. action(
     "Love",
@@ -77,7 +78,11 @@ function C4:RoomGetId()
 end
 Properties["Driver Status"] = ""
 local variables = {}
-function C4:GetVariable(_, id)
+local PLAYER, settings = 100002, nil
+function C4:GetVariable(device, id)
+  if device == PLAYER then
+    return id == 1003 and settings or nil
+  end
   return variables[id]
 end
 function SendUIRequest(_, command)
@@ -117,7 +122,8 @@ local function queue()
           .. loved
           .. "</loved><key>k1</key></NowPlaying><List>"
           .. item({ title = "Next" })
-          .. "</List>"
+          .. item({ title = "Later", key = "k2", default = "Play", actions = "Drop Play" })
+          .. "</List><NowPlayingIndex>1</NowPlayingIndex>"
       )
       .. "</ARGS>"
   )
@@ -139,7 +145,11 @@ local answers = {
   GetAccount = "<status>Signed in</status><password>secret</password>",
 }
 local silent, sequence = false, nil
+local played = {}
 function C4:SendToDevice(device, command, params)
+  if device == PLAYER then
+    played[#played + 1] = command .. " " .. params.ROOM_ID .. " " .. (params[command] or "")
+  end
   if device ~= SERVICE then
     return
   end
@@ -148,8 +158,8 @@ function C4:SendToDevice(device, command, params)
     loved = command == "Love" and "true" or "false"
   end
   if command == "Play" then
-    variables[1031] =
-      "<mediainfo><deviceid>99</deviceid><medSrcDev>24</medSrcDev><title>Rock &amp; Roll</title></mediainfo>"
+    variables[1031] = "<mediainfo><deviceid>99</deviceid><medSrcDev>24</medSrcDev><title>Rock &amp; Roll</title>"
+      .. "<album>Hits</album><artist/></mediainfo>"
   end
   if not silent then
     event("RESPONSE", "<NAVID>someone</NAVID><SEQ>" .. params.SEQ .. "</SEQ><DATA>" .. encode("<List/>") .. "</DATA>")
@@ -237,10 +247,30 @@ song = tell({ open = library.entries[2][3] })
 local playing = tell({ menu = song.menu, pick = 1 })
 assert(playing.menu == "PLAYING" and shown[1].menu == "PLAYING" and shown[1].asked == song.menu)
 assert(sent() == 'Play <args><arg name="song">a&amp;b</arg></args>\nGetQueue <args/>')
-assert(read(playing) == "Now Playing: Rock & Roll|Queue>|Love", read(playing))
+assert(read(playing) == "Now Playing: Rock & Roll>|Queue>|Love", read(playing))
 playing = tell({ menu = "PLAYING", pick = 3 })
-assert(read(playing) == "Now Playing: Rock & Roll|Queue>|Unlove", read(playing))
-assert(read(tell({ open = playing.entries[2][3] })) == "Queue: Next")
+assert(read(playing) == "Now Playing: Rock & Roll>|Queue>|Unlove", read(playing))
+-- What plays has its album and artist, as far as the service tells them.
+local facts = tell({ open = playing.entries[1][3] })
+assert(read(facts) == "Rock & Roll: Rock & Roll|Hits", read(facts))
+assert(read(tell({ menu = facts.menu, pick = 2 })) == read(facts))
+do
+  local before = variables[1031]
+  variables[1031] = before:gsub("Rock &amp; Roll", "Second Song")
+  shown = {}
+  queue()
+  clock.run(400)
+  assert(read(shown[#shown]) == "Second Song: Second Song|Hits", "the page follows what plays")
+  variables[1031] = before
+end
+local waiting = tell({ open = playing.entries[2][3] })
+assert(read(waiting) == "Queue: Next|\226\153\171 Later>", read(waiting))
+-- After one of a song's actions comes the queue again.
+local later = tell({ open = waiting.entries[2][3] })
+assert(read(later) == "Later: Remove From Queue|Play Song", read(later))
+sent()
+assert(tell({ menu = later.menu, pick = 1 }).menu == waiting.menu)
+assert(sent() == 'Drop <args><arg name="song">k2</arg></args>')
 -- Back to the song that was opened before that.
 assert(read(tell({ open = song.menu })) == "Rock & Roll: Play Song|Love|Show Album")
 -- What played while it was closed is asked for when it opens again.
@@ -248,7 +278,7 @@ tell({ closed = true })
 loved = "false"
 sent()
 playing = tell({ open = "PLAYING" })
-assert(sent() == "GetQueue <args/>" and read(playing) == "Now Playing: Rock & Roll|Queue>|Love", read(playing))
+assert(sent() == "GetQueue <args/>" and read(playing) == "Now Playing: Rock & Roll>|Queue>|Love", read(playing))
 
 -- An item with one action opens a menu too. The menu closes when the service says it is done.
 library = tell({ open = library.menu })
@@ -292,17 +322,66 @@ do
   log.info = info
 end
 
--- Now Playing is empty while nothing plays, and fills when music starts.
+-- While nothing plays Now Playing is the own player's, until music starts.
 do
   local before = variables[1031]
   tell({ closed = true })
   variables[1031] = ""
-  assert(#tell({ open = "PLAYING" }).entries == 0)
+  local function room(id, shuffle, again)
+    return ("<room_info><repeat>%d</repeat><roomid>%d</roomid><shuffle>%d</shuffle></room_info>"):format(
+      again,
+      id,
+      shuffle
+    )
+  end
+  local function set(shuffle, again)
+    settings = "<room_queue_settings>" .. room(1, 1, 1) .. room(ROOM, shuffle, again) .. "</room_queue_settings>"
+    shown = {}
+    OnWatchedVariableChanged(PLAYER, 1003, settings)
+    clock.run(400)
+    return shown[#shown]
+  end
+  local function marked(menu)
+    local texts = {}
+    for _, entry in ipairs(menu.entries) do
+      texts[#texts + 1] = entry[2] .. (entry[4] and "=" .. entry[4] or "")
+    end
+    return table.concat(texts, "|")
+  end
+  local function did()
+    local result = table.concat(played, ",")
+    played = {}
+    return result
+  end
+  local own = tell({ open = "PLAYING" })
+  assert(read(own) == "Now Playing: Queue>|Shuffle|Repeat|Clear" and marked(own) == "Queue|Shuffle|Repeat|Clear")
+  assert(marked(tell({ menu = "PLAYING", pick = 2 })) == "Queue|Shuffle|Repeat|Clear" and did() == "SHUFFLE 10 1")
+  assert(marked(set(1, 0)) == "Queue|Shuffle=current|Repeat|Clear")
+  tell({ menu = "PLAYING", pick = 2 })
+  tell({ menu = "PLAYING", pick = 3 })
+  assert(did() == "SHUFFLE 10 ,REPEAT 10 1", "with only the room it turns off")
+  assert(marked(set(0, 1)) == "Queue|Shuffle|Repeat=current|Clear")
+  assert(#tell({ open = own.entries[1][3] }).entries == 0)
+  tell({ open = "PLAYING" })
+  local cleared = tell({ menu = "PLAYING", pick = 4 })
+  assert(did() == "REMOVE_QUEUE 10 " and cleared.open and cleared.menu == "LISTEN" and not cleared.entries)
+  assert(set(0, 0) == nil)
+  local unregister, stopped = UnregisterVariableListener, 0
+  UnregisterVariableListener = function(device, id)
+    stopped = stopped + (device == PLAYER and id == 1003 and 1 or 0)
+    return unregister(device, id)
+  end
+  tell({ open = "PLAYING" })
+  tell({ closed = true })
+  assert(stopped == 1, "its settings are followed only while the menu is open")
+  tell({ open = "PLAYING" })
   variables[1031], variables[1000] = before, "24"
   shown = {}
   OnWatchedVariableChanged(ROOM, 1000, "24")
   clock.run(400)
-  assert(read(shown[#shown]):find("Now Playing: Rock & Roll|Queue>", 1, true))
+  assert(read(shown[#shown]):find("Now Playing: Rock & Roll>|Queue>", 1, true))
+  assert(stopped == 2, "nor while a service plays")
+  UnregisterVariableListener = unregister
   -- What another room plays isn't for this one.
   clock.run(400)
   shown = {}

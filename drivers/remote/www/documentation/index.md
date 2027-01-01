@@ -8,9 +8,9 @@ Lets an SR-250 or SR-260 remote that is paired with another Control4 project
 control a room in this one. The remote uses the other project's wireless
 network. Its screen shows this project's room, sources and devices.
 
-Shades and relays have not been tested from a real remote yet. Music services'
-menus and sharing music between rooms have only been tested on an SR-260. Try
-these before you rely on them.
+Relays listed under **Security** have not been tested from a real remote yet.
+Shades have only been tested on an SR-260, with simulated shades. Try these
+before you rely on them.
 
 The remote controls the room this driver is in. To change that, move the driver
 to another room.
@@ -42,11 +42,11 @@ opens the menu on the remote's screen, the same as **List**.
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Watch, Listen        | Choose a source for the room. A music service opens its own menus                                                                                                                                                                  |
 | Share                | Under Listen. Add a room to what is playing, remove one, mute it or turn it off                                                                                                                                                    |
-| Now Playing          | Under Listen. See what is playing, its queue and what the service offers for it                                                                                                                                                    |
+| Now Playing          | Under Listen. See what is playing, its queue and what the service offers for it. When no music service plays, turn Shuffle and Repeat on or off for Control4's own player, or clear its queue                                      |
 | Change Rooms         | Control another room. On an SR-260 this is the first line, with the room's name: press Left or Right there to change rooms, or Select for the list. The remote returns to its own when you choose it, or when this driver restarts |
 | Custom Buttons       | Press a button of the Custom Buttons agent                                                                                                                                                                                         |
 | Lighting             | See which lights are on, and turn one on or off. Press 1 to 9 to dim the highlighted light to 10% to 90%, or 0 to switch it                                                                                                        |
-| Shades               | Open, close and stop a shade                                                                                                                                                                                                       |
+| Shades               | See where a shade is. Open, close, toggle or stop it                                                                                                                                                                               |
 | Comfort              | Change a thermostat's set temperature, mode, hold, fan or preset. Press an experience button                                                                                                                                       |
 | Security             | Press an experience button, such as a door's                                                                                                                                                                                       |
 | Locks & Sensors      | Under Security. See each one, lock or unlock a lock, and open or close a relay                                                                                                                                                     |
@@ -55,8 +55,8 @@ opens the menu on the remote's screen, the same as **List**.
 
 The menus are those of a Control4 remote. They show only what the room and its
 devices have. Hide a device from a menu in this project's Navigator settings for
-the room. The alarm, weather, cameras and pools don't appear on the remote. Now
-Playing is empty unless a music service is playing.
+the room. The alarm, weather, cameras and pools don't appear on the remote. The
+remote doesn't list the songs in the queue of Control4's own player.
 
 After you add, rename or hide a device, choose **Refresh Navigators** in
 Composer. That also sends the new menus to the remote.

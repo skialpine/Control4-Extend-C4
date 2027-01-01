@@ -44,7 +44,7 @@ end
 -- Each kind of page: build(argument, detail, room) returns its title, its entries and what it shows the
 -- state of: { device, variable }, or { device } for an experience button. The remote keeps a page without states.
 -- An entry is { id, text, page to open, mark }. The marks are "current", "on", "off", "closed", "open",
--- "locked" and "unlocked".
+-- "locked", "unlocked" and "label", a line that can't be chosen.
 -- act(pick, argument, detail) does what an entry says, and can return the page to show next, and in how many
 -- seconds to look at the page again.
 local kinds = {}
@@ -332,17 +332,42 @@ kinds.SHADES = {
     return "Shades", entries
   end,
 }
+-- A shade's proxy variables. One with levels tells where it is, and while it moves it can only be stopped.
+local CLOSED, OPENED, LEVEL, TARGET, OPENING, CLOSING = 1001, 1003, 1004, 1005, 1008, 1009
 kinds.shade = {
   build = function(id)
     local setup = ask(id, "GET_SETUP")
-    local entries = { { "UP", "Open" }, { "DOWN", "Close" } }
-    if field(setup, "can_stop") == "True" then
-      entries[3] = { "STOP", "Stop" }
+    local stops, entries = field(setup, "can_stop") == "True", {}
+    if field(setup, "has_level") ~= "True" then
+      entries = { { "TOGGLE", "Toggle" }, { "UP", "Open" }, { "DOWN", "Close" }, stops and { "STOP", "Stop" } or nil }
+      return called(id), entries
     end
-    return called(id), entries
+    local watch = {}
+    for _, variable in ipairs({ CLOSED, OPENED, LEVEL, TARGET, OPENING, CLOSING }) do
+      watch[#watch + 1] = { id, variable }
+    end
+    local function value(variable)
+      return tostring((C4:GetVariable(id, variable)) or "")
+    end
+    local moving = value(OPENING) == "1" or value(CLOSING) == "1"
+    entries[1] = { "now", "Position: " .. (moving and "->" .. value(TARGET) or value(LEVEL)) .. "%", nil, "label" }
+    if moving and stops then
+      entries[2] = { "STOP", "Stop" }
+      return called(id), entries, watch
+    end
+    entries[2] = { "TOGGLE", "Toggle" }
+    if value(OPENED) ~= "1" then
+      entries[#entries + 1] = { "UP", "Open" }
+    end
+    if value(CLOSED) ~= "1" then
+      entries[#entries + 1] = { "DOWN", "Close" }
+    end
+    return called(id), entries, watch
   end,
   act = function(pick, id)
-    send(id, pick)
+    if pick ~= "now" then
+      send(id, pick)
+    end
   end,
 }
 

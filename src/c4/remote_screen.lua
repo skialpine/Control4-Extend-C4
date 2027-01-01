@@ -87,14 +87,21 @@ function Screen.new(messages, emit, about)
     end
     current = { number = number, name = menu.menu, title = menu.title, entries = entries, above = above }
     sent[number], sent[number - KEEP] = entries, nil
-    current.selected = math.max(0, math.min(selected or 0, #entries - 1))
+    -- The entry to return to stays, also while the menu is shorter. A label can't be selected.
+    current.selected = math.max(selected or 0, entries[1][4] == "label" and 1 or 0)
     local text = 'c4.ln.sl %04x %04x %04x "%s%s"'
     local sign = #above > 0 and screen.model.submenu or screen.model.title
     -- Changes of the entries that the menu replaces.
     messages.withdraw("entry")
     messages.send(
       "i",
-      text:format(number, #entries, current.selected, sign, Models.clean(screen.model, menu.title, 23)),
+      text:format(
+        number,
+        #entries,
+        math.min(current.selected, #entries - 1),
+        sign,
+        Models.clean(screen.model, menu.title, 23)
+      ),
       "list"
     )
   end
@@ -287,7 +294,7 @@ function Screen.new(messages, emit, about)
 
   --- Shows the open menu again, after the remote's own Config page or with another entry selected.
   function screen.again(selected)
-    redraw(selected or current.selected)
+    redraw(selected and math.min(selected, #current.entries - 1) or current.selected)
   end
 
   --- The remote's menu is gone without a message: it closed it by itself, or went to sleep.
