@@ -20,6 +20,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+## v2027010101 - 2027-01-01
+
 ### Added
 
 - **Config** on an SR-260 with **Extend Remote** has **Factory Defaults**, which
