@@ -216,8 +216,13 @@ function Service.new(changed)
         for item in (args:match("<List.->(.*)</List>") or ""):gmatch("<item>(.-)</item>") do
           entries[#entries + 1] = Service.fields(item)
         end
-        service.queue =
-          { room = room, item = Service.fields(args:match("<NowPlaying>(.-)</NowPlaying>") or ""), entries = entries }
+        service.queue = {
+          room = room,
+          item = Service.fields(args:match("<NowPlaying>(.-)</NowPlaying>") or ""),
+          entries = entries,
+          -- It counts from 0.
+          index = (tonumber(args:match("<NowPlayingIndex>(%d+)<")) or -1) + 1,
+        }
         changed()
       end
     end

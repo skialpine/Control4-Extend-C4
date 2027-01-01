@@ -60,7 +60,7 @@ for id, name in pairs({ [41] = "Lamp", [42] = "Porch", [43] = "Blind", [44] = "H
   names[id] = name
 end
 names[46], names[47], names[48], names[49] = "Door", "Front", "Fireplace", "Good Night"
-names[24], names[50], names[51] = "Tunes", "Back", "Gate"
+names[24], names[50], names[51], names[52] = "Tunes", "Back", "Gate", "Awning"
 for index = 1, 10 do
   names[30 + index] = "Streaming Station " .. index
 end
@@ -84,13 +84,14 @@ local function list(kinds)
   return "<sources>" .. xml .. "</sources>"
 end
 lists.GET_LIGHT_DEVICES = list({ [41] = "light" }) .. list({ [42] = "light" })
-lists.GET_BLIND_DEVICES = list({ [43] = "Blind" })
+lists.GET_BLIND_DEVICES = list({ [43] = "Blind" }) .. list({ [52] = "Blind" })
 lists.GET_COMFORT_DEVICES = list({ [4294966306] = "SPECIAL_COMFORT_WEATHER" }) .. list({ [44] = "Thermostat" })
 lists.GET_COMFORT_DEVICES = lists.GET_COMFORT_DEVICES .. list({ [48] = "UIButton" }) .. list({ [49] = "UIButton" })
 lists.GET_SECURITY_DEVICES = list({ [45] = "Security" }) .. list({ [4294966302] = "SPECIAL_SECURITY_CONTACTS" })
 lists.GET_CONTACTRELAY_DEVICES = list({ [46] = "ContactRelay" }) .. list({ [47] = "ContactRelay" })
 local setups = {
-  [43] = "<blind_setup><can_stop>True</can_stop></blind_setup>",
+  [43] = "<blind_setup><has_level>True</has_level><can_stop>True</can_stop></blind_setup>",
+  [52] = "<blind_setup><has_level>False</has_level><can_stop>False</can_stop></blind_setup>",
   [44] = "<thermostat_setup><hvac_modes>Off,Heat,Cool</hvac_modes><fan_modes/><hold_modes>Off,2 Hours</hold_modes>"
     .. "<can_heat>True</can_heat><can_cool>True</can_cool><has_temperature>True</has_temperature>"
     .. "<can_preset>True</can_preset></thermostat_setup>",
@@ -141,6 +142,7 @@ local variables = { [1000] = "0", [1011] = "30", [1018] = "0" }
 local states = {
   [41] = { [1000] = "1", [1001] = "40" },
   [42] = { [1000] = "0" },
+  [43] = { [1001] = "0", [1003] = "0", [1004] = "28", [1005] = "28", [1008] = "0", [1009] = "0" },
   [46] = { [1000] = "0" },
   [47] = { [1000] = "locked" },
 }
@@ -330,7 +332,8 @@ end
 local function page(title)
   return shows('"\129' .. title .. '"'):match(".*c4%.ln%.sl (%x+)")
 end
-local MARKS = { ["\1"] = "", ["\130"] = "", ["\3"] = " (current)", ["\10"] = ": On", ["\11"] = ": Off" }
+local MARKS =
+  { ["\1"] = "", ["\2"] = " (label)", ["\130"] = "", ["\3"] = " (current)", ["\10"] = ": On", ["\11"] = ": Off" }
 MARKS["\22"], MARKS["\23"], MARKS["\24"], MARKS["\25"] = ": Unlocked", ": Locked", ": Open", ": Closed"
 local function read(number)
   local texts, count = {}, 0
@@ -451,6 +454,17 @@ number = page("Lighting")
 OnZigbeePacketIn("0t0007 sa c4.ln.ise " .. number .. " 0001 0001\r\n")
 assert(took() == "")
 assert(not screen():find("c4.ln.sl", 1, true))
+-- Past the end a page key selects the last entry, also when the menu grows after that.
+do
+  local before = lists.GET_LIGHT_DEVICES
+  press("0a")
+  shows('0002 0001 "\129Lighting"')
+  lists.GET_LIGHT_DEVICES = before .. list({ [24] = "light" })
+  OnWatchedVariableChanged(42, 1000, states[42][1000])
+  clock.run(400)
+  shows('0003 0001 "\129Lighting"')
+  lists.GET_LIGHT_DEVICES = before
+end
 
 -- The remote's side has every menu that shows no state, and no page that does.
 do
@@ -544,10 +558,65 @@ end
 press("04")
 choose(page("Study"), 3)
 choose(page("Shades"), 0)
-number = page("Blind")
-assert(read(number) == "Open|Close|Stop")
+assert(shows('0004 0001 "\129Blind"'), "the line with the position can't be selected")
+number = showing
+assert(read(number) == "Position: 28% (label)|Toggle|Open|Close", read(number))
 choose(number, 1)
+assert(took() == "43:TOGGLE")
+clock.run(400)
+number = page("Blind")
+assert(numbered("2a", number, "0001") == "" and numbered("30", number, "0001") == "", "numbers do nothing here")
+-- While it moves it can only be stopped. The menu is shorter then, and after that the same entry is selected.
+local function moves(changes)
+  screen()
+  for id, value in pairs(changes) do
+    states[43][id] = value
+    OnWatchedVariableChanged(43, id, value)
+  end
+  clock.run(400)
+end
+choose(number, 2)
+assert(took() == "43:UP")
+moves({ [1005] = "100", [1008] = "1" })
+number = shows('0002 0001 "\129Blind"'):match(".*c4%.ln%.sl (%x+)")
+assert(read(number) == "Position: ->100% (label)|Stop", read(number))
+moves({ [1003] = "1", [1004] = "100", [1008] = "0" })
+number = shows('0003 0002 "\129Blind"'):match(".*c4%.ln%.sl (%x+)")
+assert(read(number) == "Position: 100% (label)|Toggle|Close", read(number))
+choose(number, 2)
 assert(took() == "43:DOWN")
+moves({ [1003] = "0", [1005] = "0", [1009] = "1" })
+number = page("Blind")
+assert(read(number) == "Position: ->0% (label)|Stop", read(number))
+choose(number, 1)
+assert(took() == "43:STOP")
+moves({ [1001] = "1", [1004] = "0", [1009] = "0" })
+number = page("Blind")
+assert(read(number) == "Position: 0% (label)|Toggle|Open", read(number))
+-- One that can't stop keeps what it can do.
+setups[43] = setups[43]:gsub("<can_stop>True", "<can_stop>False")
+moves({ [1005] = "100", [1008] = "1" })
+assert(read(number) == "Position: ->100% (label)|Toggle|Open", read(number))
+moves({ [1005] = "0", [1008] = "0" })
+choose(number, 0)
+clock.run(400)
+assert(took() == "")
+back(page("Blind"))
+-- An SR-250 can't draw the note in front of the song that plays.
+do
+  local Models = require("c4.remote_models")
+  local entry = { 1, "\226\153\171 Song" }
+  assert(Models.entry(Models["SR-250"], entry) == '"Song"')
+  assert(Models.entry(Models["SR-260"], entry) == '"\1\226\153\171 Song"')
+end
+-- One without levels doesn't tell where it is.
+choose(page("Shades"), 1)
+number = page("Awning")
+assert(read(number) == "Toggle|Open|Close", read(number))
+choose(showing, 0)
+choose(showing, 1)
+choose(showing, 2)
+assert(took() == "52:TOGGLE,52:UP,52:DOWN")
 
 -- A thermostat has the lines that it says it can do in its mode.
 press("04")

@@ -30,6 +30,7 @@ local Models = {
     plain = "\1",
     marks = {
       opens = "\130",
+      label = "\2",
       current = "\3",
       on = "\10",
       off = "\11",
@@ -170,7 +171,7 @@ local Models = {
 function Models.clean(model, text, limit)
   text = text:gsub('"', "'"):gsub("%c", " ")
   if model.ascii then
-    text = text:gsub("\226\128\153", "'"):gsub("[\128-\255]+", ""):gsub("\\", "/")
+    text = text:gsub("\226\128\153", "'"):gsub("^\226\153\171 ", ""):gsub("[\128-\255]+", ""):gsub("\\", "/")
   end
   return Page.cut(text, limit)
 end

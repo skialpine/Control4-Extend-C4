@@ -14,11 +14,11 @@
 ## 3. Qualification
 
 - [x] 3.1 Lab: each page's commands on simulated devices (see `documentation/qualification.md`; relay commands only as sent, as no fixture reported back)
-- [ ] 3.2 Lab: a paired SR-260 across two Connectors, with key and menu latency (see `documentation/qualification.md`)
+- [x] 3.2 A paired SR-260 across two Connectors, with key and menu latency (measured in the real installation, see `documentation/qualification.md`)
 - [x] 3.3 SR-250 and SR-260 pairing through Composer with the link driver
 - [x] 3.4 Number keys and page keys while a menu is open, on both models
 - [x] 3.6 Menus after Control4's own, on a real SR-250 (see `documentation/qualification.md`)
 - [x] 3.7 The same menus on a real SR-260, with its on and off marks
 - [x] 3.8 A music service's menus, and sharing music between rooms
-- [ ] 3.9 Now Playing's Queue, Shuffle, Repeat and Clear for Control4's own player, after a recording
+- [x] 3.9 Now Playing's Shuffle, Repeat and Clear for Control4's own player, after a recording. Its queue shows "Empty": no library with songs was there to record
 - [x] 3.5 Real installation: a remote on the original mesh controls a destination room

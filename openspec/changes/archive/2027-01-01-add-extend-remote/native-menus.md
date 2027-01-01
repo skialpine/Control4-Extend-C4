@@ -1,7 +1,7 @@
 # Control4's own remote menus
 
 What Control4's drivers send to an SR-250 (OS 4.3.0) and an SR-260 (OS 3.4.3),
-read from Director's log on 2026-12-30 and 2026-12-31. Extend Remote follows this, except where a
+read from Director's log between 2026-12-30 and 2027-01-01. Extend Remote follows this, except where a
 line says otherwise. Lines marked "not seen" still need a recording.
 
 ## When messages are sent
@@ -29,7 +29,8 @@ SR-250 text uses a backslash and a character. SR-260 text uses one byte.
 | `\<` title | 0x81   | The menu has one above it (SR-260: always) |
 | `\c`       | 0x82   | The entry opens a menu                     |
 | none       | 0x01   | Text, or an entry that acts                |
-| `\0`       | 0x03   | The current choice                         |
+| `\0`       | 0x03   | The current choice, or a setting that is on |
+| not seen   | 0x02   | A line of text that can't be chosen        |
 | `\1`       | 0x0a   | A light that is on                         |
 | `\2`       | 0x0b   | A light that is off                        |
 | `\5`       | 0x19   | A closed sensor or relay                   |
@@ -51,7 +52,7 @@ one entry, "Empty".
 
 - **List**, titled with the room: Change Rooms, Custom Buttons, Lighting,
   Comfort, Security, Settings. Only those with something in them. Watch and
-  Listen are not in it. The place of Shades is not seen.
+  Listen are not in it. Shades comes after Lighting.
 - **Change Rooms:** floors, then the rooms of a floor. The current room is
   marked. A room whose `IS_ROOM_HIDDEN_V2` is 1 is left out.
 - **Change Rooms on an SR-260:** the first line of List is the room's name, and
@@ -101,8 +102,19 @@ one entry, "Empty".
     both go back to Config with Factory Defaults selected. About 3 s later the
     remote starts again. It stays joined and in its room.
 - **Watch:** sources. One with its own menu has the arrow symbol.
+- **Shades:** the names, each with the arrow symbol and without a state.
+  - A shade with levels shows "Position: 28%" as text, then Toggle, Open and
+    Close. Open is left out when it is fully open, and Close when it is closed.
+    While it moves the menu is "Position: ->100%" and Stop. The menu is sent again
+    when it starts and when it stops. The same line stays selected, also after the
+    shorter menu. At first the line below the position is selected.
+  - One without levels and without a stop shows Toggle, Open and Close.
+  - Toggle sends `TOGGLE`, Stop sends `STOP`, and Open and Close send
+    `SET_LEVEL_TARGET`. Extend Remote sends `UP` and `DOWN`, which do the same and
+    also work without levels. Number keys do nothing.
 - **Listen:** Now Playing, Share and the sources, such as Stations, in the room's
-  order.
+  order. Settings, with the arrow symbol, is the last line (SR-260). What it opens
+  is not seen, so Extend Remote leaves it out.
 - **A music service:** the menus its driver declares. Its layout is in
   `C4:GetDeviceData(id, "capabilities")`. Commands take `ARGS`, `LOCALE`,
   `NAVID`, `ROOMID` and `SEQ`, and the answer with the same `NAVID` and `SEQ`
@@ -128,4 +140,15 @@ one entry, "Empty".
   - What Mute and Off open is not seen.
 - **Now Playing:** what is playing, the queue and the service's actions, or
   Queue, Shuffle, Repeat and Clear for Control4's own player and when nothing
-  plays. What those four send is not seen, so Extend Remote shows "Empty" there.
+  plays.
+  - What is playing opens a menu with its title, album and artist.
+  - In Queue the one that plays has "♫ " (U+266B) in front. After an action of one
+    of its songs, Queue is shown again.
+  - Shuffle and Repeat have the symbol of the current choice when they are on.
+    Variable 1003 of device 100002 has both for each room. `SHUFFLE` or `REPEAT`
+    with only `ROOM_ID` turns it off. Control4's remote adds `szParamName` = 1 to
+    turn it on, which the player ignores. Extend Remote sends `SHUFFLE` = 1 or
+    `REPEAT` = 1, which works (Control4 controller, 2027-01-01).
+  - Clear sends `REMOVE_QUEUE` with `ROOM_ID` and goes back to Listen.
+  - Queue of Control4's own player is "Empty" when it has no songs. With songs it is
+    not seen, so Extend Remote shows "Empty" then too.

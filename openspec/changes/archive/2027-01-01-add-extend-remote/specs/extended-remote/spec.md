@@ -25,7 +25,7 @@ The remote SHALL show the room's name and selected source, volume changes made w
 - **THEN** nothing is selected and the menus are sent again
 
 ### Requirement: Menus match Control4's own remote
-The menus SHALL have the entries, names, order and symbols that Control4's own remote shows for the same room, as recorded in `native-menus.md`, except Now Playing when no music service plays. List SHALL open Change Rooms, Custom Buttons, Lighting, Shades, Comfort, Security and Settings, as far as the room has them. Back SHALL return to the entry that was chosen. An open page SHALL follow its devices. Locks and relays SHALL need a second choice.
+The menus SHALL have the entries, names, order and symbols that Control4's own remote shows for the same room, as recorded in `native-menus.md`, except the songs in the queue of Control4's own player and Settings at the end of Listen. List SHALL open Change Rooms, Custom Buttons, Lighting, Shades, Comfort, Security and Settings, as far as the room has them. Back SHALL return to the entry that was chosen. An open page SHALL follow its devices. Locks and relays SHALL need a second choice.
 
 #### Scenario: Light changes while its page is open
 - **WHEN** a light on the open page changes
@@ -85,6 +85,15 @@ A page SHALL be built from what its device says it can do, so a device needs no 
 #### Scenario: Music service
 - **WHEN** the user opens a service, then a tab, then a channel and plays it
 - **THEN** each menu is the service's own and Now Playing opens
+
+#### Scenario: Shade that moves
+- **WHEN** the user opens a shade that reports its level and chooses Open
+- **THEN** the menu shows the position it moves to, with Stop if the shade can stop
+- **AND** when it stops, the menu shows its position and what it can do from there
+
+#### Scenario: Shuffle and Repeat of Control4's own player
+- **WHEN** no music service plays and the user chooses Shuffle or Repeat in Now Playing
+- **THEN** it changes for the room, from off to on or back, and the menu shows which are on
 
 ### Requirement: No placeholder devices
 Neither project SHALL need devices that stand in for the other project's sources or rooms.

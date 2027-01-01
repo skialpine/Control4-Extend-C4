@@ -79,25 +79,25 @@ appreciated and helps support the work. Thank you!
 
 # <span style="color:#109EFF">Tested Hardware</span>
 
-| Original device                   | Real hardware                                                                                                           | Simulated only                                |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| LDZ-101 dimmer                    | On, off, dimming and taps                                                                                               |                                               |
-| LDZ-102 dimmer                    | On, off, dimming and taps                                                                                               |                                               |
-| LDZ-5S1 switch                    | On, off and taps                                                                                                        |                                               |
-| LDZ-5D1 dimmable outlet           | On, off and dimming                                                                                                     |                                               |
-| KPZ-11 and KPZ-61 keypads         | Buttons and button lights                                                                                               |                                               |
-| KPZ-31 keypad                     |                                                                                                                         | Everything                                    |
-| Other keypads                     |                                                                                                                         | Everything                                    |
-| Card Access WCS10-R               | Relays and temperature                                                                                                  | Contact                                       |
-| Control4 CXZ-RCR1-B               |                                                                                                                         | Everything                                    |
-| Control4 C4-Z2IO                  |                                                                                                                         | Everything                                    |
-| Blinds and shades                 |                                                                                                                         | Everything                                    |
-| Fans                              |                                                                                                                         | Everything, including direction               |
-| Color and adjustable white lights |                                                                                                                         | Everything                                    |
-| Other dimmers and switches        |                                                                                                                         | Everything                                    |
-| Single relays and contact sensors |                                                                                                                         | Everything                                    |
-| SR-250 remote                     | Buttons, sources, volume, lights, comfort, locks and Custom Buttons                                                     | Music menus, sharing music, shades and relays |
-| SR-260 remote                     | Buttons, sources, volume, lights, comfort, locks, music, sharing, Custom Buttons, its settings and beeping while asleep | Shades and relays                             |
+| Original device                   | Real hardware                                                                                                           | Simulated only                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| LDZ-101 dimmer                    | On, off, dimming and taps                                                                                               |                                 |
+| LDZ-102 dimmer                    | On, off, dimming and taps                                                                                               |                                 |
+| LDZ-5S1 switch                    | On, off and taps                                                                                                        |                                 |
+| LDZ-5D1 dimmable outlet           | On, off and dimming                                                                                                     |                                 |
+| KPZ-11 and KPZ-61 keypads         | Buttons and button lights                                                                                               |                                 |
+| KPZ-31 keypad                     |                                                                                                                         | Everything                      |
+| Other keypads                     |                                                                                                                         | Everything                      |
+| Card Access WCS10-R               | Relays and temperature                                                                                                  | Contact                         |
+| Control4 CXZ-RCR1-B               |                                                                                                                         | Everything                      |
+| Control4 C4-Z2IO                  |                                                                                                                         | Everything                      |
+| Blinds and shades                 |                                                                                                                         | Everything                      |
+| Fans                              |                                                                                                                         | Everything, including direction |
+| Color and adjustable white lights |                                                                                                                         | Everything                      |
+| Other dimmers and switches        |                                                                                                                         | Everything                      |
+| Single relays and contact sensors |                                                                                                                         | Everything                      |
+| SR-250 remote                     | Buttons, sources, volume, lights, comfort, locks, music, sharing and Custom Buttons                                     | Shades and relays               |
+| SR-260 remote                     | Buttons, sources, volume, lights, comfort, locks, music, sharing, Custom Buttons, its settings and beeping while asleep | Real shades and relays          |
 
 **Have you used C4 Extend with real hardware?** Tell us what worked and what did
 not, even if everything worked. Reports for hardware in the last column help the
@@ -382,6 +382,24 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+Update both projects to use what is new for **Extend Remote**.
+
+### Added
+
+- **Shades** on **Extend Remote** shows a shade's position, and where it is
+  going while it moves, and has **Toggle**. Only what the shade can do at that
+  moment is listed, as on a Control4 remote.
+
+- **Now Playing** on **Extend Remote** has **Shuffle**, **Repeat** and **Clear**
+  for Control4's own player when no music service plays. What is playing opens
+  its album and artist, and the queue marks the song that plays.
+
+### Fixed
+
+- After you choose an action for a song of a music service with **Extend
+  Remote**, such as removing it from the queue, the list it came from is shown
+  again, not the song's menu.
 
 ## v2027010101 - 2027-01-01
 

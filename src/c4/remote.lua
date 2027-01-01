@@ -103,6 +103,9 @@ function Remote.new()
       elseif not menu then
         page = nil
         return show({ gone = true })
+      elseif type(menu) == "string" then
+        leave()
+        return show({ open = true, menu = menu })
       end
       page, menu.open, menu.asked = menu.menu, true, asked
       show(menu)

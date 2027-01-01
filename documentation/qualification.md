@@ -2760,5 +2760,32 @@ driver 0.5 s after the press.
 Control4's own driver also reaches a sleeping remote: its beep arrived when the
 remote looked for messages, 60 s after it fell asleep.
 
-Not covered: shades, a relay of its own under Security, the icon of an open
-door, and Queue, Shuffle, Repeat and Clear for Control4's own player.
+### Shades, Control4's own player and response times on 2027-01-01
+
+The same SR-260, with a build made after v2027010101. The shades were two
+simulated ones. Nothing was playing in the room. Results are from the
+controllers' logs.
+
+| Check                                                                           | Result                                                                                         |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Shade with a position: Open, Close, Stop                                        | Each command arrived. The page showed where the shade was going, then 100%, and 57% after Stop |
+| Shade without a position: Toggle, Open, Close                                   | Each command arrived. The menu stayed the same                                                 |
+| Now Playing: Shuffle and Repeat, on and off                                     | The setting changed and its mark followed each time                                            |
+| Now Playing: Queue                                                              | Opened as empty                                                                                |
+| Now Playing: Clear                                                              | The command was sent, and the remote returned to Listen                                        |
+| 21 volume presses, one at a time                                                | All arrived. Each passed between the controllers in about 0.01 s or less                       |
+| A menu that the other project sends, or an action on a shade without a position | 0.004-0.021 s from the press reaching the remote's controller to the new menu, in all but one  |
+| A page that shows a new state after a press                                     | 0.31-0.33 s, in all but one                                                                    |
+
+The two slower menus took 0.7 s and 1.0 s. The first came while the destination
+controller was still loading every room's menus after Refresh Navigators. In the
+middle of that loading, one key press arrived 6.4 s late. The cause of the
+second is not known.
+
+These times leave out the radio, between the button and the remote's controller
+and back to the screen. Menus that the link driver keeps, such as List, Watch
+and Listen, don't reach the other project. They were not timed here, and took
+about 0.002 s in the lab.
+
+Not covered: real shades, a relay of its own under Security, the icon of an open
+door, and songs in the queue of Control4's own player.
