@@ -389,6 +389,12 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
   puts the remote's own settings back. The remote then restarts, and stays
   paired.
 
+### Fixed
+
+- A long list, such as a music service's channels, opens without a delay of
+  several seconds with **Extend Remote**. The original project's controller did
+  nothing else while it received the list.
+
 ## v2026123112 - 2026-12-31
 
 ### Fixed

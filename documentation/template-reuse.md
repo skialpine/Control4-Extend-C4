@@ -204,6 +204,12 @@ Full verification combines the saved scene IDs with the lighting agent's live
 list so a recently added scene is included. The example drivers did not change.
 The Connector already requests full verification.
 
+## Extend Template v0.0.27
+
+`extend.frames` takes no longer per byte for a long message than for a short
+one. The Connector uses it for everything it receives. No caller changes, and
+the example drivers did not change.
+
 ## Pending in the Finite Labs template
 
 `src/lib/light/caps.lua` and `types.lua` carry
