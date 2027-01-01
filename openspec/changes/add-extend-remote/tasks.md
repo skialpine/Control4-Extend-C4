@@ -16,7 +16,7 @@
 - [x] 3.1 Lab: each page's commands on simulated devices (see `documentation/qualification.md`; relay commands only as sent, as no fixture reported back)
 - [ ] 3.2 Lab: a paired SR-260 across two Connectors, with key and menu latency (see `documentation/qualification.md`)
 - [x] 3.3 SR-250 and SR-260 pairing through Composer with the link driver
-- [ ] 3.4 Number keys and page keys while a menu is open, on both models
+- [x] 3.4 Number keys and page keys while a menu is open, on both models
 - [x] 3.6 Menus after Control4's own, on a real SR-250 (see `documentation/qualification.md`)
 - [x] 3.7 The same menus on a real SR-260, with its on and off marks
 - [x] 3.8 A music service's menus, and sharing music between rooms

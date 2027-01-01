@@ -2750,6 +2750,12 @@ page is the remote's own, and after Ok the remote sent no message in either log.
 Sent the SR-260's message for it, `c4.zr.frs`, an SR-250 answered `e00` and kept
 its settings. An SR-260 answers `000`.
 
+Both remotes were used on 2027-01-01 with a menu open. In Lighting, 5 dimmed the
+light and 0 turned it off. In a list of 250 channels, Page Down and Page Up
+moved the highlight, and number keys changed nothing in the room. Opening that
+list took the original project's controller 4.4 s to receive its 11.8 KB, which
+Extend Template v0.0.27 corrects.
+
 Control4's own driver also reaches a sleeping remote: its beep arrived when the
 remote looked for messages, 60 s after it fell asleep.
 
