@@ -27,6 +27,8 @@ local SETTINGS = {
   { "Text Color", message = "c4.zr.tc", groups = COLORS },
   { "Battery Level" },
   { "Recharge Station", message = "c4.zr.bt", values = { { "00", "No" }, { "01", "Yes" } } },
+  -- The remote starts again after this. It stays joined and keeps its room.
+  { "Factory Defaults", reset = "c4.zr.frs", values = { { false, "Cancel" }, { true, "Ok" } } },
 }
 local BATTERY = "c4.zr.bl"
 
@@ -55,6 +57,11 @@ function Config.page(messages, name, done)
       entries[index] = { index, each[1], name .. "/" .. index }
     end
     return done(setting[1], entries)
+  elseif setting.reset then
+    for index, value in ipairs(setting.values) do
+      entries[index] = { index, value[2] }
+    end
+    return done(setting[1], entries)
   end
   messages.send("g", setting.message, "setting", function(current)
     for index, value in ipairs(group and group[2] or setting.values) do
@@ -67,9 +74,15 @@ end
 --- Does what an entry says that opens no page.
 --- @param again fun() Shows the page with the value that the remote has now.
 --- @param open fun(): boolean Whether the page is still on the screen.
-function Config.act(messages, name, pick, again, open)
+--- @param back fun() Shows the page above.
+function Config.act(messages, name, pick, again, open, back)
   local setting = parts(name)
-  if setting then
+  if setting and setting.reset then
+    if setting.values[pick][1] then
+      messages.send("i", setting.reset, "value")
+    end
+    return back()
+  elseif setting then
     -- A reading that still waits would go out before this choice, and mark the one before.
     messages.withdraw("setting")
     messages.send("s", setting.message .. " " .. pick, "value")

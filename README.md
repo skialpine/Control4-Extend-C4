@@ -383,6 +383,12 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ## Unreleased
 
+### Added
+
+- **Config** on an SR-260 with **Extend Remote** has **Factory Defaults**, which
+  puts the remote's own settings back. The remote then restarts, and stays
+  paired.
+
 ## v2026123112 - 2026-12-31
 
 ### Fixed
